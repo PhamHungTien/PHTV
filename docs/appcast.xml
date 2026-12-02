@@ -7,6 +7,21 @@
         <language>vi</language>
         <!-- Most recent version first -->
         <item>
+            <title>3.7.8</title>
+            <pubDate>Wed, 02 Dec 2026 21:23:17 +0700</pubDate>
+            <sparkle:version>345</sparkle:version>
+            <sparkle:shortVersionString>3.7.8</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.8</h2>
+                <ul>
+                <li>Khi có ứng dụng giữ <strong>Nhập liệu bảo mật</strong> quá 20 giây, biểu tượng PHTV trên thanh menu có thêm ổ khoá. Trong lúc đó macOS chặn phím tới mọi bộ gõ, nên không gõ được tiếng Việt ở đâu cả và khởi động lại PHTV cũng không giúp gì. Menu PHTV cho biết ứng dụng nào đang giữ, giữ bao lâu, và có mục <strong>Chuyển qua … rồi quay lại</strong> để thử nhả. Hay gặp nhất là trình duyệt chạy nền không nhả ô mật khẩu (#242).</li>
+                <li>Nhật ký về Nhập liệu bảo mật và trạng thái bộ gõ không còn bị ẩn thành <code>&lt;private&gt;</code> trong <code>log show</code>; báo cáo lỗi có thêm thời gian giữ và lịch sử ứng dụng giữ chế độ này (#242).</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.8/PHTV-3.7.8-arm64.dmg" length="10859108" type="application/octet-stream" sparkle:edSignature="JiUp5LnMWBrhtcwheipW5q1D5liLWtOSe+DUV8ggQaOo32P2H1Ucz66pjvh5LyVfGxy228to6Bnc1kn1cnKUBg=="/>
+        </item>
+        <item>
             <title>3.7.7</title>
             <pubDate>Sat, 21 Nov 2026 00:54:11 +0700</pubDate>
             <sparkle:version>344</sparkle:version>
@@ -725,68 +740,6 @@
                 </ul>
             ]]></description>
             <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.4.9/PHTV-3.4.9-arm64.dmg" length="9303506" type="application/octet-stream" sparkle:edSignature="ddTd1rr8/vGpOSV+erMFql9RCR2XzPejz/sEQ0GBeNHEXSItjwt06s3r13CJVkQdkfEFAb57mKFvPhrUqiMSCA=="/>
-        </item>
-        <item>
-            <title>3.4.8</title>
-            <pubDate>Wed, 12 Aug 2026 05:30:30 +0700</pubDate>
-            <sparkle:version>315</sparkle:version>
-            <sparkle:shortVersionString>3.4.8</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>PHTV 3.4.8</h2>
-                <h3>Tổng quan</h3>
-                <p>PHTV 3.4.8 bổ sung <strong>Mục đã lưu</strong> cho Clipboard, giúp lưu và sắp xếp những nội dung thường dùng mà không phụ thuộc vào lịch sử tự động. Phiên bản này đồng thời hoàn thiện giao diện popup, tăng độ ổn định của biểu tượng menu bar trên macOS 27 beta và cung cấp báo cáo lỗi chi tiết hơn.</p>
-                <h3>Added</h3>
-                <ul>
-                <li><strong>Nhóm và lưu nội dung Clipboard thường dùng (#221)</strong>
-                <ul>
-                <li>Bổ sung khu vực <strong>Mục đã lưu</strong> tách biệt với lịch sử tự động, giúp lưu văn bản thường dùng mà không bị ảnh hưởng bởi giới hạn lưu trữ hoặc thao tác xoá lịch sử.</li>
-                <li>Cho phép tạo, đổi tên và xoá nhóm; khi xoá nhóm, các mục bên trong được chuyển an toàn về <strong>Chưa phân loại</strong> thay vì bị xoá theo.</li>
-                <li>Có thể lưu nhanh một mục văn bản từ lịch sử, tìm theo tên/nội dung/nhóm, chỉnh sửa và dán trực tiếp vào ứng dụng đang dùng.</li>
-                <li>Thêm lối mở Clipboard từ menu bar và trang Cài đặt, đồng thời cảnh báo rõ dữ liệu không phải kho mật khẩu và không nên dùng để lưu OTP hoặc khoá bí mật.</li>
-                </ul>
-                </li>
-                </ul>
-                <h3>Fixed and Improved</h3>
-                <ul>
-                <li><strong>Popup Clipboard gọn và dễ thao tác hơn</strong>
-                <ul>
-                <li>Đưa bộ chuyển <strong>Lịch sử / Mục đã lưu</strong> lên thanh tiêu đề, căn giữa và dành thêm chiều cao cho danh sách nội dung.</li>
-                <li>Hỗ trợ <code>⌘1</code> để mở <strong>Lịch sử</strong> và <code>⌘2</code> để mở <strong>Mục đã lưu</strong> khi popup đang hiển thị, kể cả khi con trỏ nằm trong ô tìm kiếm.</li>
-                <li>Tự đưa con trỏ vào ô tìm kiếm khi chuyển tab; <strong>Mục đã lưu</strong> hỗ trợ mũi tên, <code>Tab</code>/<code>Shift-Tab</code>, <code>Enter</code>, <code>Space</code>, <code>Delete</code>, <code>Esc</code> và gõ để tìm giống <strong>Lịch sử</strong>.</li>
-                <li>Đồng bộ kích thước nút xoá/đóng và sửa vùng kéo để có thể di chuyển popup ổn định bằng biểu tượng ba gạch ở góc trái.</li>
-                </ul>
-                </li>
-                <li><strong>Ngăn crash menu bar trên macOS 27 beta (#222)</strong>
-                <ul>
-                <li>Quản lý toàn bộ vòng đời status item bằng Swift: chủ động tháo trước khi máy ngủ hoặc đổi phiên, rồi tạo lại sau khi menu bar đã ổn định.</li>
-                <li>Dùng thế hệ chuyển trạng thái để huỷ callback wake cũ khi sleep/wake diễn ra liên tiếp; macOS 27 có thời gian chờ riêng để tránh đua với ViewBridge.</li>
-                <li>Loại bỏ bridge Objective-C và can thiệp vào lớp <code>NSRemoteView</code> nội bộ của AppKit; status item vẫn dùng kích thước cố định để giảm scene churn.</li>
-                </ul>
-                </li>
-                <li><strong>Báo lỗi chi tiết và hữu ích hơn</strong>
-                <ul>
-                <li>Bổ sung các trường ứng dụng/trang web, bước tái hiện, kết quả thực tế và kết quả mong đợi để báo cáo có đủ bối cảnh xử lý.</li>
-                <li>Đọc trực tiếp định dạng <code>.ips</code> JSON hiện đại của macOS, trích xuất loại ngoại lệ, lý do kết thúc, luồng gây crash và stack trace đã symbolicate.</li>
-                <li>Thu thập crash report trên luồng nền để không làm khựng giao diện; GitHub nhận bản rút gọn hữu ích, còn clipboard/email/tệp nhận bản đầy đủ hơn.</li>
-                <li>Tự lược bỏ tên người dùng, đường dẫn home, UUID thiết bị, thanh ghi và địa chỉ bộ nhớ trước khi đưa dữ liệu crash vào báo cáo.</li>
-                </ul>
-                </li>
-                </ul>
-                <h3>Chất lượng</h3>
-                <ul>
-                <li>Universal Debug build thành công bằng Xcode beta với SDK macOS 27; toàn bộ 444 XCTest đều đạt.</li>
-                <li>Tập trung repository vào ứng dụng macOS đang phát hành; loại bỏ mã thử nghiệm, workflow và tài liệu của những nền tảng không còn nằm trong kế hoạch.</li>
-                <li>Kiểm tra release metadata, appcast, privacy manifest và repository policy đều đạt.</li>
-                </ul>
-                <h3>Ghi chú nâng cấp</h3>
-                <ul>
-                <li>Không cần cấp thêm quyền hoặc thiết lập lại PHTV sau khi cập nhật.</li>
-                <li>Thiết lập, macro, lịch sử Clipboard và quy tắc theo ứng dụng được giữ nguyên.</li>
-                <li><strong>Mục đã lưu</strong> được lưu cục bộ trên máy và tách biệt với lịch sử Clipboard.</li>
-                </ul>
-            ]]></description>
-            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.4.8/PHTV-3.4.8-arm64.dmg" length="9307711" type="application/octet-stream" sparkle:edSignature="+Jlp9+0eOIACWKgyHEh9JUNdmwJGyVvXpVUx1zhsBC85DscCFJZ/KjOCQswjMKU0r3zLBqq/JFTkT40r8mTwCw=="/>
         </item>
         <item>
             <title>2.8.9</title>
