@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.8] - 2026-12-02
+
+- Khi có ứng dụng giữ **Nhập liệu bảo mật** quá 20 giây, biểu tượng PHTV trên
+  thanh menu có thêm ổ khoá. Trong lúc đó macOS chặn phím tới mọi bộ gõ, nên
+  không gõ được tiếng Việt ở đâu cả và khởi động lại PHTV cũng không giúp gì.
+  Menu PHTV cho biết ứng dụng nào đang giữ, giữ bao lâu, và có mục **Chuyển
+  qua … rồi quay lại** để thử nhả. Hay gặp nhất là trình duyệt chạy nền không
+  nhả ô mật khẩu (#242).
+- Nhật ký về Nhập liệu bảo mật và trạng thái bộ gõ không còn bị ẩn thành
+  `<private>` trong `log show`; báo cáo lỗi có thêm thời gian giữ và lịch sử
+  ứng dụng giữ chế độ này (#242).
+
 ## [3.7.7] - 2026-11-21
 
 - Sửa lỗi của bản 3.7.6: trong ô chat của ChatGPT và những ô nhập nằm sâu trong
