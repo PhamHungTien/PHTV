@@ -559,6 +559,13 @@ struct BugReportView: View {
         return "\(appName) (\(bundleId))\(alwaysEnglishMark)"
     }
 
+    /// The last Secure Input changes with times, so a report shows who held it and for how long.
+    private func secureInputHistorySection() -> String {
+        let lines = PHTVSecureInputMonitor.shared.historyLines()
+        guard !lines.isEmpty else { return "" }
+        return "\n## 🔒 Secure Input gần đây\n```\n" + lines.joined(separator: "\n") + "\n```\n"
+    }
+
     private func getExcludedAppsDetails() -> String {
         guard !appState.excludedApps.isEmpty else {
             return ""
@@ -749,7 +756,7 @@ struct BugReportView: View {
             - **\(PHTVAccessibilityPermissionNaming.displayName) Permission:** \(appState.hasAccessibilityPermission ? "✅ Granted" : "❌ Denied")
             - **Event Tap:** \(checkEventTapStatus())
             - **Event Tap Recovery:** \(PHTVEventTapService.diagnosticSnapshot().reportDescription)
-            - **Secure Input:** \(PHTVSecureInputService.currentStatus().reportDescription)
+            - **Secure Input:** \(PHTVSecureInputMonitor.shared.reportDescription())
             - **Active App Profile:** \(appState.typingRuntimeHealth.activeAppProfile.displayName)
             - **Active Bundle ID:** \(appState.typingRuntimeHealth.activeBundleId ?? "Unknown")
             - **Binary Architecture:** \(PHTVManager.getBinaryArchitectures())
@@ -758,7 +765,7 @@ struct BugReportView: View {
             - **English App Rules:** \(appState.excludedApps.isEmpty ? "Không có" : "\(appState.excludedApps.count) app(s)")
             - **Menu Bar Recovery:** \(StatusBarMenuManager.shared.diagnosticState)
             \(getExcludedAppsDetails())
-
+            \(secureInputHistorySection())
             ## 🔧 Advanced Settings
             - **Layout Compat:** \(appState.performLayoutCompat ? "✅" : "❌")
             - **Send key step by step:** \(appState.sendKeyStepByStep ? "✅" : "❌")
@@ -922,10 +929,19 @@ struct BugReportView: View {
             report += "- **Chế độ:** \(appState.isEnabled ? "🇻🇳 Tiếng Việt" : "🇬🇧 English")\n"
             report += "- **Kiểu gõ:** \(appState.inputMethod.rawValue)\n"
             report += "- **Bảng mã:** \(appState.codeTable.rawValue)\n"
+            report += "- **Secure Input:** \(PHTVSecureInputMonitor.shared.reportDescription())\n"
 
             // Thêm thông tin permission nếu không có quyền (quan trọng để debug)
             if !appState.hasAccessibilityPermission {
                 report += "- ⚠️ **\(PHTVAccessibilityPermissionNaming.displayName):** ❌ Denied\n"
+            }
+
+            // When and to whom Secure Input changed: tells a stuck holder from a password field.
+            let secureInputHistory = PHTVSecureInputMonitor.shared.historyLines(limit: 6)
+            if !secureInputHistory.isEmpty {
+                report += "\n**🔒 Secure Input gần đây:**\n```\n"
+                report += secureInputHistory.joined(separator: "\n")
+                report += "\n```\n"
             }
 
             report += "\n"

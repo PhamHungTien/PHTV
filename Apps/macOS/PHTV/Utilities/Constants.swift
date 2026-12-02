@@ -198,6 +198,7 @@ enum NotificationName {
     static let menuBarIconSizeChanged = NSNotification.Name("MenuBarIconSizeChanged")
     static let menuBarIconPreferenceChanged = NSNotification.Name("MenuBarIconPreferenceChanged")
     static let inputSourceChanged = NSNotification.Name("PHTVInputSourceChanged")
+    static let secureInputAttentionChanged = NSNotification.Name("PHTVSecureInputAttentionChanged")
     static let showAboutTab = NSNotification.Name("ShowAboutTab")
     static let showMacroTab = NSNotification.Name("ShowMacroTab")
     static let showKeyboardCleaningTab = NSNotification.Name("ShowKeyboardCleaningTab")

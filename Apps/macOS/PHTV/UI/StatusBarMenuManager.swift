@@ -109,7 +109,8 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
             NotificationName.englishAppLockChanged,
             NotificationName.menuBarIconPreferenceChanged,
             NotificationName.menuBarIconSizeChanged,
-            NotificationName.inputSourceChanged
+            NotificationName.inputSourceChanged,
+            NotificationName.secureInputAttentionChanged
         ]
 
         notificationTasks.forEach { $0.cancel() }
@@ -132,13 +133,48 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
     private func updateIcon(languageOverride: Int? = nil) {
         guard let button = statusItem?.button else { return }
         let size = resolvedIconSize()
+        var image: NSImage?
         switch resolvedIconPresentation(languageOverride: languageOverride) {
         case .bundledAsset(let name):
-            button.image = renderedIcon(named: name, size: size)
+            image = renderedIcon(named: name, size: size)
         case .currentInputSource(let fallbackAssetName):
-            button.image = renderedCurrentInputSourceIcon(size: size)
+            image = renderedCurrentInputSourceIcon(size: size)
                 ?? renderedIcon(named: fallbackAssetName, size: size)
         }
+        // A long Secure Input hold blocks typing in every app; show it on the
+        // icon itself instead of waiting for the user to open the menu.
+        let secureInput = PHTVSecureInputMonitor.shared
+        if secureInput.needsAttention, let base = image {
+            image = lockBadged(base, size: size)
+        }
+        button.image = image
+        button.toolTip = secureInput.toolTip()
+    }
+
+    private func lockBadged(_ base: NSImage, size: CGFloat) -> NSImage {
+        let badged = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
+            base.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1)
+            let side = (rect.width * 0.58).rounded()
+            let badge = NSRect(x: rect.maxX - side, y: rect.minY, width: side, height: side)
+            // Clear a ring around the lock so it reads against the icon.
+            NSGraphicsContext.current?.compositingOperation = .destinationOut
+            NSColor.black.setFill()
+            NSBezierPath(ovalIn: badge.insetBy(dx: -1, dy: -1)).fill()
+            NSGraphicsContext.current?.compositingOperation = .sourceOver
+            let configuration = NSImage.SymbolConfiguration(pointSize: side * 0.78, weight: .bold)
+            if let lock = NSImage(systemSymbolName: "lock.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(configuration) {
+                let lockSize = lock.size
+                lock.draw(in: NSRect(
+                    x: badge.midX - lockSize.width / 2,
+                    y: badge.midY - lockSize.height / 2,
+                    width: lockSize.width,
+                    height: lockSize.height))
+            }
+            return true
+        }
+        badged.isTemplate = true
+        return badged
     }
 
     private func resolvedIconPresentation(
@@ -268,16 +304,64 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
     }
 
     /// macOS withholds keystrokes from input methods while Secure Event Input
-    /// is on. Name the app holding it so the user knows what to close.
+    /// is on. Name the app holding it and offer what usually releases it.
     private func addSecureInputWarningIfNeeded(to menu: NSMenu) {
-        let status = PHTVSecureInputService.currentStatus()
-        guard let title = status.menuDescription else { return }
-        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-        item.isEnabled = false
-        item.image = sfImage("lock.fill")
-        item.toolTip = "Khi một ứng dụng bật Nhập liệu bảo mật (ô mật khẩu, Secure Keyboard Entry), macOS chặn mọi bộ gõ. Đóng ô mật khẩu hoặc tắt tùy chọn này để gõ tiếng Việt lại."
-        menu.addItem(item)
+        let monitor = PHTVSecureInputMonitor.shared
+        monitor.refresh()
+        guard let warning = monitor.warning() else { return }
+
+        let header = NSMenuItem(title: warning.title, action: nil, keyEquivalent: "")
+        header.isEnabled = false
+        header.image = sfImage("lock.fill")
+        header.toolTip = "Khi Nhập liệu bảo mật bật, macOS chặn phím tới mọi bộ gõ nên PHTV không thêm dấu được, khởi động lại PHTV cũng vậy. Tên ứng dụng do macOS ghi nhận; đôi khi đó là ứng dụng đang mở phía trước chứ không phải ứng dụng thật sự giữ."
+        menu.addItem(header)
+
+        if let pid = warning.switchTargetPID, let name = warning.switchTargetName,
+           NSRunningApplication(processIdentifier: pid)?.bundleURL != nil {
+            let item = NSMenuItem(
+                title: "Chuyển qua \(name) rồi quay lại",
+                action: #selector(bounceSecureInputHolder(_:)),
+                keyEquivalent: "")
+            item.target = self
+            item.representedObject = NSNumber(value: pid)
+            item.indentationLevel = 1
+            menu.addItem(item)
+        }
+
+        let hint = NSMenuItem(title: warning.hint, action: nil, keyEquivalent: "")
+        hint.isEnabled = false
+        hint.indentationLevel = 1
+        menu.addItem(hint)
         menu.addItem(.separator())
+    }
+
+    /// Chromium-based apps often drop a stuck hold when they come to the front.
+    /// Bring the holder forward, then return to the app the user was in.
+    @objc private func bounceSecureInputHolder(_ sender: NSMenuItem) {
+        guard let pid = (sender.representedObject as? NSNumber)?.int32Value,
+              let holder = NSRunningApplication(processIdentifier: pid),
+              let holderURL = holder.bundleURL else { return }
+        let previousURL = NSWorkspace.shared.frontmostApplication
+            .flatMap { $0.processIdentifier == pid ? nil : $0.bundleURL }
+        PHTVPublicLog.secureInput.notice(
+            "[SecureInput] menu: bringing \(holder.localizedName ?? "holder", privacy: .public) (pid \(pid, privacy: .public)) forward and back")
+
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        configuration.addsToRecentItems = false
+        NSWorkspace.shared.openApplication(at: holderURL, configuration: configuration) { _, _ in
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(1200))
+                if let previousURL {
+                    let back = NSWorkspace.OpenConfiguration()
+                    back.activates = true
+                    back.addsToRecentItems = false
+                    NSWorkspace.shared.openApplication(at: previousURL, configuration: back) { _, _ in }
+                }
+                try? await Task.sleep(for: .seconds(1))
+                PHTVSecureInputMonitor.shared.refresh()
+            }
+        }
     }
 
     private func addLanguagePicker(to menu: NSMenu) {

@@ -14,8 +14,9 @@ import Foundation
 /// While any process keeps Secure Event Input on, macOS withholds keystrokes
 /// from every event tap, so no input method can add accents. Password fields
 /// turn it on briefly; some apps leave it on (a Terminal with Secure Keyboard
-/// Entry, a stuck password prompt). PHTV cannot override this, but it can name
-/// the app responsible so the user knows what to close.
+/// Entry, a stuck password prompt, a browser that never released a password
+/// field). PHTV cannot override this, but it can name the app responsible so
+/// the user knows what to close. PHTVSecureInputMonitor follows it over time.
 enum PHTVSecureInputService {
     struct Status: Equatable {
         let isEnabled: Bool
@@ -31,14 +32,6 @@ enum PHTVSecureInputService {
                 return "⚠️ On — \(owner) (pid \(ownerPID))"
             }
             return "⚠️ On — \(owner)"
-        }
-
-        var menuDescription: String? {
-            guard isEnabled else { return nil }
-            if let ownerName {
-                return "\(ownerName) đang bật Nhập liệu bảo mật"
-            }
-            return "macOS đang bật Nhập liệu bảo mật"
         }
     }
 

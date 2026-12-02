@@ -199,13 +199,8 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
                 name: NotificationName.typingRuntimeHealthChanged,
                 object: snapshot
             )
-            NSLog(
-                "[Accessibility] Runtime health: phase=%@ profile=%@ ax=%@ tap=%@ relaunch=%@",
-                snapshot.phase.rawValue,
-                snapshot.activeAppProfile.rawValue,
-                snapshot.axTrusted ? "YES" : "NO",
-                snapshot.eventTapReady ? "YES" : "NO",
-                snapshot.relaunchPending ? "YES" : "NO"
+            PHTVPublicLog.runtime.notice(
+                "[Runtime] phase=\(snapshot.phase.rawValue, privacy: .public) profile=\(snapshot.activeAppProfile.rawValue, privacy: .public) ax=\(snapshot.axTrusted ? "YES" : "NO", privacy: .public) tap=\(snapshot.eventTapReady ? "YES" : "NO", privacy: .public) relaunch=\(snapshot.relaunchPending ? "YES" : "NO", privacy: .public)"
             )
         }
 
@@ -302,16 +297,9 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
                 await PHTVEventTapService.verifyTapThreadHealth()
             }
         }
-        logSecureInputChangeIfNeeded()
-    }
-
-    /// Secure Event Input blocks every input method. Log the owner once per
-    /// change so bug reports show which app was holding it.
-    private func logSecureInputChangeIfNeeded() {
-        let status = PHTVSecureInputService.currentStatus()
-        guard status != lastLoggedSecureInputStatus else { return }
-        lastLoggedSecureInputStatus = status
-        NSLog("[SecureInput] %@", status.reportDescription)
+        // Secure Event Input blocks every input method, however healthy the
+        // tap is. The monitor logs who holds it and flags long holds.
+        PHTVSecureInputMonitor.shared.refresh()
     }
 
     func checkAccessibilityStatus() {
