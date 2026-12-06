@@ -354,20 +354,26 @@ import os
         }
 
         let reason = (type == .tapDisabledByTimeout) ? "timeout" : "user input"
-        NSLog("[EventTap] Disabled by %@ — attempting to re-enable", reason)
-
-        let tap = runtimeState.withLock { state -> CFMachPort? in
+        let (tap, count) = runtimeState.withLock { state -> (CFMachPort?, UInt) in
             state.tapReenableCount += 1
             if type == .tapDisabledByTimeout {
                 state.timeoutDisableCount += 1
             }
-            return state.eventTap
+            state.lastRecoveryReason = "disabled by \(reason)"
+            return (state.eventTap, state.tapReenableCount)
         }
         if let tap {
             CGEvent.tapEnable(tap: tap, enable: true)
         }
+        let latency = PHTVCallbackLatencyMonitor.snapshot()
+        PHTVPublicLog.runtime.notice(
+            "[EventTap] disabled by \(reason, privacy: .public) (#\(count, privacy: .public)), re-enabled=\(tap.map { CGEvent.tapIsEnabled(tap: $0) } ?? false, privacy: .public); callbacks: \(latency.reportDescription, privacy: .public)")
 
         if let tap, CGEvent.tapIsEnabled(tap: tap) {
+            // Keys typed while the tap was off went straight to the app, so the
+            // engine's word no longer matches the screen: start a fresh word
+            // instead of adding accents to text that changed underneath.
+            PHTVEngineSessionService.requestNewSessionInternal(allowUppercasePrime: false)
             publishTypingReadiness(true)
             return
         }
@@ -481,6 +487,8 @@ import os
             if ready {
                 PHTVEngineSessionService.requestNewSessionInternal(allowUppercasePrime: false)
             }
+            PHTVPublicLog.runtime.notice(
+                "[EventTap] rebuilt (\(reason, privacy: .public)), ready=\(ready, privacy: .public)")
             NotificationCenter.default.post(
                 name: NotificationName.eventTapRebuilt,
                 object: NSNumber(value: ready)

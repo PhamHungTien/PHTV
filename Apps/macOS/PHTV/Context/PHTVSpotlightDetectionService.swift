@@ -126,6 +126,9 @@ final class PHTVSpotlightDetectionService: NSObject {
 
     private class func focusedElement() -> AXUIElement? {
         let systemWide = AXUIElementCreateSystemWide()
+        // This runs on the keyboard tap thread. Without a timeout a busy app
+        // holds the keystroke for AX's default 6 s and macOS disables the tap.
+        _ = AXUIElementSetMessagingTimeout(systemWide, PHTVAccessibilityService.tapThreadTimeout)
         return elementAttribute(systemWide, kAXFocusedUIElementAttribute)
     }
 

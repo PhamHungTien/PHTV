@@ -756,6 +756,7 @@ struct BugReportView: View {
             - **\(PHTVAccessibilityPermissionNaming.displayName) Permission:** \(appState.hasAccessibilityPermission ? "✅ Granted" : "❌ Denied")
             - **Event Tap:** \(checkEventTapStatus())
             - **Event Tap Recovery:** \(PHTVEventTapService.diagnosticSnapshot().reportDescription)
+            - **Slow keystrokes:** \(PHTVCallbackLatencyMonitor.snapshot().reportDescription)
             - **Secure Input:** \(PHTVSecureInputMonitor.shared.reportDescription())
             - **Active App Profile:** \(appState.typingRuntimeHealth.activeAppProfile.displayName)
             - **Active Bundle ID:** \(appState.typingRuntimeHealth.activeBundleId ?? "Unknown")
@@ -930,6 +931,8 @@ struct BugReportView: View {
             report += "- **Kiểu gõ:** \(appState.inputMethod.rawValue)\n"
             report += "- **Bảng mã:** \(appState.codeTable.rawValue)\n"
             report += "- **Secure Input:** \(PHTVSecureInputMonitor.shared.reportDescription())\n"
+            report += "- **Event Tap Recovery:** \(PHTVEventTapService.diagnosticSnapshot().reportDescription)\n"
+            report += "- **Slow keystrokes:** \(PHTVCallbackLatencyMonitor.snapshot().reportDescription)\n"
 
             // Thêm thông tin permission nếu không có quyền (quan trọng để debug)
             if !appState.hasAccessibilityPermission {

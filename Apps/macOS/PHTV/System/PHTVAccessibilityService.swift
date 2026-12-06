@@ -577,15 +577,25 @@ final class PHTVAccessibilityService: NSObject {
         return false
     }
 
-    private class func focusedElement(timeout: Float = 0.05) -> AXUIElement? {
+    /// Timeout for AX reads made while a keystroke waits. Set on the
+    /// system-wide element it applies to every element without its own.
+    static let tapThreadTimeout: Float = 0.05
+
+    private class func focusedElement(timeout: Float = tapThreadTimeout) -> AXUIElement? {
         let systemWide = AXUIElementCreateSystemWide()
         _ = AXUIElementSetMessagingTimeout(systemWide, timeout)
-        return elementAttribute(systemWide, kAXFocusedUIElementAttribute)
+        let element = elementAttribute(systemWide, kAXFocusedUIElementAttribute)
+        if timeout != tapThreadTimeout {
+            // A longer one-off wait must not become the global timeout for
+            // every later read on the tap thread.
+            _ = AXUIElementSetMessagingTimeout(systemWide, tapThreadTimeout)
+        }
+        return element
     }
 
     private class func focusedApplicationElement() -> AXUIElement? {
         let systemWide = AXUIElementCreateSystemWide()
-        _ = AXUIElementSetMessagingTimeout(systemWide, 0.05)
+        _ = AXUIElementSetMessagingTimeout(systemWide, tapThreadTimeout)
         return elementAttribute(systemWide, kAXFocusedApplicationAttribute)
     }
 

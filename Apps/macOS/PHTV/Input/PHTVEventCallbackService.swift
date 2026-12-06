@@ -326,12 +326,15 @@ final class PHTVEventCallbackService {
                        type: CGEventType,
                        event: CGEvent,
                        refcon: UnsafeMutableRawPointer?) -> Unmanaged<CGEvent>? {
+        let start = mach_absolute_time()
         if type == .keyDown {
             PHTVEventTapWatchdogService.noteMainTapKeyDown(timestamp: event.timestamp)
         }
-        return autoreleasepool {
+        let result = autoreleasepool {
             handleInner(proxy: proxy, type: type, event: event, refcon: refcon)
         }
+        PHTVCallbackLatencyMonitor.record(startedAt: start, type: type)
+        return result
     }
 
     // MARK: - Main dispatch
