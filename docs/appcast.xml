@@ -7,6 +7,22 @@
         <language>vi</language>
         <!-- Most recent version first -->
         <item>
+            <title>3.7.9</title>
+            <pubDate>Sun, 06 Dec 2026 17:42:12 +0700</pubDate>
+            <sparkle:version>346</sparkle:version>
+            <sparkle:shortVersionString>3.7.9</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.9</h2>
+                <ul>
+                <li>Bỏ lời mời đăng ký kênh YouTube hiện khi mở Cài đặt sau mỗi bản cập nhật.</li>
+                <li>Giảm tình trạng thỉnh thoảng mất gõ tiếng Việt vài giây rồi tự có lại. Khi PHTV giữ một phím quá lâu, macOS tạm ngắt bộ gõ. Phần nhận biết ô tìm kiếm Spotlight có thể chờ một ứng dụng đang bận tới 6 giây, giờ chỉ chờ tối đa 0,05 giây. Sau khi bộ gõ được nối lại, PHTV bắt đầu từ mới để không thêm dấu nhầm vào chữ gõ trong lúc bị ngắt (#242).</li>
+                <li>Báo cáo lỗi và <code>log show</code> ghi lại những phím bị xử lý chậm, lý do bộ gõ bị ngắt và lúc nối lại.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.9/PHTV-3.7.9-arm64.dmg" length="10856650" type="application/octet-stream" sparkle:edSignature="l2RDLpzHSTdCWfQKYdgPwlvno+nTaPhTPH86MYp0Obxox+kfwM5C2JJyS88gCvJikGYAx4cmZr+g4EReI0YqBw=="/>
+        </item>
+        <item>
             <title>3.7.8</title>
             <pubDate>Wed, 02 Dec 2026 21:23:17 +0700</pubDate>
             <sparkle:version>345</sparkle:version>
@@ -697,49 +713,6 @@
                 </ul>
             ]]></description>
             <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.5.0/PHTV-3.5.0-arm64.dmg" length="9367971" type="application/octet-stream" sparkle:edSignature="gXnRTlKpUGw4BnDUJHyq6QencxuqXI174YkanB/p7uCSwIyoQgzkefbL5n8DjsLt0bMbFQ+d6WQtX8ok77+OBw=="/>
-        </item>
-        <item>
-            <title>3.4.9</title>
-            <pubDate>Mon, 17 Aug 2026 23:37:00 +0700</pubDate>
-            <sparkle:version>316</sparkle:version>
-            <sparkle:shortVersionString>3.4.9</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>PHTV 3.4.9</h2>
-                <h3>Tổng quan</h3>
-                <p>PHTV 3.4.9 hoàn thiện trải nghiệm gõ tiếng Việt khi dùng <strong>Text Replacements</strong> của macOS, đặc biệt với kiểu gõ VNI. Bản cập nhật cũng bổ sung phụ âm đầu <code>DZ</code> cho cách gõ thân mật như “dzui”, “dzẻ” và “dzậy”.</p>
-                <h3>Added</h3>
-                <ul>
-                <li><strong>Phụ âm đầu <code>DZ</code> mở rộng</strong>
-                <ul>
-                <li>Thêm <code>DZ</code> vào tuỳ chọn <strong>Phụ âm Z, F, W, J, DZ</strong>.</li>
-                <li>Hỗ trợ các từ như <code>dzui</code>, <code>dzer</code> → “dzẻ” và <code>dzaayj</code> → “dzậy” khi bật tuỳ chọn này.</li>
-                </ul>
-                </li>
-                </ul>
-                <h3>Fixed and Improved</h3>
-                <ul>
-                <li><strong>VNI hoạt động ổn định cùng Text Replacements macOS</strong>
-                <ul>
-                <li>Khắc phục việc các phím số dấu gõ ở cuối từ bị để nguyên hoặc hoạt động không nhất quán khi bật Text Replacements của macOS.</li>
-                <li>Trong VNI, PHTV tự mở rộng các mục Text Replacement đã nhập để các chuỗi như <code>dang9 di9 an8 ha3</code> luôn tạo đúng “đang đi ăn hả”, đồng thời vẫn mở rộng shortcut hệ thống bình thường.</li>
-                <li>Telex và hai kiểu Simple Telex vẫn giữ cơ chế native Text Replacement tại các ứng dụng hỗ trợ, nên không thay đổi hành vi tương thích hiện có.</li>
-                <li>Loại bỏ truy vấn native-context/Accessibility không cần thiết trên đường xử lý phím VNI, giúp event tap nhẹ và ổn định hơn.</li>
-                </ul>
-                </li>
-                </ul>
-                <h3>Chất lượng</h3>
-                <ul>
-                <li>Bổ sung regression test cho <code>DZ</code>, VNI hậu tố (<code>d9</code>, <code>a8</code>, <code>3</code>, <code>7</code>, <code>9</code>, <code>5</code>) và Text Replacement hệ thống trong VNI.</li>
-                <li>Toàn bộ <strong>449 XCTest</strong> đạt trên Universal Debug build với Xcode beta và SDK macOS 27.</li>
-                </ul>
-                <h3>Ghi chú nâng cấp</h3>
-                <ul>
-                <li>Không cần cấp thêm quyền hoặc thiết lập lại PHTV sau khi cập nhật.</li>
-                <li>Thiết lập, macro, Text Replacements macOS và quy tắc theo ứng dụng được giữ nguyên.</li>
-                </ul>
-            ]]></description>
-            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.4.9/PHTV-3.4.9-arm64.dmg" length="9303506" type="application/octet-stream" sparkle:edSignature="ddTd1rr8/vGpOSV+erMFql9RCR2XzPejz/sEQ0GBeNHEXSItjwt06s3r13CJVkQdkfEFAb57mKFvPhrUqiMSCA=="/>
         </item>
         <item>
             <title>2.8.9</title>
