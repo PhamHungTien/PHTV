@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.9] - 2026-12-06
+
+- Bỏ lời mời đăng ký kênh YouTube hiện khi mở Cài đặt sau mỗi bản cập nhật.
+- Giảm tình trạng thỉnh thoảng mất gõ tiếng Việt vài giây rồi tự có lại. Khi
+  PHTV giữ một phím quá lâu, macOS tạm ngắt bộ gõ. Phần nhận biết ô tìm kiếm
+  Spotlight có thể chờ một ứng dụng đang bận tới 6 giây, giờ chỉ chờ tối đa
+  0,05 giây. Sau khi bộ gõ được nối lại, PHTV bắt đầu từ mới để không thêm dấu
+  nhầm vào chữ gõ trong lúc bị ngắt (#242).
+- Báo cáo lỗi và `log show` ghi lại những phím bị xử lý chậm, lý do bộ gõ bị
+  ngắt và lúc nối lại.
+
 ## [3.7.8] - 2026-12-02
 
 - Khi có ứng dụng giữ **Nhập liệu bảo mật** quá 20 giây, biểu tượng PHTV trên
