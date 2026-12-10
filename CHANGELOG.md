@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.10] - 2026-12-10
+
+- Khi một ứng dụng giữ **Nhập liệu bảo mật**, PHTV giờ biết phím gõ trong
+  ứng dụng nào không tới được bộ gõ, và cảnh báo đúng ứng dụng đó (ví dụ
+  "Microsoft Edge đang chặn bộ gõ") kèm cách xử lý: thoát hẳn ứng dụng đó
+  rồi mở lại. Ổ khoá trên thanh menu không còn hiện ở những ứng dụng vẫn gõ
+  được, và PHTV thôi báo nhầm là mọi ứng dụng đều bị chặn (#246).
+- Trên macOS 27, macOS báo ứng dụng đang ở phía trước là ứng dụng giữ chế
+  độ này, nên tên đó không đáng tin. PHTV giờ ghi lại ứng dụng ở phía trước
+  lúc chế độ này bật, cùng những ứng dụng gõ được và không gõ được, trong
+  nhật ký và báo cáo lỗi (#246).
+
 ## [3.7.9] - 2026-12-06
 
 - Bỏ lời mời đăng ký kênh YouTube hiện khi mở Cài đặt sau mỗi bản cập nhật.
