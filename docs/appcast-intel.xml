@@ -7,6 +7,21 @@
         <language>vi</language>
         <!-- Intel (x86_64) feed — Most recent version first -->
         <item>
+            <title>3.7.10</title>
+            <pubDate>Thu, 10 Dec 2026 16:30:16 +0700</pubDate>
+            <sparkle:version>347</sparkle:version>
+            <sparkle:shortVersionString>3.7.10</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.10</h2>
+                <ul>
+                <li>Khi một ứng dụng giữ <strong>Nhập liệu bảo mật</strong>, PHTV giờ biết phím gõ trong ứng dụng nào không tới được bộ gõ, và cảnh báo đúng ứng dụng đó (ví dụ &quot;Microsoft Edge đang chặn bộ gõ&quot;) kèm cách xử lý: thoát hẳn ứng dụng đó rồi mở lại. Ổ khoá trên thanh menu không còn hiện ở những ứng dụng vẫn gõ được, và PHTV thôi báo nhầm là mọi ứng dụng đều bị chặn (#246).</li>
+                <li>Trên macOS 27, macOS báo ứng dụng đang ở phía trước là ứng dụng giữ chế độ này, nên tên đó không đáng tin. PHTV giờ ghi lại ứng dụng ở phía trước lúc chế độ này bật, cùng những ứng dụng gõ được và không gõ được, trong nhật ký và báo cáo lỗi (#246).</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.10/PHTV-3.7.10-intel.dmg" length="11200783" type="application/octet-stream" sparkle:edSignature="QeE6ZuZvJxEcJNiLaZvJY04//tSzah1jNKkXMO5D7Js1LiQXOTxBm0sJGUyHILyG5824t/eVvIvYsbZYVqdBBQ=="/>
+        </item>
+        <item>
             <title>3.7.9</title>
             <pubDate>Sun, 06 Dec 2026 17:42:06 +0700</pubDate>
             <sparkle:version>346</sparkle:version>
@@ -680,39 +695,6 @@
                 </ul>
             ]]></description>
             <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.5.1/PHTV-3.5.1-intel.dmg" length="9669475" type="application/octet-stream" sparkle:edSignature="1K7fdJMVS4wkIzJcBNXRv64NDnUJi8xwUsac4pKcohYBZfqcplnIUrzjjy8CqE3DM7PJorFOAMu5ovQKC6Y4CQ=="/>
-        </item>
-        <item>
-            <title>3.5.0</title>
-            <pubDate>Fri, 21 Aug 2026 12:29:22 +0700</pubDate>
-            <sparkle:version>317</sparkle:version>
-            <sparkle:shortVersionString>3.5.0</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>PHTV 3.5.0</h2>
-                <h3>Tổng quan</h3>
-                <p>PHTV 3.5.0 giúp dán nội dung Clipboard thường dùng nhanh hơn: mỗi mục đã ghim hoặc đã lưu có thể có phím tắt riêng để dán thẳng vào ứng dụng đang sử dụng.</p>
-                <h3>Added</h3>
-                <ul>
-                <li><strong>Phím tắt dán ngay cho Clipboard</strong>
-                <ul>
-                <li>Gán tổ hợp phím riêng cho từng mục trong <strong>Đã ghim</strong> và <strong>Mục đã lưu</strong>; bấm phím tắt để dán ngay mà không cần mở popup Clipboard.</li>
-                <li>Dùng chung cơ chế phím tắt toàn cục của PHTV, giữ tổ hợp phím không bị đưa nhầm vào ứng dụng đang gõ.</li>
-                <li>Hiển thị tổ hợp đã gán ngay trên từng mục, có nút cấu hình nhanh và tuỳ chọn trong menu chuột phải.</li>
-                <li>Lưu và khôi phục phím tắt cùng dữ liệu Clipboard; khi bỏ ghim, phím tắt của mục lịch sử được gỡ tự động.</li>
-                </ul>
-                </li>
-                </ul>
-                <h3>Fixed and Improved</h3>
-                <ul>
-                <li>Kiểm tra xung đột trước khi lưu: không cho trùng với phím mở Lịch sử Clipboard, PHTV Picker hoặc một mục Clipboard khác; đồng thời báo rõ khi tổ hợp đang bị hệ thống hay ứng dụng khác chiếm.</li>
-                <li>Cập nhật đăng ký phím tắt khi máy thức dậy hoặc cấu hình PHTV thay đổi để các tổ hợp đã gán tiếp tục hoạt động ổn định.</li>
-                </ul>
-                <h3>Chất lượng</h3>
-                <ul>
-                <li>Bổ sung test cho validation, lưu/khôi phục và giữ phím tắt khi sửa mục đã lưu.</li>
-                </ul>
-            ]]></description>
-            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.5.0/PHTV-3.5.0-intel.dmg" length="9669104" type="application/octet-stream" sparkle:edSignature="sdO5Sod4AH2egzfAQHd+y38DeR1tuyT+vX6sG1snPezu2Eem7fJSiLX1KAPucO6Cc6/8msi7qyVzgoxFjK1UAg=="/>
         </item>
         <item>
             <title>2.8.9</title>
