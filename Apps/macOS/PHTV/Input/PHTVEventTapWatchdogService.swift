@@ -27,15 +27,20 @@ struct PHTVKeystrokeWatchdogState {
     static let recoveryCooldown: TimeInterval = 4
 
     private(set) var lastMainTapTimestamp: UInt64 = 0
+    /// mach_absolute_time() of the latest keyDown the PHTV tap saw.
+    private(set) var lastMainTapMachTime: UInt64 = 0
     private(set) var consecutiveMisses = 0
     private(set) var lastRecoveryUptime: TimeInterval?
     private(set) var recoveryCount = 0
     /// True when the latest observed keystroke bypassed the PHTV tap.
     private(set) var lastObservationMissed = false
 
-    mutating func noteMainTap(timestamp: UInt64) {
+    mutating func noteMainTap(timestamp: UInt64, machTime: UInt64 = 0) {
         if timestamp > lastMainTapTimestamp {
             lastMainTapTimestamp = timestamp
+        }
+        if machTime > lastMainTapMachTime {
+            lastMainTapMachTime = machTime
         }
     }
 
@@ -71,7 +76,13 @@ final class PHTVEventTapWatchdogService {
     /// Main-tap hook: called for every keyDown the PHTV tap receives. Must stay
     /// allocation-free; it runs on the keystroke hot path.
     static func noteMainTapKeyDown(timestamp: UInt64) {
-        decision.withLock { $0.noteMainTap(timestamp: timestamp) }
+        let machTime = mach_absolute_time()
+        decision.withLock { $0.noteMainTap(timestamp: timestamp, machTime: machTime) }
+    }
+
+    /// When the PHTV tap last saw a keyDown, in mach_absolute_time() units.
+    static var lastMainTapMachTime: UInt64 {
+        decision.withLock { $0.lastMainTapMachTime }
     }
 
     static var recoveryCount: Int {

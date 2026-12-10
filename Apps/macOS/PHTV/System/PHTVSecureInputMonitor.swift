@@ -22,21 +22,42 @@ enum PHTVPublicLog {
 }
 
 /// One unbroken stretch of Secure Event Input, as the health check saw it.
+///
+/// macOS turns Secure Input on for the app that asks (a password field), but
+/// on macOS 27 the session's "holder" (kCGSSessionSecureInputPID) follows the
+/// frontmost app, so it cannot name the app responsible. Two better clues are
+/// kept instead: the app that was in front when Secure Input came on (only a
+/// frontmost app can focus a password field), and, for each app the user
+/// types in, whether the keys still reach PHTV's tap. Keys are withheld only
+/// while the app that holds Secure Input is in front, so the app whose keys
+/// go missing is the one to quit (issues #242, #246).
 struct PHTVSecureInputHold: Equatable {
-    var ownerPID: pid_t?
-    var ownerName: String?
-    /// When Secure Input was first seen on. A change of holder keeps it:
-    /// typing has been blocked all along.
     var since: Date
-    /// Whether the app macOS names was the frontmost app at the last sample.
-    var isOwnerFrontmost: Bool
+    /// The app in front when Secure Input came on: the likeliest holder.
+    var startPID: pid_t?
+    var startName: String?
+    /// What macOS reports as the holder at the last sample.
+    var reportedPID: pid_t?
+    var reportedName: String?
+    /// Apps whose keys reached PHTV during this hold.
+    var passing: [pid_t: String] = [:]
+    /// Apps whose keys did not reach PHTV during this hold.
+    var blocked: [pid_t: String] = [:]
+    var missStreakPID: pid_t?
+    var missStreak = 0
+}
+
+/// Whether the user typed since the last sample, and whether PHTV saw it.
+enum PHTVKeyEvidence: Equatable {
+    case reachedTap
+    case missedTap
 }
 
 /// What the menu shows while Secure Input is on.
 struct PHTVSecureInputWarning: Equatable {
     var title: String
     var hint: String
-    /// The holder to bring forward and back, when it runs in the background.
+    /// The likely holder to bring forward and back, when it is not in front.
     var switchTargetPID: pid_t?
     var switchTargetName: String?
 }
@@ -45,7 +66,9 @@ struct PHTVSecureInputWarning: Equatable {
 struct PHTVSecureInputTracker {
     /// Typing a password takes a few seconds; a hold this long blocks typing.
     static let attentionDelay: TimeInterval = 20
-    static let historyLimit = 12
+    /// Samples in a row with typed keys that never reached the tap.
+    static let blockedAfterMisses = 2
+    static let historyLimit = 16
 
     struct Event: Equatable {
         let date: Date
@@ -60,45 +83,58 @@ struct PHTVSecureInputTracker {
         _ status: PHTVSecureInputService.Status,
         frontmostPID: pid_t?,
         frontmostName: String?,
+        keys: PHTVKeyEvidence? = nil,
         at date: Date
     ) -> [String] {
         var changes: [String] = []
         guard status.isEnabled else {
             if let hold {
-                changes.append(
-                    "off after \(Self.logDuration(date.timeIntervalSince(hold.since))), last holder \(Self.describe(hold.ownerName, hold.ownerPID))")
+                var text = "off after \(Self.logDuration(date.timeIntervalSince(hold.since)))"
+                if !hold.blocked.isEmpty {
+                    text += "; keys were blocked in \(Self.names(hold.blocked))"
+                }
+                changes.append(text)
                 self.hold = nil
             }
             return record(changes, at: date)
         }
 
-        let ownerIsFront = status.ownerPID != nil && status.ownerPID == frontmostPID
-        let front = frontmostName ?? "unknown"
-        let place: String
-        if status.ownerPID == nil {
-            place = "front: \(front)"
-        } else {
-            place = ownerIsFront ? "in front" : "in the background, front: \(front)"
+        var current = hold ?? PHTVSecureInputHold(
+            since: date,
+            startPID: frontmostPID,
+            startName: frontmostName,
+            reportedPID: status.ownerPID,
+            reportedName: status.ownerName)
+        if hold == nil {
+            changes.append(
+                "on while \(Self.describe(frontmostName, frontmostPID)) was in front (macOS names \(Self.describe(status.ownerName, status.ownerPID)))")
         }
-        if var current = hold {
-            if current.ownerPID != status.ownerPID {
-                current.ownerPID = status.ownerPID
-                current.ownerName = status.ownerName
-                current.isOwnerFrontmost = ownerIsFront
-                changes.append("holder now \(Self.describe(status.ownerName, status.ownerPID)), \(place)")
-            } else if current.isOwnerFrontmost != ownerIsFront {
-                current.isOwnerFrontmost = ownerIsFront
-                changes.append("\(Self.describe(status.ownerName, status.ownerPID)) \(ownerIsFront ? "came to the front" : "went to the background"), still holding")
+        current.reportedPID = status.ownerPID
+        current.reportedName = status.ownerName
+
+        if let pid = frontmostPID, let keys {
+            let name = frontmostName ?? "pid \(pid)"
+            switch keys {
+            case .reachedTap:
+                current.missStreak = 0
+                current.missStreakPID = nil
+                if current.blocked.removeValue(forKey: pid) != nil {
+                    changes.append("keys reach PHTV again in \(Self.describe(name, pid))")
+                } else if current.passing[pid] == nil {
+                    changes.append("keys still reach PHTV in \(Self.describe(name, pid))")
+                }
+                current.passing[pid] = name
+            case .missedTap:
+                current.missStreak = current.missStreakPID == pid ? current.missStreak + 1 : 1
+                current.missStreakPID = pid
+                if current.missStreak >= Self.blockedAfterMisses, current.blocked[pid] == nil {
+                    current.blocked[pid] = name
+                    current.passing.removeValue(forKey: pid)
+                    changes.append("keys typed in \(Self.describe(name, pid)) do not reach PHTV")
+                }
             }
-            hold = current
-        } else {
-            hold = PHTVSecureInputHold(
-                ownerPID: status.ownerPID,
-                ownerName: status.ownerName,
-                since: date,
-                isOwnerFrontmost: ownerIsFront)
-            changes.append("on, holder \(Self.describe(status.ownerName, status.ownerPID)), \(place)")
         }
+        hold = current
         return record(changes, at: date)
     }
 
@@ -106,39 +142,62 @@ struct PHTVSecureInputTracker {
         hold.map { max(0, date.timeIntervalSince($0.since)) }
     }
 
-    /// The menu bar icon changes once a hold has lasted past a password's worth of typing.
-    func needsAttention(at date: Date) -> Bool {
-        (heldDuration(at: date) ?? 0) >= Self.attentionDelay
+    /// The menu bar icon shows a lock once a hold has lasted past a
+    /// password's worth of typing, unless PHTV still sees the keys typed in
+    /// the app in front.
+    func needsAttention(at date: Date, frontmostPID: pid_t?) -> Bool {
+        guard let hold, (heldDuration(at: date) ?? 0) >= Self.attentionDelay else { return false }
+        if let frontmostPID, hold.passing[frontmostPID] != nil { return false }
+        return true
     }
 
-    func warning(at date: Date) -> PHTVSecureInputWarning? {
+    func warning(at date: Date, frontmostPID: pid_t?) -> PHTVSecureInputWarning? {
         guard let hold else { return nil }
         let held = heldDuration(at: date) ?? 0
         let suffix = held >= Self.attentionDelay ? " · \(Self.menuDuration(held))" : ""
-        guard let name = hold.ownerName else {
+        if let pid = frontmostPID, let name = hold.blocked[pid] {
             return PHTVSecureInputWarning(
-                title: "macOS đang bật Nhập liệu bảo mật\(suffix)",
+                title: "\(name) đang chặn bộ gõ\(suffix)",
+                hint: "\(name) giữ Nhập liệu bảo mật nên phím gõ trong đó không tới được PHTV. Thoát hẳn \(name) (⌘Q) rồi mở lại.")
+        }
+        if let pid = frontmostPID, hold.passing[pid] != nil {
+            if let blocked = hold.blocked.values.sorted().first {
+                return PHTVSecureInputWarning(
+                    title: "\(blocked) đang chặn bộ gõ\(suffix)",
+                    hint: "Ở đây vẫn gõ được. Trong \(blocked) thì không: thoát hẳn \(blocked) (⌘Q) rồi mở lại.")
+            }
+            return PHTVSecureInputWarning(
+                title: "Nhập liệu bảo mật đang bật\(suffix)",
+                hint: "Ở đây vẫn gõ được. App nào không gõ được tiếng Việt thì thoát hẳn app đó rồi mở lại.")
+        }
+        if let blocked = hold.blocked.values.sorted().first {
+            return PHTVSecureInputWarning(
+                title: "\(blocked) đang chặn bộ gõ\(suffix)",
+                hint: "Phím gõ trong \(blocked) không tới được PHTV. Thoát hẳn \(blocked) (⌘Q) rồi mở lại.")
+        }
+        guard let name = hold.startName else {
+            return PHTVSecureInputWarning(
+                title: "Nhập liệu bảo mật đang bật\(suffix)",
                 hint: "Đóng ô mật khẩu đang mở, hoặc khoá rồi mở khoá màn hình.")
         }
-        if hold.isOwnerFrontmost {
+        if hold.startPID == frontmostPID {
             return PHTVSecureInputWarning(
                 title: "\(name) đang bật Nhập liệu bảo mật\(suffix)",
                 hint: "Thường do ô mật khẩu hoặc Secure Keyboard Entry trong \(name).")
         }
         return PHTVSecureInputWarning(
-            title: "\(name) (chạy nền) đang giữ Nhập liệu bảo mật\(suffix)",
+            title: "Có thể \(name) đang giữ Nhập liệu bảo mật\(suffix)",
             hint: "Chưa được thì thoát hẳn \(name), hoặc khoá rồi mở khoá màn hình.",
-            switchTargetPID: hold.ownerPID,
+            switchTargetPID: hold.startPID,
             switchTargetName: name)
     }
 
     /// One line for bug reports.
     func reportDescription(at date: Date) -> String {
         guard let hold else { return "Off" }
-        var text = "⚠️ On for \(Self.logDuration(heldDuration(at: date) ?? 0)) — \(Self.describe(hold.ownerName, hold.ownerPID))"
-        if hold.ownerPID != nil {
-            text += hold.isOwnerFrontmost ? ", in front" : ", in the background"
-        }
+        var text = "⚠️ On for \(Self.logDuration(heldDuration(at: date) ?? 0)), started with \(Self.describe(hold.startName, hold.startPID)) in front, macOS names \(Self.describe(hold.reportedName, hold.reportedPID))"
+        if !hold.blocked.isEmpty { text += "; keys blocked in \(Self.names(hold.blocked))" }
+        if !hold.passing.isEmpty { text += "; keys reach PHTV in \(Self.names(hold.passing))" }
         return text
     }
 
@@ -149,6 +208,10 @@ struct PHTVSecureInputTracker {
         case let (nil, pid?): return "pid \(pid)"
         case (nil, nil): return "unknown"
         }
+    }
+
+    private static func names(_ apps: [pid_t: String]) -> String {
+        apps.sorted { $0.value < $1.value }.map { describe($0.value, $0.key) }.joined(separator: ", ")
     }
 
     static func logDuration(_ seconds: TimeInterval) -> String {
@@ -178,7 +241,7 @@ struct PHTVSecureInputTracker {
 }
 
 /// Samples Secure Input from the health check, logs each change in public
-/// text and tells the menu bar when a hold has gone on long enough to show.
+/// text and tells the menu bar when typing in the app in front is blocked.
 @MainActor
 final class PHTVSecureInputMonitor {
     static let shared = PHTVSecureInputMonitor()
@@ -186,26 +249,32 @@ final class PHTVSecureInputMonitor {
     private var tracker = PHTVSecureInputTracker()
     private(set) var needsAttention = false
     private var didLogAttention = false
+    private var lastSampleUptime: TimeInterval?
+    private var lastTapMachTime: UInt64 = 0
+    private var frontmostPID: pid_t?
 
     private init() {}
 
     func refresh(now: Date = Date()) {
         let status = PHTVSecureInputService.currentStatus()
         let front = NSWorkspace.shared.frontmostApplication
+        frontmostPID = front?.processIdentifier
+        let keys = sampleKeys()
         let changes = tracker.observe(
             status,
             frontmostPID: front?.processIdentifier,
             frontmostName: front?.localizedName,
+            keys: status.isEnabled ? keys : nil,
             at: now)
         for change in changes {
             PHTVPublicLog.secureInput.notice("[SecureInput] \(change, privacy: .public)")
         }
 
-        let attention = tracker.needsAttention(at: now)
+        let attention = tracker.needsAttention(at: now, frontmostPID: frontmostPID)
         if attention, !didLogAttention, let hold = tracker.hold {
             didLogAttention = true
             PHTVPublicLog.secureInput.notice(
-                "[SecureInput] on for \(PHTVSecureInputTracker.logDuration(now.timeIntervalSince(hold.since)), privacy: .public), typing is blocked in every app; menu bar warning shown")
+                "[SecureInput] on for \(PHTVSecureInputTracker.logDuration(now.timeIntervalSince(hold.since)), privacy: .public), keys typed in \(front?.localizedName ?? "the app in front", privacy: .public) may not reach PHTV; menu bar warning shown")
         } else if !attention {
             didLogAttention = false
         }
@@ -214,15 +283,28 @@ final class PHTVSecureInputMonitor {
         NotificationCenter.default.post(name: NotificationName.secureInputAttentionChanged, object: nil)
     }
 
+    /// Compares the tap's latest keyDown with the HID system's: a physical
+    /// key pressed since the last sample that the tap never saw was withheld.
+    private func sampleKeys() -> PHTVKeyEvidence? {
+        let uptime = ProcessInfo.processInfo.systemUptime
+        let previousUptime = lastSampleUptime
+        lastSampleUptime = uptime
+        let tapMachTime = PHTVEventTapWatchdogService.lastMainTapMachTime
+        defer { lastTapMachTime = tapMachTime }
+        guard let previousUptime else { return nil }
+        if tapMachTime > lastTapMachTime { return .reachedTap }
+        let sinceLastKey = CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .keyDown)
+        return sinceLastKey < max(0.5, uptime - previousUptime) ? .missedTap : nil
+    }
+
     func warning(now: Date = Date()) -> PHTVSecureInputWarning? {
-        tracker.warning(at: now)
+        tracker.warning(at: now, frontmostPID: frontmostPID)
     }
 
     /// The status item's tooltip while the icon shows the lock.
-    func toolTip() -> String? {
-        guard needsAttention, let hold = tracker.hold else { return nil }
-        let holder = hold.ownerName.map { "\($0) đang giữ" } ?? "macOS đang bật"
-        return "\(holder) Nhập liệu bảo mật nên PHTV không thêm dấu được. Mở menu PHTV để xem cách gõ lại."
+    func toolTip(now: Date = Date()) -> String? {
+        guard needsAttention, let warning = tracker.warning(at: now, frontmostPID: frontmostPID) else { return nil }
+        return "PHTV không thêm dấu được: \(warning.title). Mở menu PHTV để xem cách gõ lại."
     }
 
     func reportDescription(now: Date = Date()) -> String {
