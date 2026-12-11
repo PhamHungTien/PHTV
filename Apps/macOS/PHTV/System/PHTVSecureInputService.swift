@@ -10,6 +10,7 @@
 import AppKit
 import Carbon
 import Foundation
+import IOKit
 
 /// While any process keeps Secure Event Input on, macOS withholds keystrokes
 /// from every event tap, so no input method can add accents. Password fields
@@ -43,12 +44,33 @@ enum PHTVSecureInputService {
         return pid > 0 ? pid : nil
     }
 
+    /// The holder as the registry records it. On macOS 27 the session
+    /// dictionary below names the frontmost app instead, while the console
+    /// user entry in the I/O Registry (what `ioreg` shows) keeps the real
+    /// holder, such as a browser left in the background (issue #246).
+    static func ownerPID(fromConsoleUsers users: [[String: Any]]?, userID: uid_t) -> pid_t? {
+        guard let users else { return nil }
+        let mine = users.filter { ($0["kCGSSessionUserIDKey"] as? NSNumber)?.uint32Value == userID }
+        let candidates = mine.isEmpty ? users : mine
+        let onConsole = candidates.first { ($0["kCGSSessionOnConsoleKey"] as? Bool) == true } ?? candidates.first
+        return ownerPID(fromSessionDictionary: onConsole)
+    }
+
+    private static func consoleUsers() -> [[String: Any]]? {
+        let root = IORegistryGetRootEntry(kIOMainPortDefault)
+        guard root != 0 else { return nil }
+        defer { IOObjectRelease(root) }
+        return IORegistryEntryCreateCFProperty(root, "IOConsoleUsers" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? [[String: Any]]
+    }
+
     static func currentStatus() -> Status {
         guard IsSecureEventInputEnabled() else {
             return .disabled
         }
         let session = CGSessionCopyCurrentDictionary() as? [String: Any]
-        let pid = ownerPID(fromSessionDictionary: session)
+        let pid = ownerPID(fromConsoleUsers: consoleUsers(), userID: getuid())
+            ?? ownerPID(fromSessionDictionary: session)
         let name = pid.flatMap { NSRunningApplication(processIdentifier: $0)?.localizedName }
             ?? pid.flatMap(processName(forPID:))
         return Status(isEnabled: true, ownerPID: pid, ownerName: name)

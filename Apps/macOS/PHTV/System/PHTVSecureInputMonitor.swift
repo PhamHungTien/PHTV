@@ -23,14 +23,10 @@ enum PHTVPublicLog {
 
 /// One unbroken stretch of Secure Event Input, as the health check saw it.
 ///
-/// macOS turns Secure Input on for the app that asks (a password field), but
-/// on macOS 27 the session's "holder" (kCGSSessionSecureInputPID) follows the
-/// frontmost app, so it cannot name the app responsible. Two better clues are
-/// kept instead: the app that was in front when Secure Input came on (only a
-/// frontmost app can focus a password field), and, for each app the user
-/// types in, whether the keys still reach PHTV's tap. Keys are withheld only
-/// while the app that holds Secure Input is in front, so the app whose keys
-/// go missing is the one to quit (issues #242, #246).
+/// The holder comes from the I/O Registry's console user entry (the session
+/// dictionary follows the frontmost app on macOS 27). For each app the user
+/// types in, the tracker also records whether keys still reach PHTV's tap,
+/// which shows where typing is really blocked (issues #242, #246).
 struct PHTVSecureInputHold: Equatable {
     var since: Date
     /// The app in front when Secure Input came on: the likeliest holder.
@@ -60,6 +56,9 @@ struct PHTVSecureInputWarning: Equatable {
     /// The likely holder to bring forward and back, when it is not in front.
     var switchTargetPID: pid_t?
     var switchTargetName: String?
+    /// The holder the menu offers to quit: quitting it always releases the hold.
+    var quitTargetPID: pid_t?
+    var quitTargetName: String?
 }
 
 /// Pure bookkeeping, fed by the health check every couple of seconds.
@@ -107,7 +106,9 @@ struct PHTVSecureInputTracker {
             reportedName: status.ownerName)
         if hold == nil {
             changes.append(
-                "on while \(Self.describe(frontmostName, frontmostPID)) was in front (macOS names \(Self.describe(status.ownerName, status.ownerPID)))")
+                "on, held by \(Self.describe(status.ownerName, status.ownerPID)), front: \(Self.describe(frontmostName, frontmostPID))")
+        } else if current.reportedPID != status.ownerPID {
+            changes.append("held by \(Self.describe(status.ownerName, status.ownerPID)) now")
         }
         current.reportedPID = status.ownerPID
         current.reportedName = status.ownerName
@@ -151,16 +152,43 @@ struct PHTVSecureInputTracker {
         return true
     }
 
-    func warning(at date: Date, frontmostPID: pid_t?) -> PHTVSecureInputWarning? {
+    func warning(at date: Date, frontmostPID: pid_t?, holderIsQuittable: Bool = true) -> PHTVSecureInputWarning? {
         guard let hold else { return nil }
         let held = heldDuration(at: date) ?? 0
         let suffix = held >= Self.attentionDelay ? " · \(Self.menuDuration(held))" : ""
+        let frontPasses = frontmostPID.map { hold.passing[$0] != nil } ?? false
+        // The registry names the real holder: that app, wherever it is, is the
+        // one to quit. Several blocked apps mean the block is system-wide.
+        if let holder = hold.reportedName, let holderPID = hold.reportedPID, !frontPasses {
+            let inFront = holderPID == frontmostPID
+            let everywhere = hold.blocked.count >= 2 || !inFront
+            let quit = holderIsQuittable && held >= Self.attentionDelay
+            var warning = PHTVSecureInputWarning(
+                title: "\(holder) đang chặn bộ gõ\(suffix)",
+                hint: everywhere
+                    ? "\(holder)\(inFront ? "" : " (chạy nền)") giữ Nhập liệu bảo mật nên mọi ứng dụng đều không gõ được tiếng Việt. Thoát hẳn \(holder) (⌘Q) để gõ lại."
+                    : "Thường do ô mật khẩu trong \(holder). Rời ô đó mà vẫn vậy thì thoát hẳn \(holder) (⌘Q) rồi mở lại.")
+            if quit {
+                warning.quitTargetPID = holderPID
+                warning.quitTargetName = holder
+            }
+            if !inFront {
+                warning.switchTargetPID = holderPID
+                warning.switchTargetName = holder
+            }
+            return warning
+        }
         if let pid = frontmostPID, let name = hold.blocked[pid] {
             return PHTVSecureInputWarning(
                 title: "\(name) đang chặn bộ gõ\(suffix)",
                 hint: "\(name) giữ Nhập liệu bảo mật nên phím gõ trong đó không tới được PHTV. Thoát hẳn \(name) (⌘Q) rồi mở lại.")
         }
         if let pid = frontmostPID, hold.passing[pid] != nil {
+            if let holder = hold.reportedName, hold.reportedPID != pid {
+                return PHTVSecureInputWarning(
+                    title: "\(holder) đang giữ Nhập liệu bảo mật\(suffix)",
+                    hint: "Ở đây vẫn gõ được. Ứng dụng nào không gõ được tiếng Việt thì thoát hẳn \(holder) (⌘Q).")
+            }
             if let blocked = hold.blocked.values.sorted().first {
                 return PHTVSecureInputWarning(
                     title: "\(blocked) đang chặn bộ gõ\(suffix)",
@@ -195,7 +223,7 @@ struct PHTVSecureInputTracker {
     /// One line for bug reports.
     func reportDescription(at date: Date) -> String {
         guard let hold else { return "Off" }
-        var text = "⚠️ On for \(Self.logDuration(heldDuration(at: date) ?? 0)), started with \(Self.describe(hold.startName, hold.startPID)) in front, macOS names \(Self.describe(hold.reportedName, hold.reportedPID))"
+        var text = "⚠️ On for \(Self.logDuration(heldDuration(at: date) ?? 0)), held by \(Self.describe(hold.reportedName, hold.reportedPID)), started with \(Self.describe(hold.startName, hold.startPID)) in front"
         if !hold.blocked.isEmpty { text += "; keys blocked in \(Self.names(hold.blocked))" }
         if !hold.passing.isEmpty { text += "; keys reach PHTV in \(Self.names(hold.passing))" }
         return text
@@ -274,7 +302,7 @@ final class PHTVSecureInputMonitor {
         if attention, !didLogAttention, let hold = tracker.hold {
             didLogAttention = true
             PHTVPublicLog.secureInput.notice(
-                "[SecureInput] on for \(PHTVSecureInputTracker.logDuration(now.timeIntervalSince(hold.since)), privacy: .public), keys typed in \(front?.localizedName ?? "the app in front", privacy: .public) may not reach PHTV; menu bar warning shown")
+                "[SecureInput] on for \(PHTVSecureInputTracker.logDuration(now.timeIntervalSince(hold.since)), privacy: .public), held by \(PHTVSecureInputTracker.describe(hold.reportedName, hold.reportedPID), privacy: .public); menu bar warning shown")
         } else if !attention {
             didLogAttention = false
         }
@@ -298,12 +326,22 @@ final class PHTVSecureInputMonitor {
     }
 
     func warning(now: Date = Date()) -> PHTVSecureInputWarning? {
-        tracker.warning(at: now, frontmostPID: frontmostPID)
+        tracker.warning(at: now, frontmostPID: frontmostPID, holderIsQuittable: holderIsQuittable)
+    }
+
+    /// An ordinary app the user can quit: not loginwindow (the lock screen
+    /// or a login prompt) and not PHTV.
+    private var holderIsQuittable: Bool {
+        guard let pid = tracker.hold?.reportedPID, pid != getpid(),
+              let app = NSRunningApplication(processIdentifier: pid),
+              app.activationPolicy == .regular,
+              app.bundleIdentifier != "com.apple.loginwindow" else { return false }
+        return true
     }
 
     /// The status item's tooltip while the icon shows the lock.
     func toolTip(now: Date = Date()) -> String? {
-        guard needsAttention, let warning = tracker.warning(at: now, frontmostPID: frontmostPID) else { return nil }
+        guard needsAttention, let warning = warning(now: now) else { return nil }
         return "PHTV không thêm dấu được: \(warning.title). Mở menu PHTV để xem cách gõ lại."
     }
 

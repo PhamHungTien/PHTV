@@ -313,8 +313,20 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         let header = NSMenuItem(title: warning.title, action: nil, keyEquivalent: "")
         header.isEnabled = false
         header.image = sfImage("lock.fill")
-        header.toolTip = "Khi Nhập liệu bảo mật bật, macOS chặn phím tới mọi bộ gõ nên PHTV không thêm dấu được, khởi động lại PHTV cũng vậy. Tên ứng dụng do macOS ghi nhận; đôi khi đó là ứng dụng đang mở phía trước chứ không phải ứng dụng thật sự giữ."
+        header.toolTip = "Khi Nhập liệu bảo mật bật, macOS chặn phím tới bộ gõ nên PHTV không thêm dấu được, khởi động lại PHTV cũng vậy. Thoát ứng dụng đang giữ chế độ này là cách chắc chắn để gõ lại."
         menu.addItem(header)
+
+        if let pid = warning.quitTargetPID, let name = warning.quitTargetName,
+           NSRunningApplication(processIdentifier: pid) != nil {
+            let item = NSMenuItem(
+                title: "Thoát \(name)",
+                action: #selector(quitSecureInputHolder(_:)),
+                keyEquivalent: "")
+            item.target = self
+            item.representedObject = NSNumber(value: pid)
+            item.indentationLevel = 1
+            menu.addItem(item)
+        }
 
         if let pid = warning.switchTargetPID, let name = warning.switchTargetName,
            NSRunningApplication(processIdentifier: pid)?.bundleURL != nil {
@@ -333,6 +345,20 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         hint.indentationLevel = 1
         menu.addItem(hint)
         menu.addItem(.separator())
+    }
+
+    /// Quits the app holding Secure Input, as ⌘Q would: it may ask to save
+    /// or confirm. Its hold ends when it exits.
+    @objc private func quitSecureInputHolder(_ sender: NSMenuItem) {
+        guard let pid = (sender.representedObject as? NSNumber)?.int32Value,
+              let holder = NSRunningApplication(processIdentifier: pid) else { return }
+        PHTVPublicLog.secureInput.notice(
+            "[SecureInput] menu: quitting \(holder.localizedName ?? "holder", privacy: .public) (pid \(pid, privacy: .public))")
+        holder.terminate()
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            PHTVSecureInputMonitor.shared.refresh()
+        }
     }
 
     /// Chromium-based apps often drop a stuck hold when they come to the front.
