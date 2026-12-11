@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.11] - 2026-12-11
+
+- Khi một ứng dụng chạy nền (thường là trình duyệt) giữ **Nhập liệu bảo
+  mật**, PHTV giờ nêu đúng tên ứng dụng đó ở mọi nơi, ví dụ "Google Chrome
+  đang chặn bộ gõ", và menu có mục **Thoát Google Chrome**. Bản 3.7.10 lấy
+  tên ứng dụng đang ở phía trước nên mỗi lần chuyển ứng dụng lại đổ lỗi cho
+  một ứng dụng khác (#246).
+- Khi nhiều ứng dụng cùng không gõ được, menu nói rõ là chặn ở mọi ứng dụng,
+  và cách xử lý là thoát ứng dụng đang giữ chế độ này (#246).
+
 ## [3.7.10] - 2026-12-10
 
 - Khi một ứng dụng giữ **Nhập liệu bảo mật**, PHTV giờ biết phím gõ trong
