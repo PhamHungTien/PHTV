@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.12] - 2026-12-14
+
+- Biểu tượng mới: chữ P và ngôi sao màu kem dạng kính trên nền đỏ thẫm, cùng
+  phong cách với các ứng dụng khác của tác giả.
+
 ## [3.7.11] - 2026-12-11
 
 - Khi một ứng dụng chạy nền (thường là trình duyệt) giữ **Nhập liệu bảo
