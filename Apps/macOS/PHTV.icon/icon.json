@@ -1,19 +1,6 @@
 {
   "fill" : {
-    "linear-gradient" : [
-      "display-p3:0.56000,0.05000,0.07000,1.00000",
-      "display-p3:0.27000,0.00800,0.01500,1.00000"
-    ],
-    "orientation" : {
-      "start" : {
-        "x" : 0.5,
-        "y" : 0.0
-      },
-      "stop" : {
-        "x" : 0.5,
-        "y" : 1.0
-      }
-    }
+    "solid" : "display-p3:0.29754,0.00576,0.00852,1.00000"
   },
   "groups" : [
     {
@@ -21,7 +8,7 @@
         {
           "blend-mode" : "normal",
           "fill" : {
-            "solid" : "display-p3:1.00000,0.83000,0.20000,1.00000"
+            "solid" : "display-p3:1.00000,0.97500,0.93000,1.00000"
           },
           "image-name" : "Star.svg",
           "name" : "Star",
@@ -36,7 +23,7 @@
         {
           "blend-mode" : "normal",
           "fill" : {
-            "solid" : "display-p3:1.00000,0.83000,0.20000,1.00000"
+            "solid" : "display-p3:1.00000,0.97500,0.93000,1.00000"
           },
           "image-name" : "P.svg",
           "name" : "P",
@@ -54,8 +41,8 @@
         "opacity" : 0.5
       },
       "translucency" : {
-        "enabled" : false,
-        "value" : 0.5
+        "enabled" : true,
+        "value" : 0.35
       }
     }
   ],
