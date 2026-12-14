@@ -158,6 +158,17 @@ final class CompatibilityProfileResolverTests: XCTestCase {
         XCTAssertTrue(profile.needsStrictAddressBarDetection)
     }
 
+    func testSlidepadIsAWebKitBrowser() {
+        let profile = PHTVCompatibilityProfileResolver.resolve(forBundleId: "com.slidepad.slidepad")
+
+        XCTAssertEqual(profile.kind, .browser)
+        XCTAssertTrue(profile.isBrowser)
+        XCTAssertTrue(profile.containsUnicodeCompound)
+        XCTAssertTrue(profile.supportsNativeSystemTextReplacements)
+        XCTAssertFalse(profile.needsStepByStep)
+        XCTAssertFalse(profile.shouldPostToHIDTap)
+    }
+
     func testHeliumBrowserProfile() {
         let profile = PHTVCompatibilityProfileResolver.resolve(forBundleId: "net.imput.helium")
 

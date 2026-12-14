@@ -194,6 +194,51 @@ final class CompatibilityStrategyTests: XCTestCase {
         XCTAssertFalse(plan.shouldTryLegacyNonBrowserFix)
     }
 
+    /// Slidepad shows web pages in WebKit. Its web editors (Instagram's
+    /// message box) drop the placeholder edit, so only its own address field
+    /// gets the placeholder, as in other browsers.
+    func testSlidepadWebPagesSkipThePlaceholderFix() {
+        let bundleId = "com.slidepad.slidepad"
+        let plan = PHTVInputStrategyService.processSignalPlan(
+            forBundleId: bundleId,
+            keyCode: 3, // "f" turns "ôi" into "ồi"
+            spaceKeyCode: Int32(KeyCode.space),
+            slashKeyCode: Int32(KeyCode.slash),
+            extCode: 0,
+            backspaceCount: 2,
+            newCharCount: 2,
+            isBrowserApp: PHTVAppDetectionService.isBrowserApp(bundleId),
+            isSpotlightTarget: false,
+            needsPrecomposedBatched: PHTVAppDetectionService.needsPrecomposedBatched(bundleId),
+            browserFixEnabled: true
+        )
+
+        XCTAssertTrue(plan.isBrowserFix)
+        XCTAssertTrue(plan.shouldTryBrowserAddressBarFix)
+        XCTAssertFalse(plan.shouldTryLegacyNonBrowserFix)
+
+        func backspacePlan(addressBarDetected: Bool) -> PHTVResolvedBackspacePlanBox {
+            PHTVInputStrategyService.resolvedBackspacePlan(
+                forBrowserAddressBarFix: plan.shouldTryBrowserAddressBarFix,
+                addressBarDetected: addressBarDetected,
+                googleSheetsContext: false,
+                legacyNonBrowserFix: plan.shouldTryLegacyNonBrowserFix,
+                containsUnicodeCompound: PHTVAppDetectionService.containsUnicodeCompound(bundleId),
+                notionCodeBlockDetected: false,
+                backspaceCount: 2,
+                maxBuffer: EngineSignalCode.maxBuffer,
+                safetyLimit: 15)
+        }
+
+        let webPage = backspacePlan(addressBarDetected: false)
+        XCTAssertEqual(webPage.adjustmentAction, PHTVBackspaceAdjustmentAction.none.rawValue)
+        XCTAssertEqual(webPage.sanitizedBackspaceCount, 2)
+
+        let addressField = backspacePlan(addressBarDetected: true)
+        XCTAssertEqual(addressField.adjustmentAction, PHTVBackspaceAdjustmentAction.sendEmptyCharacter.rawValue)
+        XCTAssertEqual(addressField.sanitizedBackspaceCount, 3)
+    }
+
     func testQoderQuestUsesPlainReplacementWhileEditorKeepsFallback() {
         let bundleId = "com.qoder.ide"
         let signalPlan = PHTVInputStrategyService.processSignalPlan(

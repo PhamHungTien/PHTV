@@ -104,7 +104,10 @@ final class PHTVAppDetectionService: NSObject {
         "com.vivaldi.Vivaldi.app.*",
         "com.operasoftware.Opera.app.*",
         "net.imput.helium",
-        "net.imput.helium.app.*"
+        "net.imput.helium.app.*",
+        // Slidepad's web pages run in WebKit, which deletes a letter and its
+        // combining mark with one Backspace, as in Safari.
+        "com.slidepad.slidepad"
     ])
 
     private static let browserApps = BundlePatternSet([
@@ -145,6 +148,10 @@ final class PHTVAppDetectionService: NSObject {
         "com.operasoftware.OperaGX",
         "com.kagi.kagimacOS",
         "com.duckduckgo.macos.browser",
+        // Slidepad, a slide-over WebKit browser. As a plain app it got the
+        // non-browser placeholder fix inside its web pages, and Instagram's
+        // message box threw that edit away: "rooif" came out as "Roi".
+        "com.slidepad.slidepad",
         "com.sigmaos.sigmaos.macos",
         "com.pushplaylabs.sidekick",
         "com.bookry.wavebox",
