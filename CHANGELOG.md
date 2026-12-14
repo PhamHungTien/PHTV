@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.13] - 2026-12-14
+
+- Gõ tiếng Việt trong **Slidepad** (trình duyệt trượt ra từ cạnh màn hình)
+  không còn mất dấu ở các ô soạn tin như Instagram: trước đây gõ "rooif" chỉ
+  ra "Roi". PHTV giờ nhận Slidepad là trình duyệt WebKit như Safari, nên
+  không chèn ký tự tạm vào trang web nữa.
+- Với bảng mã Unicode tổ hợp, phím xoá trong Slidepad không còn xoá lố sang
+  chữ đứng trước.
+
 ## [3.7.12] - 2026-12-14
 
 - Biểu tượng mới: chữ P và ngôi sao màu kem dạng kính trên nền đỏ thẫm, cùng
