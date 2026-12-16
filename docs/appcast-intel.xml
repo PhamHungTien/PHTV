@@ -7,6 +7,21 @@
         <language>vi</language>
         <!-- Intel (x86_64) feed — Most recent version first -->
         <item>
+            <title>3.7.16</title>
+            <pubDate>Thu, 17 Dec 2026 01:59:27 +0700</pubDate>
+            <sparkle:version>352</sparkle:version>
+            <sparkle:shortVersionString>3.7.16</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.16</h2>
+                <ul>
+                <li><strong>Slidepad cài từ Setapp</strong> giờ gõ được tiếng Việt như bản tải từ trang chủ, kể cả trong ô soạn tin Instagram. Bản Setapp có mã ứng dụng khác (<code>com.slidepad.slidepad-setapp</code>) nên các bản 3.7.13–3.7.15 không nhận ra và vẫn chèn ký tự tạm khi sửa dấu.</li>
+                <li>Mọi ứng dụng cài từ <strong>Setapp</strong> giờ được PHTV xử lý giống bản thường của chúng: cùng cách sửa dấu, cùng các thiết lập tương thích, và các danh sách ứng dụng trong Cài đặt cũng nhận cả hai bản.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.16/PHTV-3.7.16-intel.dmg" length="11095897" type="application/octet-stream" sparkle:edSignature="jRZY/Cfk7oMnVwe2fQKAdLPSjpeL5DyylTiC2x3KobdaCVKYZ1ugdabZvO74MxgDHuoy1ctbvDX6xT0XZj75Bg=="/>
+        </item>
+        <item>
             <title>3.7.15</title>
             <pubDate>Wed, 16 Dec 2026 19:36:46 +0700</pubDate>
             <sparkle:version>351</sparkle:version>
@@ -619,30 +634,6 @@
                 </ul>
             ]]></description>
             <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.5.6/PHTV-3.5.6-intel.dmg" length="9699699" type="application/octet-stream" sparkle:edSignature="3cIyr2J8YbA+UMUM0poITURtVCA8I2HGds/WRkmecfuBc5mfCUPExYwx1caPxeXo2QxbWVT+2itYgvMO1AEUBw=="/>
-        </item>
-        <item>
-            <title>3.5.5</title>
-            <pubDate>Thu, 17 Sep 2026 01:54:30 +0700</pubDate>
-            <sparkle:version>322</sparkle:version>
-            <sparkle:shortVersionString>3.5.5</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>PHTV 3.5.5</h2>
-                <h3>Tổng quan</h3>
-                <p>PHTV 3.5.5 khắc phục lỗi gõ tắt từ Text Replacements của macOS không mở rộng khi viết hoa đầu câu hoặc viết hoa toàn bộ shortcut.</p>
-                <h3>Fixed</h3>
-                <ul>
-                <li>Với Text Replacement <code>vd</code> → <code>ví dụ</code>, gõ <code>Vd</code> sẽ mở rộng thành <code>Ví dụ</code>, còn <code>VD</code> sẽ mở rộng thành <code>VÍ DỤ</code>, kể cả khi tắt “Tự động viết hoa”.</li>
-                <li>PHTV trực tiếp xử lý các biến thể viết hoa; shortcut khớp nguyên dạng vẫn được giao cho macOS trong ứng dụng hỗ trợ Text Replacements gốc.</li>
-                <li>Giữ nguyên tùy chọn “Tự động viết hoa” đối với gõ tắt do người dùng tạo trong PHTV.</li>
-                </ul>
-                <h3>Chất lượng</h3>
-                <ul>
-                <li>Bổ sung kiểm thử hồi quy cho shortcut viết thường, viết hoa đầu và viết hoa toàn bộ khi bật/tắt chế độ xử lý Text Replacements gốc.</li>
-                <li>Toàn bộ <strong>195 kiểm thử</strong> thuộc các bộ EngineRegressionTests, MacroCodeTableTests và SystemTextReplacementServiceTests đều đạt.</li>
-                </ul>
-            ]]></description>
-            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.5.5/PHTV-3.5.5-intel.dmg" length="9678419" type="application/octet-stream" sparkle:edSignature="lQmVp5d70UjqdjtstnAuMqYzjORUxjI1u0nFi0TBSCvTcb+ABoW5cjEs76YZTnlXXymSifgQSDtfDkzTPg9lAA=="/>
         </item>
         <item>
             <title>2.8.9</title>
