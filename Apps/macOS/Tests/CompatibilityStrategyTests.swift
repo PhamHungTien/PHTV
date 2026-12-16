@@ -258,6 +258,33 @@ final class CompatibilityStrategyTests: XCTestCase {
     /// A Slidepad user's bug report named com.slidepad.slidepad-setapp: Setapp
     /// editions carry Setapp's "-setapp" suffix and must get the same
     /// handling as the direct download (3.7.15 gave them the placeholder).
+    func testSlidepadWaitsAfterEachBackspace() {
+        let suiteName = "PHTVPacedReplacementTests"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let key = PHTVAppDetectionService.pacedReplacementDelayDefaultsKey
+        let standard = PHTVAppDetectionService.defaultPacedReplacementDelayMs
+        for slidepad in ["com.slidepad.slidepad", "com.slidepad.slidepad-setapp"] {
+            XCTAssertEqual(PHTVAppDetectionService.pacedReplacementDelayMs(slidepad, defaults: defaults), standard)
+        }
+        for other in ["com.apple.Safari", "com.google.Chrome", "com.tinyspeck.slackmacgap", "com.apple.TextEdit", nil] {
+            XCTAssertEqual(PHTVAppDetectionService.pacedReplacementDelayMs(other, defaults: defaults), 0)
+        }
+
+        defaults.set(90, forKey: key)
+        XCTAssertEqual(PHTVAppDetectionService.pacedReplacementDelayMs("com.slidepad.slidepad-setapp", defaults: defaults), 90)
+        XCTAssertEqual(PHTVAppDetectionService.pacedReplacementDelayMs("com.apple.Safari", defaults: defaults), 0)
+        defaults.set(0, forKey: key)
+        XCTAssertEqual(PHTVAppDetectionService.pacedReplacementDelayMs("com.slidepad.slidepad", defaults: defaults), 0)
+        defaults.set(10_000, forKey: key)
+        XCTAssertEqual(PHTVAppDetectionService.pacedReplacementDelayMs("com.slidepad.slidepad", defaults: defaults),
+                       PHTVAppDetectionService.maxPacedReplacementDelayMs)
+        defaults.set(-5, forKey: key)
+        XCTAssertEqual(PHTVAppDetectionService.pacedReplacementDelayMs("com.slidepad.slidepad", defaults: defaults), 0)
+    }
+
     func testSetappEditionsMatchTheirDirectDownload() {
         let setapp = "com.slidepad.slidepad-setapp"
         XCTAssertEqual(PHTVBundleIdMatching.canonical(setapp), "com.slidepad.slidepad")

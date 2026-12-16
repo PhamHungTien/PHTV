@@ -85,10 +85,20 @@ final class PHTVTypingContextDiagnostics: Sendable {
     static func fixDescription(spotlightTarget: Bool,
                                adjustmentAction: Int32,
                                addressBar: Bool,
-                               googleSheets: Bool) -> String {
+                               googleSheets: Bool,
+                               pacedDelayMs: Int = 0) -> String {
         if spotlightTarget {
             return "Accessibility"
         }
+        let base = fixDescription(adjustmentAction: adjustmentAction,
+                                  addressBar: addressBar,
+                                  googleSheets: googleSheets)
+        return pacedDelayMs > 0 ? "\(base), \(pacedDelayMs) ms apart" : base
+    }
+
+    private static func fixDescription(adjustmentAction: Int32,
+                                       addressBar: Bool,
+                                       googleSheets: Bool) -> String {
         switch adjustmentAction {
         case PHTVBackspaceAdjustmentAction.sendEmptyCharacter.rawValue:
             if addressBar { return "placeholder (address bar)" }
@@ -117,7 +127,10 @@ final class PHTVTypingContextDiagnostics: Sendable {
             fix: fixDescription(spotlightTarget: spotlightTarget,
                                 adjustmentAction: adjustmentAction,
                                 addressBar: addressBar,
-                                googleSheets: googleSheets))
+                                googleSheets: googleSheets,
+                                pacedDelayMs: spotlightTarget ? 0 :
+                                    PHTVAppDetectionService.pacedReplacementDelayMs(
+                                        targetContext.effectiveBundleId)))
         if let text = shared.note(sample) {
             PHTVPublicLog.runtime.notice("[Typing] \(text, privacy: .public)")
         }

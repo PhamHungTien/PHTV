@@ -459,8 +459,26 @@ class PHTVKeyEventSenderService: NSObject {
             PHTVCliRuntimeStateService.scheduleBlock(forMicroseconds: totalBlockUs, nowMachTime: mach_absolute_time())
             return
         }
+        let delayUs = pacedBackspaceDelayUs(count: count)
         for _ in 0..<count {
             sendBackspace()
+            if delayUs > 0 { usleep(delayUs) }
         }
+        // A single Backspace can still be queued behind the key typed just
+        // before it, so the text waits at least two steps in all.
+        if delayUs > 0 && count < 2 { usleep(delayUs) }
+    }
+
+    /// Longest time one replacement may hold the keyboard tap while pacing.
+    private static let maxPacedBackspaceTotalUs: UInt32 = 300_000
+
+    /// Wait after each Backspace for targets whose editors apply a burst of
+    /// Backspaces late (see PHTVAppDetectionService.pacedReplacementDelayMs).
+    /// The wait after the last one keeps the replacement text behind it.
+    private class func pacedBackspaceDelayUs(count: Int32) -> UInt32 {
+        let delayMs = PHTVAppDetectionService.pacedReplacementDelayMs(
+            PHTVEventRuntimeContextService.effectiveTargetBundleIdValue())
+        guard delayMs > 0, count > 0 else { return 0 }
+        return min(UInt32(delayMs) * 1000, maxPacedBackspaceTotalUs / UInt32(max(count, 2)))
     }
 }

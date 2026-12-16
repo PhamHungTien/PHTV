@@ -372,6 +372,21 @@ final class PHTVAppDetectionService: NSObject {
         "com.slidepad.slidepad"
     ])
 
+    /// Apps whose web editors can apply a synthetic Backspace after the
+    /// replacement text that was sent right behind it. In Slidepad the
+    /// Instagram message box showed the new letter and then lost it to the
+    /// late Backspace, so "rooif" stayed "roi". There PHTV waits after each
+    /// Backspace, as key repeat does, before the next key goes out.
+    private static let pacedReplacementApps = BundlePatternSet([
+        "com.slidepad.slidepad"
+    ])
+
+    static let defaultPacedReplacementDelayMs = 40
+    static let maxPacedReplacementDelayMs = 250
+    /// Hidden setting for tuning the wait on a slow machine:
+    /// `defaults write com.phamhungtien.phtv PacedReplacementDelayMs -int 80`
+    static let pacedReplacementDelayDefaultsKey = "PacedReplacementDelayMs"
+
     private static let appListMatchingAliases: [String: String] = [
         "com.apple.spotlight": "com.apple.spotlight",
         "com.apple.systemuiserver": "com.apple.spotlight",
@@ -694,6 +709,21 @@ final class PHTVAppDetectionService: NSObject {
 
     @objc class func skipsAddressBarPlaceholder(_ bundleId: String?) -> Bool {
         browsersWithoutInlineAddressCompletion.contains(bundleId)
+    }
+
+    /// Wait after each synthetic Backspace for this app, in milliseconds;
+    /// 0 when the app needs none.
+    @objc class func pacedReplacementDelayMs(_ bundleId: String?) -> Int {
+        pacedReplacementDelayMs(bundleId, defaults: .standard)
+    }
+
+    class func pacedReplacementDelayMs(_ bundleId: String?, defaults: UserDefaults) -> Int {
+        guard pacedReplacementApps.contains(bundleId) else { return 0 }
+        guard defaults.object(forKey: pacedReplacementDelayDefaultsKey) != nil else {
+            return defaultPacedReplacementDelayMs
+        }
+        let configured = defaults.integer(forKey: pacedReplacementDelayDefaultsKey)
+        return min(max(configured, 0), maxPacedReplacementDelayMs)
     }
 
     @objc class func shouldDisableVietnamese(_ bundleId: String?) -> Bool {

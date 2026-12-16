@@ -55,5 +55,11 @@ final class TypingContextDiagnosticsTests: XCTestCase {
         XCTAssertEqual(PHTVTypingContextDiagnostics.fixDescription(
             spotlightTarget: true, adjustmentAction: placeholder, addressBar: false, googleSheets: false),
             "Accessibility")
+        XCTAssertEqual(PHTVTypingContextDiagnostics.fixDescription(
+            spotlightTarget: false, adjustmentAction: PHTVBackspaceAdjustmentAction.none.rawValue,
+            addressBar: false, googleSheets: false, pacedDelayMs: 40), "Backspace, 40 ms apart")
+        XCTAssertEqual(PHTVTypingContextDiagnostics.fixDescription(
+            spotlightTarget: true, adjustmentAction: placeholder, addressBar: false, googleSheets: false,
+            pacedDelayMs: 40), "Accessibility")
     }
 }

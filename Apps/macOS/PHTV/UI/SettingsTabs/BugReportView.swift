@@ -746,6 +746,7 @@ struct BugReportView: View {
             - **Kiểm tra chính tả:** \(appState.checkSpelling ? "✅" : "❌")
             - **Gõ tắt (Macro):** \(appState.useMacro ? "✅" : "❌")
             - **Macro in English mode:** \(appState.useMacroInEnglishMode ? "✅" : "❌")
+            - **Text Replacements của macOS:** \(appState.useSystemTextReplacements ? "✅" : "❌")
             - **Smart switch:** \(appState.useSmartSwitchKey ? "✅" : "❌")
             - **Modern orthography:** \(appState.useModernOrthography ? "✅" : "❌")
             - **Quick Telex:** \(appState.quickTelex ? "✅" : "❌")
