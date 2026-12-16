@@ -560,6 +560,12 @@ struct BugReportView: View {
     }
 
     /// The last Secure Input changes with times, so a report shows who held it and for how long.
+    private func typingContextSection() -> String {
+        let lines = PHTVTypingContextDiagnostics.shared.historyLines()
+        guard !lines.isEmpty else { return "" }
+        return "\n## ⌨️ Gõ trong ứng dụng nào (gần đây)\n```\n" + lines.joined(separator: "\n") + "\n```\n"
+    }
+
     private func secureInputHistorySection() -> String {
         let lines = PHTVSecureInputMonitor.shared.historyLines()
         guard !lines.isEmpty else { return "" }
@@ -767,6 +773,7 @@ struct BugReportView: View {
             - **Menu Bar Recovery:** \(StatusBarMenuManager.shared.diagnosticState)
             \(getExcludedAppsDetails())
             \(secureInputHistorySection())
+            \(typingContextSection())
             ## 🔧 Advanced Settings
             - **Layout Compat:** \(appState.performLayoutCompat ? "✅" : "❌")
             - **Send key step by step:** \(appState.sendKeyStepByStep ? "✅" : "❌")
@@ -931,6 +938,7 @@ struct BugReportView: View {
             report += "- **Kiểu gõ:** \(appState.inputMethod.rawValue)\n"
             report += "- **Bảng mã:** \(appState.codeTable.rawValue)\n"
             report += "- **Secure Input:** \(PHTVSecureInputMonitor.shared.reportDescription())\n"
+            report += "- **Typing:** \(PHTVTypingContextDiagnostics.shared.lastSummary ?? "-")\n"
             report += "- **Event Tap Recovery:** \(PHTVEventTapService.diagnosticSnapshot().reportDescription)\n"
             report += "- **Slow keystrokes:** \(PHTVCallbackLatencyMonitor.snapshot().reportDescription)\n"
 

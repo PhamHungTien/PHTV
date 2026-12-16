@@ -194,10 +194,12 @@ final class CompatibilityStrategyTests: XCTestCase {
         XCTAssertFalse(plan.shouldTryLegacyNonBrowserFix)
     }
 
-    /// Slidepad shows web pages in WebKit. Its web editors (Instagram's
-    /// message box) drop the placeholder edit, so only its own address field
-    /// gets the placeholder, as in other browsers.
-    func testSlidepadWebPagesSkipThePlaceholderFix() {
+    /// Slidepad shows web pages in WebKit, and its web editors (Instagram's
+    /// message box) throw away a correction that starts with the placeholder.
+    /// Its address field has no inline completion, so Slidepad never needs the
+    /// placeholder: not for pages, and not when Accessibility reports a focus
+    /// outside the page.
+    func testSlidepadNeverGetsThePlaceholderFix() {
         let bundleId = "com.slidepad.slidepad"
         let plan = PHTVInputStrategyService.processSignalPlan(
             forBundleId: bundleId,
@@ -214,29 +216,43 @@ final class CompatibilityStrategyTests: XCTestCase {
         )
 
         XCTAssertTrue(plan.isBrowserFix)
-        XCTAssertTrue(plan.shouldTryBrowserAddressBarFix)
         XCTAssertFalse(plan.shouldTryLegacyNonBrowserFix)
+        XCTAssertFalse(PHTVInputStrategyService.shouldCheckAddressBar(
+            forBundleId: bundleId, browserAddressBarFixPlanned: plan.shouldTryBrowserAddressBarFix))
+        XCTAssertTrue(PHTVInputStrategyService.shouldCheckAddressBar(
+            forBundleId: "com.google.Chrome", browserAddressBarFixPlanned: true))
 
-        func backspacePlan(addressBarDetected: Bool) -> PHTVResolvedBackspacePlanBox {
-            PHTVInputStrategyService.resolvedBackspacePlan(
-                forBrowserAddressBarFix: plan.shouldTryBrowserAddressBarFix,
-                addressBarDetected: addressBarDetected,
-                googleSheetsContext: false,
-                legacyNonBrowserFix: plan.shouldTryLegacyNonBrowserFix,
-                containsUnicodeCompound: PHTVAppDetectionService.containsUnicodeCompound(bundleId),
-                notionCodeBlockDetected: false,
-                backspaceCount: 2,
-                maxBuffer: EngineSignalCode.maxBuffer,
-                safetyLimit: 15)
-        }
+        let backspacePlan = PHTVInputStrategyService.resolvedBackspacePlan(
+            forBrowserAddressBarFix: plan.shouldTryBrowserAddressBarFix,
+            addressBarDetected: false,
+            googleSheetsContext: false,
+            legacyNonBrowserFix: plan.shouldTryLegacyNonBrowserFix,
+            containsUnicodeCompound: PHTVAppDetectionService.containsUnicodeCompound(bundleId),
+            notionCodeBlockDetected: false,
+            backspaceCount: 2,
+            maxBuffer: EngineSignalCode.maxBuffer,
+            safetyLimit: 15)
+        XCTAssertEqual(backspacePlan.adjustmentAction, PHTVBackspaceAdjustmentAction.none.rawValue)
+        XCTAssertEqual(backspacePlan.sanitizedBackspaceCount, 2)
+    }
 
-        let webPage = backspacePlan(addressBarDetected: false)
-        XCTAssertEqual(webPage.adjustmentAction, PHTVBackspaceAdjustmentAction.none.rawValue)
-        XCTAssertEqual(webPage.sanitizedBackspaceCount, 2)
-
-        let addressField = backspacePlan(addressBarDetected: true)
-        XCTAssertEqual(addressField.adjustmentAction, PHTVBackspaceAdjustmentAction.sendEmptyCharacter.rawValue)
-        XCTAssertEqual(addressField.sanitizedBackspaceCount, 3)
+    /// The key event can name the app under Slidepad's panel; the focused
+    /// element still says Slidepad, and that wins.
+    func testOverlayPanelWinsOverTheAppUnderneath() {
+        let slidepad = "com.slidepad.slidepad"
+        XCTAssertTrue(PHTVAppDetectionService.isOverlayPanelApp(slidepad))
+        XCTAssertFalse(PHTVAppDetectionService.isOverlayPanelApp("com.apple.finder"))
+        XCTAssertEqual(PHTVAppContextService.effectiveBundleId(
+            eventTarget: "com.apple.finder", focused: slidepad, spotlightActive: false), slidepad)
+        XCTAssertEqual(PHTVAppContextService.effectiveBundleId(
+            eventTarget: slidepad, focused: "com.apple.finder", spotlightActive: false), slidepad)
+        // Ordinary apps keep the event target, with the focused app as fallback.
+        XCTAssertEqual(PHTVAppContextService.effectiveBundleId(
+            eventTarget: "com.apple.TextEdit", focused: "com.apple.Notes", spotlightActive: false), "com.apple.TextEdit")
+        XCTAssertEqual(PHTVAppContextService.effectiveBundleId(
+            eventTarget: nil, focused: "com.apple.Notes", spotlightActive: false), "com.apple.Notes")
+        XCTAssertEqual(PHTVAppContextService.effectiveBundleId(
+            eventTarget: "com.apple.TextEdit", focused: "com.apple.Spotlight", spotlightActive: true), "com.apple.Spotlight")
     }
 
     func testQoderQuestUsesPlainReplacementWhileEditorKeepsFallback() {

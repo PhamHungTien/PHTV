@@ -912,7 +912,9 @@ final class PHTVEventCallbackService {
             #endif
 
             var isAddrBar = false
-            if processSignalPlan.shouldTryBrowserAddressBarFix {
+            if PHTVInputStrategyService.shouldCheckAddressBar(
+                forBundleId: effectiveBundleId,
+                browserAddressBarFixPlanned: processSignalPlan.shouldTryBrowserAddressBarFix) {
                 isAddrBar = PHTVEventContextBridgeService.isFocusedElementAddressBar(
                     skippingAccessibility: skipAccessibility)
                 #if DEBUG
@@ -979,6 +981,14 @@ final class PHTVEventCallbackService {
                 safetyLimit: 15)
 
             let adjustmentAction = Int(resolvedBackspacePlan.adjustmentAction)
+            if hookData.backspaceCount > 0 {
+                PHTVTypingContextDiagnostics.noteCorrection(
+                    targetContext: targetContext,
+                    spotlightTarget: isSpotlightTarget,
+                    addressBar: isAddrBar,
+                    googleSheets: isGoogleSheetsContext,
+                    adjustmentAction: resolvedBackspacePlan.adjustmentAction)
+            }
             if adjustmentAction == PHTVBackspaceAdjustmentAction.sendShiftLeftThenBackspace.rawValue {
                 PHTVKeyEventSenderService.sendShiftAndLeftArrow()
                 PHTVKeyEventSenderService.sendPhysicalBackspace()

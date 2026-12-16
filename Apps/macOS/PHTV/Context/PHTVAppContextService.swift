@@ -235,6 +235,20 @@ final class PHTVAppContextService: NSObject {
         return box
     }
 
+    /// The app the keys go to. Usually the app the key event names. A
+    /// Spotlight-style search field is found through Accessibility, and so is
+    /// an overlay panel such as Slidepad: when its page holds the focus, it is
+    /// the target even if the event names the app underneath.
+    class func effectiveBundleId(eventTarget: String?, focused: String?, spotlightActive: Bool) -> String? {
+        if spotlightActive, let focused {
+            return focused
+        }
+        if let focused, focused != eventTarget, PHTVAppDetectionService.isOverlayPanelApp(focused) {
+            return focused
+        }
+        return eventTarget ?? focused
+    }
+
     @objc(eventTargetContextForEventTargetPid:skipAccessibility:spotlightCacheDurationMs:appCharacteristicsMaxAgeMs:)
     class func eventTargetContext(forEventTargetPid eventTargetPid: Int32,
                                   skipAccessibility: Bool,
@@ -247,7 +261,10 @@ final class PHTVAppContextService: NSObject {
             cacheDurationMs: spotlightCacheDurationMs,
             spotlightAlreadyChecked: true
         )
-        let effectiveBundleId = (spotlightActive && focusedBundleId != nil) ? focusedBundleId : (eventTargetBundleId ?? focusedBundleId)
+        let effectiveBundleId = Self.effectiveBundleId(
+            eventTarget: eventTargetBundleId,
+            focused: focusedBundleId,
+            spotlightActive: spotlightActive)
 
         let appCharacteristics = appCharacteristics(forBundleId: effectiveBundleId, maxAgeMs: appCharacteristicsMaxAgeMs)
             ?? defaultAppCharacteristics()

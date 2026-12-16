@@ -507,6 +507,15 @@ final class PHTVInputStrategyService: NSObject {
         return bundleId == "com.figma.Desktop"
     }
 
+    /// The address-bar check only matters where the address field completes
+    /// inline. Slidepad's does not, and a wrong Accessibility answer there
+    /// would put the placeholder into the page.
+    @objc(shouldCheckAddressBarForBundleId:browserAddressBarFixPlanned:)
+    class func shouldCheckAddressBar(forBundleId bundleId: String?,
+                                     browserAddressBarFixPlanned: Bool) -> Bool {
+        browserAddressBarFixPlanned && !PHTVAppDetectionService.skipsAddressBarPlaceholder(bundleId)
+    }
+
     @objc(processSignalPlanForBundleId:keyCode:spaceKeyCode:slashKeyCode:extCode:backspaceCount:newCharCount:isBrowserApp:isSpotlightTarget:needsPrecomposedBatched:browserFixEnabled:)
     class func processSignalPlan(
         forBundleId bundleId: String?,

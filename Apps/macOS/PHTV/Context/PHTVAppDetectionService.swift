@@ -340,6 +340,23 @@ final class PHTVAppDetectionService: NSObject {
 
     private static let disableVietnameseApps = BundlePatternSet([])
 
+    /// Apps that show their window as a panel over the app in front
+    /// (Slidepad). While one of them owns the focused element, it is where
+    /// the keys go, even if the key event or the front app names the app
+    /// underneath.
+    private static let overlayPanelApps = BundlePatternSet([
+        "com.slidepad.slidepad"
+    ])
+
+    /// Browsers whose own address field has no inline completion, so the
+    /// address-bar placeholder fix is never needed there. In Slidepad a wrong
+    /// Accessibility answer (focus reported outside the web page) would put
+    /// the placeholder into the page, and Instagram's message box throws the
+    /// whole correction away.
+    private static let browsersWithoutInlineAddressCompletion = BundlePatternSet([
+        "com.slidepad.slidepad"
+    ])
+
     private static let appListMatchingAliases: [String: String] = [
         "com.apple.spotlight": "com.apple.spotlight",
         "com.apple.systemuiserver": "com.apple.spotlight",
@@ -658,6 +675,14 @@ final class PHTVAppDetectionService: NSObject {
 
     @objc class func isNotionApp(_ bundleId: String?) -> Bool {
         normalizeBundleId(bundleId) == "notion.id"
+    }
+
+    @objc class func isOverlayPanelApp(_ bundleId: String?) -> Bool {
+        overlayPanelApps.contains(bundleId)
+    }
+
+    @objc class func skipsAddressBarPlaceholder(_ bundleId: String?) -> Bool {
+        browsersWithoutInlineAddressCompletion.contains(bundleId)
     }
 
     @objc class func shouldDisableVietnamese(_ bundleId: String?) -> Bool {
