@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.16] - 2026-12-17
+
+- **Slidepad cài từ Setapp** giờ gõ được tiếng Việt như bản tải từ trang chủ,
+  kể cả trong ô soạn tin Instagram. Bản Setapp có mã ứng dụng khác
+  (`com.slidepad.slidepad-setapp`) nên các bản 3.7.13–3.7.15 không nhận ra
+  và vẫn chèn ký tự tạm khi sửa dấu.
+- Mọi ứng dụng cài từ **Setapp** giờ được PHTV xử lý giống bản thường của
+  chúng: cùng cách sửa dấu, cùng các thiết lập tương thích, và các danh sách
+  ứng dụng trong Cài đặt cũng nhận cả hai bản.
+
 ## [3.7.15] - 2026-12-16
 
 - Gõ tiếng Việt trong **Slidepad**: PHTV không bao giờ chèn ký tự tạm khi sửa
