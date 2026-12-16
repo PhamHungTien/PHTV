@@ -7,6 +7,22 @@
         <language>vi</language>
         <!-- Intel (x86_64) feed — Most recent version first -->
         <item>
+            <title>3.7.17</title>
+            <pubDate>Thu, 17 Dec 2026 04:14:44 +0700</pubDate>
+            <sparkle:version>353</sparkle:version>
+            <sparkle:shortVersionString>3.7.17</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.17</h2>
+                <ul>
+                <li>Gõ tiếng Việt trong <strong>Slidepad</strong>: sửa lỗi ô soạn tin Instagram làm mất chữ có dấu (&quot;rooif&quot; chỉ còn &quot;roi&quot;). Khung soạn tin này xử lý mỗi phím khá lâu; khi PHTV gửi phím xoá và chữ có dấu sát nhau, phím xoá đến sau và xoá luôn chữ vừa gõ. Trong Slidepad, PHTV giờ chờ một chút (40 ms) sau mỗi phím xoá rồi mới gửi chữ mới, giống như khi giữ phím xoá. Gõ tắt cũng được gửi theo cách này.</li>
+                <li>Nếu máy chậm mà vẫn mất chữ, có thể tăng thời gian chờ bằng lệnh Terminal <code>defaults write com.phamhungtien.phtv PacedReplacementDelayMs -int 80</code>, rồi thoát và mở lại PHTV.</li>
+                <li>Báo lỗi ghi thêm thiết lập &quot;Dùng Text Replacements của macOS&quot; và cho biết PHTV có chờ giữa các phím xoá hay không.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.17/PHTV-3.7.17-intel.dmg" length="11097566" type="application/octet-stream" sparkle:edSignature="2for8NIMnx+vgCfdPiXqKC2IUPD9GdpBwEraW+GwDfbBcUbpkktf3zvtqsC/s/YExoJPbYe1TZzx8DTEGU71BQ=="/>
+        </item>
+        <item>
             <title>3.7.16</title>
             <pubDate>Thu, 17 Dec 2026 01:59:27 +0700</pubDate>
             <sparkle:version>352</sparkle:version>
@@ -607,33 +623,6 @@
                 </ul>
             ]]></description>
             <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.5.7/PHTV-3.5.7-intel.dmg" length="10203228" type="application/octet-stream" sparkle:edSignature="yIzEOUm1e3EMDlmGFxPU4+MQGrJkghxAZQPFrp1VM6rylhOIVI7cAjotKeAVu0tmGh7qwCZeB/39r7OzcUs8CA=="/>
-        </item>
-        <item>
-            <title>3.5.6</title>
-            <pubDate>Tue, 22 Sep 2026 09:16:05 +0700</pubDate>
-            <sparkle:version>323</sparkle:version>
-            <sparkle:shortVersionString>3.5.6</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>PHTV 3.5.6</h2>
-                <h3>Tổng quan</h3>
-                <p>PHTV 3.5.6 bổ sung khả năng loại trừ Gõ tắt theo từng ứng dụng, đồng thời cải thiện độ ổn định và độ phản hồi khi gõ trong Photoshop hoặc khi macOS bật Secure Input.</p>
-                <h3>Added</h3>
-                <ul>
-                <li>Thêm danh sách loại trừ ứng dụng trong Gõ tắt, áp dụng cho cả chế độ Việt/Anh và Text Replacements do PHTV xử lý. Hỗ trợ chọn ứng dụng đang chạy, file ứng dụng hoặc Bundle ID; lưu và khôi phục cùng bản sao lưu cài đặt.</li>
-                </ul>
-                <h3>Fixed</h3>
-                <ul>
-                <li>Khôi phục ngôn ngữ trước khi tạm ngưng gõ nếu Secure Input làm mất sự kiện nhả phím; vẫn tôn trọng quy tắc khóa tiếng Anh của ứng dụng (#226).</li>
-                <li>Áp dụng luồng xử lý ít độ trễ cho Photoshop: tránh truy vấn Accessibility đồng bộ khi xử lý phím và đặt lại phiên gõ, nhằm giảm khựng khi giữ Space để kéo canvas; không vô hiệu hóa gõ tiếng Việt (#228).</li>
-                </ul>
-                <h3>Chất lượng</h3>
-                <ul>
-                <li>Bổ sung kiểm thử khôi phục ngôn ngữ, 40 lượt phục hồi Telex/VNI và chuyển trạng thái Secure Input qua API macOS. Kiểm thử API tự bỏ qua nếu ứng dụng khác đang giữ Secure Input.</li>
-                <li>Bổ sung kiểm thử phạm vi nhận diện Photoshop và giữ khả năng gõ tiếng Việt.</li>
-                </ul>
-            ]]></description>
-            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.5.6/PHTV-3.5.6-intel.dmg" length="9699699" type="application/octet-stream" sparkle:edSignature="3cIyr2J8YbA+UMUM0poITURtVCA8I2HGds/WRkmecfuBc5mfCUPExYwx1caPxeXo2QxbWVT+2itYgvMO1AEUBw=="/>
         </item>
         <item>
             <title>2.8.9</title>
