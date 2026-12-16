@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import os
 
 /// How PHTV handled one correction: the app it typed into, the apps the other
 /// signals named, and how the old letters were removed. Bundle ids and
@@ -37,40 +38,44 @@ struct PHTVTypingContextSample: Equatable {
 
 /// Keeps the last few distinct typing contexts for bug reports and logs each
 /// change, so a report shows which app and correction path PHTV used.
-final class PHTVTypingContextDiagnostics: @unchecked Sendable {
+final class PHTVTypingContextDiagnostics: Sendable {
     static let shared = PHTVTypingContextDiagnostics()
     static let historyLimit = 12
 
-    private let lock = NSLock()
-    private var last: PHTVTypingContextSample?
-    private var history: [(date: Date, text: String)] = []
+    private struct Entry: Sendable {
+        let date: Date
+        let text: String
+    }
+
+    private struct State: Sendable {
+        var last: PHTVTypingContextSample?
+        var history: [Entry] = []
+    }
+
+    private let state = OSAllocatedUnfairLock(initialState: State())
 
     /// Records a correction. Returns its summary when it differs from the
     /// previous one, nil when nothing changed.
     @discardableResult
     func note(_ sample: PHTVTypingContextSample, at date: Date = Date()) -> String? {
-        lock.lock()
-        defer { lock.unlock() }
-        guard sample != last else { return nil }
-        last = sample
-        let text = sample.summary
-        history.append((date, text))
-        if history.count > Self.historyLimit {
-            history.removeFirst(history.count - Self.historyLimit)
+        state.withLock { state in
+            guard sample != state.last else { return nil }
+            state.last = sample
+            let text = sample.summary
+            state.history.append(Entry(date: date, text: text))
+            if state.history.count > Self.historyLimit {
+                state.history.removeFirst(state.history.count - Self.historyLimit)
+            }
+            return text
         }
-        return text
     }
 
     var lastSummary: String? {
-        lock.lock()
-        defer { lock.unlock() }
-        return history.last?.text
+        state.withLock { $0.history.last?.text }
     }
 
     func historyLines() -> [String] {
-        lock.lock()
-        let entries = history
-        lock.unlock()
+        let entries = state.withLock { $0.history }
         let formatter = DateFormatter()
         formatter.dateFormat = "HH:mm:ss"
         return entries.map { "\(formatter.string(from: $0.date))  \($0.text)" }
