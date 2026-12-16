@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.17] - 2026-12-17
+
+- Gõ tiếng Việt trong **Slidepad**: sửa lỗi ô soạn tin Instagram làm mất chữ có
+  dấu ("rooif" chỉ còn "roi"). Khung soạn tin này xử lý mỗi phím khá lâu; khi
+  PHTV gửi phím xoá và chữ có dấu sát nhau, phím xoá đến sau và xoá luôn chữ
+  vừa gõ. Trong Slidepad, PHTV giờ chờ một chút (40 ms) sau mỗi phím xoá rồi
+  mới gửi chữ mới, giống như khi giữ phím xoá. Gõ tắt cũng được gửi theo cách
+  này.
+- Nếu máy chậm mà vẫn mất chữ, có thể tăng thời gian chờ bằng lệnh Terminal
+  `defaults write com.phamhungtien.phtv PacedReplacementDelayMs -int 80`, rồi
+  thoát và mở lại PHTV.
+- Báo lỗi ghi thêm thiết lập "Dùng Text Replacements của macOS" và cho biết
+  PHTV có chờ giữa các phím xoá hay không.
+
 ## [3.7.16] - 2026-12-17
 
 - **Slidepad cài từ Setapp** giờ gõ được tiếng Việt như bản tải từ trang chủ,
