@@ -7,6 +7,21 @@
         <language>vi</language>
         <!-- Intel (x86_64) feed — Most recent version first -->
         <item>
+            <title>3.7.15</title>
+            <pubDate>Wed, 16 Dec 2026 19:36:46 +0700</pubDate>
+            <sparkle:version>351</sparkle:version>
+            <sparkle:shortVersionString>3.7.15</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.15</h2>
+                <ul>
+                <li>Gõ tiếng Việt trong <strong>Slidepad</strong>: PHTV không bao giờ chèn ký tự tạm khi sửa dấu nữa, kể cả khi macOS báo nhầm ô đang gõ nằm ngoài trang web hoặc báo phím gõ là của ứng dụng nằm dưới khung Slidepad. Trên một số máy, bản 3.7.13 vẫn chèn ký tự này nên ô soạn tin Instagram tiếp tục bỏ mất chữ có dấu.</li>
+                <li>Báo lỗi (<strong>Hỗ trợ → Báo lỗi...</strong>) có thêm mục cho biết PHTV vừa gõ vào ứng dụng nào và sửa dấu bằng cách nào, để tìm ra lỗi kiểu này nhanh hơn. Mục này chỉ ghi mã ứng dụng, không ghi nội dung bạn gõ.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.15/PHTV-3.7.15-intel.dmg" length="11123085" type="application/octet-stream" sparkle:edSignature="9q5FyIFqygzSl2PBWZGxhoyo+fNWOvT+1Z+byt+6B6d+y+mEonsI4gTAlhnxNnMHvOiF+9MdxhSOYQcKuTVtCg=="/>
+        </item>
+        <item>
             <title>3.7.13</title>
             <pubDate>Mon, 14 Dec 2026 23:51:06 +0700</pubDate>
             <sparkle:version>350</sparkle:version>
@@ -628,36 +643,6 @@
                 </ul>
             ]]></description>
             <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.5.5/PHTV-3.5.5-intel.dmg" length="9678419" type="application/octet-stream" sparkle:edSignature="lQmVp5d70UjqdjtstnAuMqYzjORUxjI1u0nFi0TBSCvTcb+ABoW5cjEs76YZTnlXXymSifgQSDtfDkzTPg9lAA=="/>
-        </item>
-        <item>
-            <title>3.5.4</title>
-            <pubDate>Tue, 15 Sep 2026 22:15:11 +0700</pubDate>
-            <sparkle:version>321</sparkle:version>
-            <sparkle:shortVersionString>3.5.4</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>PHTV 3.5.4</h2>
-                <h3>Tổng quan</h3>
-                <p>PHTV 3.5.4 cải thiện độ ổn định khi gõ tiếng Việt và sử dụng Lịch sử Clipboard. Bản cập nhật bảo toàn dấu Unicode, emoji và dữ liệu Clipboard khi gặp lỗi lưu, đồng thời kiểm tra nội dung trước khi dán và lọc dữ liệu nhạy cảm được nhận diện.</p>
-                <h3>Fixed</h3>
-                <ul>
-                <li>Sửa giữ dư bộ nhớ khi trả lại sự kiện bàn phím gốc trong event tap.</li>
-                <li>Lịch sử Clipboard bỏ qua các marker nhạy cảm/tạm thời và nguồn password manager được nhận diện; kiểm tra lại clipboard trước khi lưu kết quả.</li>
-                <li>Capture Clipboard bị hủy hoặc quá hạn không tạo thêm worker chồng nhau; kết quả về muộn được bỏ và cache tạm tương ứng được dọn.</li>
-                <li>Giữ đủ dấu Unicode tổ hợp ở ranh giới chia đoạn, bảo toàn emoji/ký tự ngoài BMP khi gửi macro và không cắt đôi surrogate pair trong sự kiện bàn phím.</li>
-                <li>Thay dấu qua Accessibility xóa cả cụm ký tự Unicode tách dấu, tránh để sót ký tự gốc như trường hợp <code>aà</code>.</li>
-                <li>Chuyển lịch sử Clipboard cũ theo thứ tự ghi thành công rồi mới xóa nguồn; giữ dữ liệu lỗi và sao lưu file đích đang có trước khi thay thế khi cần. Cache chỉ được dọn sau khi lưu thành công, và được giữ khi còn bản khôi phục.</li>
-                <li>Giải mã ảnh Clipboard cũ không tự ghi file hoặc bỏ mất dữ liệu ảnh khi lỗi; giữ ảnh inline nếu chưa lưu được vào cache.</li>
-                <li>Kiểm tra và chuẩn bị nội dung Clipboard trước khi thay clipboard hiện tại; báo rõ ảnh hỏng/file không còn khả dụng và không gửi lệnh dán nếu ghi thất bại.</li>
-                </ul>
-                <h3>Chất lượng</h3>
-                <ul>
-                <li>Tách cấu hình <code>Testing</code> với bundle ID riêng; không xóa cấu hình Debug/Release, dừng dịch vụ preferences hoặc đóng PHTV của người dùng khi chạy test.</li>
-                <li>Bổ sung regression cho ownership sự kiện, Unicode output, phạm vi xóa AX, metadata clipboard và vòng đời capture; fixture không dùng clipboard thật.</li>
-                <li>Bổ sung regression cho migration, lỗi ghi/sao lưu, khởi động lại, bảo toàn cache và thao tác dán bằng pasteboard riêng của test.</li>
-                </ul>
-            ]]></description>
-            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.5.4/PHTV-3.5.4-intel.dmg" length="9678162" type="application/octet-stream" sparkle:edSignature="5VKHL/GOzaQEDkYo9Rfh4vb65ktuEAWh/Oz2BVcT+p1NIqzczqSDTs7gsO7YVQqJHkI58xhkw/vZkMtwXtpqBQ=="/>
         </item>
         <item>
             <title>2.8.9</title>
