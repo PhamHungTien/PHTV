@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.7.14] - 2026-12-16
+## [3.7.15] - 2026-12-16
 
 - Gõ tiếng Việt trong **Slidepad**: PHTV không bao giờ chèn ký tự tạm khi sửa
   dấu nữa, kể cả khi macOS báo nhầm ô đang gõ nằm ngoài trang web hoặc báo phím
