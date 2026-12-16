@@ -255,6 +255,45 @@ final class CompatibilityStrategyTests: XCTestCase {
             eventTarget: "com.apple.TextEdit", focused: "com.apple.Spotlight", spotlightActive: true), "com.apple.Spotlight")
     }
 
+    /// A Slidepad user's bug report named com.slidepad.slidepad-setapp: Setapp
+    /// editions carry Setapp's "-setapp" suffix and must get the same
+    /// handling as the direct download (3.7.15 gave them the placeholder).
+    func testSetappEditionsMatchTheirDirectDownload() {
+        let setapp = "com.slidepad.slidepad-setapp"
+        XCTAssertEqual(PHTVBundleIdMatching.canonical(setapp), "com.slidepad.slidepad")
+        XCTAssertEqual(PHTVBundleIdMatching.canonical(" Com.Slidepad.Slidepad-Setapp "), "com.slidepad.slidepad")
+        XCTAssertEqual(PHTVBundleIdMatching.canonical("-setapp"), "-setapp")
+        XCTAssertNil(PHTVBundleIdMatching.canonical("  "))
+
+        XCTAssertTrue(PHTVAppDetectionService.isBrowserApp(setapp))
+        XCTAssertTrue(PHTVAppDetectionService.isOverlayPanelApp(setapp))
+        XCTAssertTrue(PHTVAppDetectionService.skipsAddressBarPlaceholder(setapp))
+        XCTAssertTrue(PHTVAppDetectionService.containsUnicodeCompound(setapp))
+        XCTAssertEqual(PHTVCompatibilityProfileResolver.resolve(forBundleId: setapp).kind, .browser)
+        XCTAssertTrue(PHTVAppDetectionService.bundleId(setapp, matchesAppListBundleId: "com.slidepad.slidepad"))
+
+        let plan = PHTVInputStrategyService.processSignalPlan(
+            forBundleId: setapp,
+            keyCode: 19, // VNI "2" turns "ôi" into "ồi"
+            spaceKeyCode: Int32(KeyCode.space),
+            slashKeyCode: Int32(KeyCode.slash),
+            extCode: 0,
+            backspaceCount: 2,
+            newCharCount: 2,
+            isBrowserApp: PHTVAppDetectionService.isBrowserApp(setapp),
+            isSpotlightTarget: false,
+            needsPrecomposedBatched: PHTVAppDetectionService.needsPrecomposedBatched(setapp),
+            browserFixEnabled: true
+        )
+        XCTAssertFalse(plan.shouldTryLegacyNonBrowserFix)
+        XCTAssertFalse(PHTVInputStrategyService.shouldCheckAddressBar(
+            forBundleId: setapp, browserAddressBarFixPlanned: plan.shouldTryBrowserAddressBarFix))
+
+        // Other Setapp apps resolve like their direct editions too.
+        XCTAssertEqual(PHTVCompatibilityProfileResolver.resolve(forBundleId: "com.tinyspeck.slackmacgap-setapp").kind,
+                       PHTVCompatibilityProfileResolver.resolve(forBundleId: "com.tinyspeck.slackmacgap").kind)
+    }
+
     func testQoderQuestUsesPlainReplacementWhileEditorKeepsFallback() {
         let bundleId = "com.qoder.ide"
         let signalPlan = PHTVInputStrategyService.processSignalPlan(

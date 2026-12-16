@@ -8,6 +8,25 @@
 
 import Foundation
 
+/// Bundle ids compare in lower case, and an app's Setapp edition (Setapp
+/// requires the "-setapp" suffix, as in com.slidepad.slidepad-setapp) counts
+/// as the same app as its direct download.
+enum PHTVBundleIdMatching {
+    static let setappSuffix = "-setapp"
+
+    static func canonical(_ bundleId: String?) -> String? {
+        guard let trimmed = bundleId?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmed.isEmpty else {
+            return nil
+        }
+        let lowercased = trimmed.lowercased()
+        if lowercased.hasSuffix(setappSuffix), lowercased.count > setappSuffix.count {
+            return String(lowercased.dropLast(setappSuffix.count))
+        }
+        return lowercased
+    }
+}
+
 private struct BundlePatternSet {
     let exact: Set<String>
     let wildcardPrefixes: [String]
@@ -43,11 +62,7 @@ private struct BundlePatternSet {
     }
 
     private static func normalizeBundleId(_ bundleId: String?) -> String? {
-        guard let bundleId = bundleId?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !bundleId.isEmpty else {
-            return nil
-        }
-        return bundleId.lowercased()
+        PHTVBundleIdMatching.canonical(bundleId)
     }
 }
 
@@ -397,11 +412,7 @@ final class PHTVAppDetectionService: NSObject {
     }
 
     private static func normalizeBundleId(_ bundleId: String?) -> String? {
-        guard let bundleId = bundleId?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !bundleId.isEmpty else {
-            return nil
-        }
-        return bundleId.lowercased()
+        PHTVBundleIdMatching.canonical(bundleId)
     }
 
     @objc(canonicalBundleIdForAppListMatching:)

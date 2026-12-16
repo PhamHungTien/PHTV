@@ -29,8 +29,7 @@ private struct PHTVBundlePatternMatcher {
     }
 
     func contains(_ bundleId: String?) -> Bool {
-        guard let bundleId = bundleId?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
-              !bundleId.isEmpty else {
+        guard let bundleId = PHTVBundleIdMatching.canonical(bundleId) else {
             return false
         }
 
