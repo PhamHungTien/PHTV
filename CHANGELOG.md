@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.14] - 2026-12-16
+
+- Gõ tiếng Việt trong **Slidepad**: PHTV không bao giờ chèn ký tự tạm khi sửa
+  dấu nữa, kể cả khi macOS báo nhầm ô đang gõ nằm ngoài trang web hoặc báo phím
+  gõ là của ứng dụng nằm dưới khung Slidepad. Trên một số máy, bản 3.7.13 vẫn
+  chèn ký tự này nên ô soạn tin Instagram tiếp tục bỏ mất chữ có dấu.
+- Báo lỗi (**Hỗ trợ → Báo lỗi...**) có thêm mục cho biết PHTV vừa gõ vào ứng
+  dụng nào và sửa dấu bằng cách nào, để tìm ra lỗi kiểu này nhanh hơn. Mục này
+  chỉ ghi mã ứng dụng, không ghi nội dung bạn gõ.
+
 ## [3.7.13] - 2026-12-14
 
 - Gõ tiếng Việt trong **Slidepad** (trình duyệt trượt ra từ cạnh màn hình)
