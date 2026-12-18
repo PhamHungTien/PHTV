@@ -131,6 +131,7 @@ Engine xử lý dữ liệu gõ **offline trên máy** và không gửi nội du
 
 ### Hệ thống
 - **Khởi động cùng macOS** - Tùy chọn chạy khi đăng nhập
+- **Giao diện tiếng Việt hoặc tiếng Anh (English interface)** - Đổi trong **Cài đặt → Hệ thống → Ngôn ngữ · Language** hoặc menu **Ngôn ngữ · Language** trên thanh menu. Chỉ đổi chữ trên giao diện, không đổi cách gõ.
 - **Hot Reload** - Thay đổi cài đặt không cần khởi động lại
 - **Tự động cập nhật (Sparkle)** - Kiểm tra và cập nhật phiên bản mới tự động từ GitHub với EdDSA signing bảo mật
 - **Import/Export cài đặt** - Sao lưu cài đặt, macro, quy tắc ứng dụng và dữ liệu Clipboard, gồm ảnh/file đã cache; kiểm tra và hoàn tác khi nhập lỗi. Xem [Nhập/xuất và sao lưu](docs/BACKUP.md).

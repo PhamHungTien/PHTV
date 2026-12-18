@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.18] - 2026-12-18
+
+- **Giao diện tiếng Anh (English interface)**: cửa sổ Cài đặt, menu trên
+  thanh menu, phần thiết lập lần đầu, Clipboard, PHTV Picker, công cụ
+  chuyển mã và các thông báo của PHTV giờ có bản tiếng Anh. Đổi trong
+  **Cài đặt → Hệ thống → Ngôn ngữ · Language**, trong menu
+  **Ngôn ngữ · Language** trên thanh menu, hoặc ở góc trên cửa sổ thiết lập
+  lần đầu. Giao diện đổi ngay, không cần mở lại PHTV.
+- Mặc định vẫn là tiếng Việt, kể cả khi macOS dùng tiếng Anh. Ngôn ngữ giao
+  diện chỉ đổi chữ hiển thị, không đổi cách gõ tiếng Việt.
+- Ô tìm kiếm trong Cài đặt tìm được bằng cả tiếng Việt lẫn tiếng Anh.
+
 ## [3.7.17] - 2026-12-17
 
 - Gõ tiếng Việt trong **Slidepad**: sửa lỗi ô soạn tin Instagram làm mất chữ có
