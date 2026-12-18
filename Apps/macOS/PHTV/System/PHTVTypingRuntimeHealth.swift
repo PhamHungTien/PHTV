@@ -20,21 +20,21 @@ enum PHTVActiveAppProfile: String, CaseIterable, Equatable, Sendable {
     var displayName: String {
         switch self {
         case .generic:
-            return "Ứng dụng thường"
+            return L("Ứng dụng thường")
         case .browser:
-            return "Trình duyệt"
+            return L("Trình duyệt")
         case .editorIDE:
             return "Editor / IDE"
         case .chat:
             return "Chat"
         case .office:
-            return "Văn phòng"
+            return L("Văn phòng")
         case .terminal:
             return "Terminal / CLI"
         case .spotlightLike:
             return "Spotlight-like"
         case .systemUI:
-            return "Hệ thống"
+            return L("Hệ thống")
         }
     }
 }

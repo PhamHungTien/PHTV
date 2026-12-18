@@ -17,7 +17,8 @@ class SwiftUIWindowController: NSWindowController, NSWindowDelegate {
         title: String,
         size: NSSize = NSSize(width: 800, height: 600),
         unifiedTitlebar: Bool = false,
-        frameAutosaveName: String? = nil
+        frameAutosaveName: String? = nil,
+        redrawsOnLanguageChange: Bool = true
     ) {
         let styleMask: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
 
@@ -28,8 +29,14 @@ class SwiftUIWindowController: NSWindowController, NSWindowDelegate {
             defer: false
         )
         
-        window.title = title
-        window.contentViewController = NSHostingController(rootView: rootView)
+        window.title = L(title)
+        // Views that keep state across a language change (Settings) redraw
+        // themselves; rebuilding them from the root would reset that state.
+        if redrawsOnLanguageChange {
+            window.contentViewController = NSHostingController(rootView: rootView.phtvLanguageScoped())
+        } else {
+            window.contentViewController = NSHostingController(rootView: rootView)
+        }
 
         let resolvedAutosaveName = frameAutosaveName ?? (!title.isEmpty ? title : nil)
         if let resolvedAutosaveName {
@@ -55,7 +62,25 @@ class SwiftUIWindowController: NSWindowController, NSWindowDelegate {
 
         self.init(window: window)
         window.delegate = self
+        titleKey = title
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(interfaceLanguageDidChange),
+            name: PHTVLanguageModel.didChangeNotification,
+            object: nil
+        )
+    }
 
+    /// Vietnamese window title, translated whenever the language changes.
+    private var titleKey = ""
+
+    @objc private func interfaceLanguageDidChange(_ notification: Notification) {
+        guard let window else { return }
+        // Leave titles that SwiftUI sets (such as the selected settings tab).
+        let fixedTitles = PHTVInterfaceLanguage.allCases.map { PHTVLocalization.translate(titleKey, to: $0) }
+        if fixedTitles.contains(window.title) {
+            window.title = L(titleKey)
+        }
     }
     
     func show() {
@@ -98,7 +123,8 @@ extension SwiftUIWindowController {
                 height: SettingsLayout.windowIdealSize.height
             ),
             unifiedTitlebar: false,
-            frameAutosaveName: "PHSettingsWindow"
+            frameAutosaveName: "PHSettingsWindow",
+            redrawsOnLanguageChange: false
         )
         // Set minimum window size to prevent sidebar from being too narrow
         controller.window?.identifier = NSUserInterfaceItemIdentifier("settings-window-controller")

@@ -256,7 +256,7 @@ class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
         self.maxSize = contentRect.size
 
         // Set content view
-        let hostingView = TransparentPanelHostingView(rootView: view)
+        let hostingView = TransparentPanelHostingView(rootView: view.phtvLanguageScoped())
         hostingView.wantsLayer = true
         hostingView.layer?.backgroundColor = NSColor.clear.cgColor
         // Match the shared 16 pt glass surface used by Picker and Clipboard.

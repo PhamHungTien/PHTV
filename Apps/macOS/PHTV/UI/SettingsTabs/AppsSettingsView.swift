@@ -36,8 +36,8 @@ private struct PerAppMemorySettingsCard: View {
 
     var body: some View {
         SettingsCard(
-            title: "Ghi nhớ theo ứng dụng",
-            subtitle: "Khôi phục chế độ gõ và bảng mã đã dùng gần nhất",
+            title: L("Ghi nhớ theo ứng dụng"),
+            subtitle: L("Khôi phục chế độ gõ và bảng mã đã dùng gần nhất"),
             icon: "brain.fill",
             displaysSubtitle: false
         ) {
@@ -45,8 +45,8 @@ private struct PerAppMemorySettingsCard: View {
                 SettingsToggleRow(
                     icon: "arrow.left.arrow.right",
                     iconColor: .accentColor,
-                    title: "Chế độ Việt/Anh",
-                    subtitle: "Khôi phục chế độ gõ gần nhất của từng ứng dụng",
+                    title: L("Chế độ Việt/Anh"),
+                    subtitle: L("Khôi phục chế độ gõ gần nhất của từng ứng dụng"),
                     isOn: bindable.useSmartSwitchKey
                 )
 
@@ -55,8 +55,8 @@ private struct PerAppMemorySettingsCard: View {
                 SettingsToggleRow(
                     icon: "memorychip.fill",
                     iconColor: .accentColor,
-                    title: "Bảng mã",
-                    subtitle: "Lưu bảng mã riêng cho từng ứng dụng",
+                    title: L("Bảng mã"),
+                    subtitle: L("Lưu bảng mã riêng cho từng ứng dụng"),
                     isOn: bindable.rememberCode
                 )
             }
@@ -72,8 +72,8 @@ private struct EnglishAppRulesSettingsCard: View {
 
     var body: some View {
         SettingsCard(
-            title: "Tiếng Anh theo ứng dụng",
-            subtitle: "Tự chuyển hoặc khóa tiếng Anh riêng cho từng ứng dụng",
+            title: L("Tiếng Anh theo ứng dụng"),
+            subtitle: L("Tự chuyển hoặc khóa tiếng Anh riêng cho từng ứng dụng"),
             icon: "e.circle.fill",
             displaysSubtitle: false,
             trailing: {
@@ -139,8 +139,8 @@ private struct StepByStepSettingsCard: View {
 
     var body: some View {
         SettingsCard(
-            title: "Gửi từng phím",
-            subtitle: "Bật cho mọi ứng dụng hoặc tự động bật ở ứng dụng đã chọn",
+            title: L("Gửi từng phím"),
+            subtitle: L("Bật cho mọi ứng dụng hoặc tự động bật ở ứng dụng đã chọn"),
             icon: "keyboard.badge.ellipsis",
             displaysSubtitle: false,
             trailing: {
@@ -153,8 +153,8 @@ private struct StepByStepSettingsCard: View {
                 SettingsToggleRow(
                     icon: "keyboard.badge.ellipsis",
                     iconColor: .accentColor,
-                    title: "Bật cho mọi ứng dụng",
-                    subtitle: "Gửi từng ký tự một để tăng độ ổn định",
+                    title: L("Bật cho mọi ứng dụng"),
+                    subtitle: L("Gửi từng ký tự một để tăng độ ổn định"),
                     isOn: bindable.sendKeyStepByStep
                 )
 
@@ -218,8 +218,8 @@ private struct AdvancedCompatibilitySettingsCard: View {
 
     var body: some View {
         SettingsCard(
-            title: "Tương thích nâng cao",
-            subtitle: "Hỗ trợ các bố cục bàn phím đặc biệt",
+            title: L("Tương thích nâng cao"),
+            subtitle: L("Hỗ trợ các bố cục bàn phím đặc biệt"),
             icon: "puzzlepiece.extension.fill",
             displaysSubtitle: false
         ) {
@@ -227,8 +227,8 @@ private struct AdvancedCompatibilitySettingsCard: View {
                 SettingsToggleRow(
                     icon: "keyboard.fill",
                     iconColor: .accentColor,
-                    title: "Bố cục bàn phím đặc biệt",
-                    subtitle: "Hỗ trợ Dvorak, Colemak và các bố cục đặc biệt",
+                    title: L("Bố cục bàn phím đặc biệt"),
+                    subtitle: L("Hỗ trợ Dvorak, Colemak và các bố cục đặc biệt"),
                     isOn: bindable.performLayoutCompat
                 )
             }

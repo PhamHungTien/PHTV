@@ -54,16 +54,16 @@ struct MacroSettingsView: View {
             LazyVStack(spacing: SettingsLayout.sectionSpacing) {
                 // Macro Configuration
                 SettingsCard(
-                    title: "Thiết lập gõ tắt",
-                    subtitle: "Bật/tắt và cấu hình hành vi mở rộng",
+                    title: L("Thiết lập gõ tắt"),
+                    subtitle: L("Bật/tắt và cấu hình hành vi mở rộng"),
                     icon: "text.badge.plus"
                 ) {
                     VStack(spacing: 0) {
                         SettingsToggleRow(
                             icon: "text.badge.plus",
                             iconColor: .accentColor,
-                            title: "Bật gõ tắt",
-                            subtitle: appState.useMacro ? "Cho phép mở rộng từ viết tắt" : "Tắt mở rộng từ viết tắt",
+                            title: L("Bật gõ tắt"),
+                            subtitle: appState.useMacro ? L("Cho phép mở rộng từ viết tắt") : L("Tắt mở rộng từ viết tắt"),
                             isOn: bindable.useMacro
                         )
 
@@ -72,8 +72,8 @@ struct MacroSettingsView: View {
                         SettingsToggleRow(
                             icon: "globe",
                             iconColor: .accentColor,
-                            title: "Gõ tắt trong chế độ tiếng Anh",
-                            subtitle: "Cho phép mở rộng ngay cả khi đang ở chế độ Anh",
+                            title: L("Gõ tắt trong chế độ tiếng Anh"),
+                            subtitle: L("Cho phép mở rộng ngay cả khi đang ở chế độ Anh"),
                             isOn: bindable.useMacroInEnglishMode
                         )
                         .disabled(!appState.useMacro)
@@ -84,8 +84,8 @@ struct MacroSettingsView: View {
                         SettingsToggleRow(
                             icon: "textformat.abc",
                             iconColor: .accentColor,
-                            title: "Tự động viết hoa",
-                            subtitle: "Viết hoa ký tự đầu của nội dung mở rộng",
+                            title: L("Tự động viết hoa"),
+                            subtitle: L("Viết hoa ký tự đầu của nội dung mở rộng"),
                             isOn: bindable.autoCapsMacro
                         )
                         .disabled(!appState.useMacro)
@@ -96,10 +96,10 @@ struct MacroSettingsView: View {
                         SettingsToggleRow(
                             icon: "keyboard.badge.eye",
                             iconColor: .compatTeal,
-                            title: "Dùng Text Replacements của macOS",
+                            title: L("Dùng Text Replacements của macOS"),
                             subtitle: appState.useSystemTextReplacements
-                                ? "Đang ghép \(systemReplacementCount) mục từ System Settings vào runtime"
-                                : "Đọc từ Keyboard > Text Replacements, không ghi đè macro riêng",
+                                ? L("Đang ghép %@ mục từ System Settings vào runtime", "\(systemReplacementCount)")
+                                : L("Đọc từ Keyboard > Text Replacements, không ghi đè macro riêng"),
                             isOn: bindable.useSystemTextReplacements
                         )
                         .disabled(!appState.useMacro)
@@ -109,10 +109,10 @@ struct MacroSettingsView: View {
 
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Làm mới từ macOS")
+                                Text(L("Làm mới từ macOS"))
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(.primary)
-                                Text("\(systemReplacementCount) mục khả dụng trong Text Replacements")
+                                Text(L("%@ mục khả dụng trong Text Replacements", "\(systemReplacementCount)"))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -136,28 +136,28 @@ struct MacroSettingsView: View {
 
                 // Categories
                 SettingsCard(
-                    title: "Danh mục",
-                    subtitle: "Nhóm gõ tắt theo chủ đề để dễ quản lý",
+                    title: L("Danh mục"),
+                    subtitle: L("Nhóm gõ tắt theo chủ đề để dễ quản lý"),
                     icon: "folder.fill"
                 ) {
                     VStack(spacing: 0) {
                         // Category toolbar
                         SettingsFlowLayout {
                             Button(action: { showingAddCategory = true }) {
-                                Label("Thêm", systemImage: "plus.circle.fill")
+                                Label(L("Thêm"), systemImage: "plus.circle.fill")
                                     .font(.subheadline)
                             }
                             .adaptiveBorderedButtonStyle()
 
                             Button(action: { editCategory() }) {
-                                Label("Sửa", systemImage: "pencil.circle.fill")
+                                Label(L("Sửa"), systemImage: "pencil.circle.fill")
                                     .font(.subheadline)
                             }
                             .adaptiveBorderedButtonStyle()
                             .disabled(selectedCategoryId == nil || selectedCategoryId == MacroCategory.defaultCategory.id)
 
                             Button(action: { deleteCategory() }) {
-                                Label("Xóa", systemImage: "minus.circle.fill")
+                                Label(L("Xóa"), systemImage: "minus.circle.fill")
                                     .font(.subheadline)
                             }
                             .adaptiveBorderedButtonStyle()
@@ -173,7 +173,7 @@ struct MacroSettingsView: View {
                         VStack(spacing: 4) {
                             // "All" option - shows all macros
                             CategoryRowView(
-                                name: "Tất cả",
+                                name: L("Tất cả"),
                                 icon: "tray.2.fill",
                                 color: .accentColor,
                                 count: macros.count,
@@ -213,11 +213,11 @@ struct MacroSettingsView: View {
 
                 // Macro List
                 SettingsCard(
-                    title: "Danh sách gõ tắt",
-                    subtitle: "Quản lý và tìm nhanh theo danh mục",
+                    title: L("Danh sách gõ tắt"),
+                    subtitle: L("Quản lý và tìm nhanh theo danh mục"),
                     icon: "list.bullet.rectangle",
                     trailing: {
-                        Text("\(filteredMacros.count) mục")
+                        Text(L("%@ mục", "\(filteredMacros.count)"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
@@ -227,21 +227,21 @@ struct MacroSettingsView: View {
                         // Toolbar
                         SettingsFlowLayout {
                             Button(action: { showingAddMacro = true }) {
-                                Label("Thêm", systemImage: "plus.circle.fill")
+                                Label(L("Thêm"), systemImage: "plus.circle.fill")
                                     .font(.subheadline)
                             }
                             .adaptiveBorderedButtonStyle()
                             .disabled(!appState.useMacro)
 
                             Button(action: { editMacro() }) {
-                                Label("Sửa", systemImage: "pencil.circle.fill")
+                                Label(L("Sửa"), systemImage: "pencil.circle.fill")
                                     .font(.subheadline)
                             }
                             .adaptiveBorderedButtonStyle()
                             .disabled(selectedMacro == nil || !appState.useMacro)
 
                             Button(action: { deleteMacro() }) {
-                                Label("Xóa", systemImage: "minus.circle.fill")
+                                Label(L("Xóa"), systemImage: "minus.circle.fill")
                                     .font(.subheadline)
                             }
                             .adaptiveBorderedButtonStyle()
@@ -249,14 +249,14 @@ struct MacroSettingsView: View {
 
 
                             Button(action: { exportMacros() }) {
-                                Label("Xuất", systemImage: "square.and.arrow.up")
+                                Label(L("Xuất"), systemImage: "square.and.arrow.up")
                                     .font(.subheadline)
                             }
                             .adaptiveBorderedButtonStyle()
                             .disabled(macros.isEmpty || !appState.useMacro)
 
                             Button(action: { importMacros() }) {
-                                Label("Nhập", systemImage: "square.and.arrow.down")
+                                Label(L("Nhập"), systemImage: "square.and.arrow.down")
                                     .font(.subheadline)
                             }
                             .adaptiveBorderedButtonStyle()
@@ -297,7 +297,7 @@ struct MacroSettingsView: View {
         }
         .environment(\.settingsContentMaxWidth, 960)
         .settingsBackground()
-        .alert("Không thể xử lý file", isPresented: $showFileTransferError) {
+        .alert(L("Không thể xử lý file"), isPresented: $showFileTransferError) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(fileTransferErrorMessage)
@@ -315,7 +315,7 @@ struct MacroSettingsView: View {
                 if (error as? CocoaError)?.code == .userCancelled {
                     return
                 }
-                presentFileTransferError("Không thể xuất file: \(error.localizedDescription)")
+                presentFileTransferError(L("Không thể xuất file: %@", "\(error.localizedDescription)"))
             }
         }
         .fileImporter(
@@ -534,7 +534,7 @@ struct MacroSettingsView: View {
             showingExportSheet = true
         } catch {
             PHTVLogger.shared.error("[MacroSettings] Export failed: \(error.localizedDescription)")
-            presentFileTransferError("Không thể tạo file xuất: \(error.localizedDescription)")
+            presentFileTransferError(L("Không thể tạo file xuất: %@", "\(error.localizedDescription)"))
         }
     }
 
@@ -555,14 +555,14 @@ struct MacroSettingsView: View {
             } catch {
                 if error as? BackupError == .rollbackFailed { SettingsBackupService.stopToProtectData(after: error) }
                 PHTVLogger.shared.error("[MacroSettings] Import failed: \(error.localizedDescription)")
-                presentFileTransferError("Không thể nhập file: \(error.localizedDescription)")
+                presentFileTransferError(L("Không thể nhập file: %@", "\(error.localizedDescription)"))
             }
 
         case .failure(let error):
             if (error as? CocoaError)?.code == .userCancelled {
                 return
             }
-            presentFileTransferError("Không thể mở file: \(error.localizedDescription)")
+            presentFileTransferError(L("Không thể mở file: %@", "\(error.localizedDescription)"))
         }
     }
 
@@ -572,7 +572,7 @@ struct MacroSettingsView: View {
 
     private func importMacros(from url: URL) throws {
         let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-        guard size <= 64 * 1024 * 1024 else { throw BackupError.invalid("file gõ tắt vượt 64 MB") }
+        guard size <= 64 * 1024 * 1024 else { throw BackupError.invalid(L("file gõ tắt vượt 64 MB")) }
         let archive = try MacroTransferCodec.decode(Data(contentsOf: url), json: url.pathExtension.lowercased() == "json")
         let merged = try MacroTransferCodec.merged(archive, macros: macros, categories: appState.macroCategories)
         appState.flushPendingSettingsForWindowClose()
@@ -664,7 +664,7 @@ struct CategoryRowView: View {
                         .foregroundStyle(isHovering || isSelected ? Color.secondary : Color.clear)
                 }
                 .buttonStyle(.borderless)
-                .help("Sửa danh mục")
+                .help(L("Sửa danh mục"))
             }
 
             Text("(\(count))")
@@ -708,18 +708,18 @@ struct EmptyMacroView: View {
             }
 
             VStack(spacing: 6) {
-                Text(isFiltered ? "Danh mục trống" : "Chưa có gõ tắt")
+                Text(isFiltered ? L("Danh mục trống") : L("Chưa có gõ tắt"))
                     .font(.headline)
                     .foregroundStyle(.primary)
 
-                Text(isFiltered ? "Thêm gõ tắt vào danh mục này" : "Tạo gõ tắt để nhập liệu nhanh hơn")
+                Text(isFiltered ? L("Thêm gõ tắt vào danh mục này") : L("Tạo gõ tắt để nhập liệu nhanh hơn"))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
 
             Button(action: onAdd) {
-                Label(isFiltered ? "Thêm gõ tắt" : "Tạo gõ tắt đầu tiên", systemImage: "plus.circle.fill")
+                Label(isFiltered ? L("Thêm gõ tắt") : L("Tạo gõ tắt đầu tiên"), systemImage: "plus.circle.fill")
             }
             .adaptiveProminentButtonStyle()
             .controlSize(.regular)
@@ -816,7 +816,7 @@ struct MacroRowView: View {
                         .foregroundStyle(Color.secondary)
                 }
                 .buttonStyle(.borderless)
-                .help("Sửa gõ tắt")
+                .help(L("Sửa gõ tắt"))
             }
 
             // Category badge
@@ -869,7 +869,7 @@ private struct MacroExcludedAppsSettingsCard: View {
 
     var body: some View {
         SettingsCard(
-            title: "Loại trừ gõ tắt khỏi ứng dụng",
+            title: L("Loại trừ gõ tắt khỏi ứng dụng"),
             icon: "text.badge.minus",
             trailing: {
                 AppSelectionAddMenu { pickerDestination = $0 }
@@ -879,8 +879,8 @@ private struct MacroExcludedAppsSettingsCard: View {
                 if appState.macroExcludedApps.isEmpty {
                     AppSelectionEmptyStateView(
                         iconName: "text.badge.minus",
-                        title: "Chưa có ứng dụng loại trừ",
-                        subtitle: "Thêm ứng dụng không muốn dùng gõ tắt",
+                        title: L("Chưa có ứng dụng loại trừ"),
+                        subtitle: L("Thêm ứng dụng không muốn dùng gõ tắt"),
                         showsQuickActions: false,
                         onPickRunningApps: {},
                         onPickFromApplications: {}

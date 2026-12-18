@@ -218,13 +218,13 @@ struct ClipboardSavedItemsView: View {
     @ViewBuilder
     private var controls: some View {
         HStack(spacing: 8) {
-            Picker("Nhóm", selection: $groupFilter) {
-                Label("Tất cả mục", systemImage: "tray.full").tag(ClipboardSavedGroupFilter.all)
+            Picker(L("Nhóm"), selection: $groupFilter) {
+                Label(L("Tất cả mục"), systemImage: "tray.full").tag(ClipboardSavedGroupFilter.all)
                 Divider()
                 ForEach(manager.savedLibrary.groups) { group in
                     Label(group.name, systemImage: "folder").tag(ClipboardSavedGroupFilter.group(group.id))
                 }
-                Label("Chưa phân loại", systemImage: "tray").tag(ClipboardSavedGroupFilter.ungrouped)
+                Label(L("Chưa phân loại"), systemImage: "tray").tag(ClipboardSavedGroupFilter.ungrouped)
             }
             .labelsHidden()
             .pickerStyle(.menu)
@@ -232,10 +232,10 @@ struct ClipboardSavedItemsView: View {
 
             if let selectedGroup {
                 Menu {
-                    Button("Đổi tên nhóm", systemImage: "pencil") {
+                    Button(L("Đổi tên nhóm"), systemImage: "pencil") {
                         groupDraft = ClipboardSavedGroupDraft(id: selectedGroup.id, name: selectedGroup.name)
                     }
-                    Button("Xoá nhóm", systemImage: "trash", role: .destructive) {
+                    Button(L("Xoá nhóm"), systemImage: "trash", role: .destructive) {
                         pendingDeletion = .group(selectedGroup)
                     }
                 } label: {
@@ -244,22 +244,22 @@ struct ClipboardSavedItemsView: View {
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
-                .help("Tuỳ chọn nhóm")
+                .help(L("Tuỳ chọn nhóm"))
             }
 
             Menu {
-                Button("Mục mới", systemImage: "bookmark.fill") {
+                Button(L("Mục mới"), systemImage: "bookmark.fill") {
                     itemDraft = ClipboardSavedItemDraft(groupID: selectedGroupID)
                 }
-                Button("Nhóm mới", systemImage: "folder.badge.plus") {
+                Button(L("Nhóm mới"), systemImage: "folder.badge.plus") {
                     groupDraft = ClipboardSavedGroupDraft(id: nil, name: "")
                 }
             } label: {
-                Label("Thêm", systemImage: "plus")
+                Label(L("Thêm"), systemImage: "plus")
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .help("Thêm mục hoặc nhóm")
+            .help(L("Thêm mục hoặc nhóm"))
         }
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
@@ -278,7 +278,7 @@ struct ClipboardSavedItemsView: View {
                 .font(.system(size: 12))
 
             ClipboardPanelSearchField(
-                placeholder: "Tìm tên, nội dung hoặc nhóm...",
+                placeholder: L("Tìm tên, nội dung hoặc nhóm..."),
                 text: $searchText,
                 isFocused: $isSearchFieldFocused,
                 onCommand: handleSearchCommand
@@ -294,7 +294,7 @@ struct ClipboardSavedItemsView: View {
                         .foregroundStyle(.tertiary)
                 }
                 .buttonStyle(.plain)
-                .help("Xoá tìm kiếm")
+                .help(L("Xoá tìm kiếm"))
             }
         }
         .padding(8)
@@ -365,7 +365,7 @@ struct ClipboardSavedItemsView: View {
         }
         let ungroupedItems = filteredItems.filter { $0.groupID == nil }
         if !ungroupedItems.isEmpty {
-            sections.append(PopulatedGroup(id: "ungrouped", name: "Chưa phân loại", items: ungroupedItems))
+            sections.append(PopulatedGroup(id: "ungrouped", name: L("Chưa phân loại"), items: ungroupedItems))
         }
         return sections
     }
@@ -419,19 +419,19 @@ struct ClipboardSavedItemsView: View {
                 .font(.system(size: 34, weight: .regular))
                 .foregroundStyle(.secondary.opacity(0.45))
 
-            Text(searchText.isEmpty ? "Chưa có mục đã lưu" : "Không tìm thấy")
+            Text(searchText.isEmpty ? L("Chưa có mục đã lưu") : L("Không tìm thấy"))
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(.secondary)
 
             Text(searchText.isEmpty
-                 ? "Lưu nội dung thường dùng để dán nhanh khi cần."
-                 : "Thử từ khoá hoặc nhóm khác.")
+                 ? L("Lưu nội dung thường dùng để dán nhanh khi cần.")
+                 : L("Thử từ khoá hoặc nhóm khác."))
                 .font(.system(size: 12))
                 .foregroundStyle(.tertiary)
                 .multilineTextAlignment(.center)
 
             if searchText.isEmpty {
-                Button("Tạo mục đầu tiên", systemImage: "plus") {
+                Button(L("Tạo mục đầu tiên"), systemImage: "plus") {
                     itemDraft = ClipboardSavedItemDraft(groupID: selectedGroupID)
                 }
                 .buttonStyle(.borderedProminent)
@@ -679,16 +679,16 @@ private struct ClipboardSavedItemRow: View {
         }
         .contentShape(Rectangle())
         .contextMenu {
-            Button("Dán", systemImage: "doc.on.clipboard") { onSelect() }
-            Button("Sửa", systemImage: "pencil") { onEdit() }
+            Button(L("Dán"), systemImage: "doc.on.clipboard") { onSelect() }
+            Button(L("Sửa"), systemImage: "pencil") { onEdit() }
             Button(
-                item.hotkey == nil ? "Gán phím tắt dán ngay…" : "Sửa phím tắt dán ngay…",
+                item.hotkey == nil ? L("Gán phím tắt dán ngay…") : L("Sửa phím tắt dán ngay…"),
                 systemImage: "keyboard"
             ) { onConfigureHotkey() }
             Divider()
-            Button("Xoá", systemImage: "trash", role: .destructive) { onDelete() }
+            Button(L("Xoá"), systemImage: "trash", role: .destructive) { onDelete() }
         }
-        .help("Bấm để dán \(item.title)")
+        .help(L("Bấm để dán %@", "\(item.title)"))
     }
 
     @ViewBuilder
@@ -700,21 +700,21 @@ private struct ClipboardSavedItemRow: View {
                         .foregroundStyle(item.hotkey == nil ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
                 }
                 .buttonStyle(.plain)
-                .help(item.hotkey == nil ? "Gán phím tắt để dán ngay" : "Sửa phím tắt dán ngay")
+                .help(item.hotkey == nil ? L("Gán phím tắt để dán ngay") : L("Sửa phím tắt dán ngay"))
 
                 Button(action: onEdit) {
                     Image(systemName: "pencil")
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("Sửa")
+                .help(L("Sửa"))
 
                 Button(action: onDelete) {
                     Image(systemName: "trash")
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("Xoá")
+                .help(L("Xoá"))
             }
         } else if let hotkey = item.hotkey {
             Text(hotkey.displayText)
@@ -740,25 +740,25 @@ private struct ClipboardSavedItemEditor: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            editorHeader(title: draft.id == nil ? "Mục mới" : "Sửa mục")
+            editorHeader(title: draft.id == nil ? L("Mục mới") : L("Sửa mục"))
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("Tên")
+                        Text(L("Tên"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        TextField("Ví dụ: Địa chỉ công ty", text: $draft.title)
+                        TextField(L("Ví dụ: Địa chỉ công ty"), text: $draft.title)
                             .textFieldStyle(.roundedBorder)
                             .focused($focusedField, equals: .title)
                     }
 
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("Nhóm")
+                        Text(L("Nhóm"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Picker("", selection: $draft.groupID) {
-                            Text("Chưa phân loại").tag(nil as UUID?)
+                            Text(L("Chưa phân loại")).tag(nil as UUID?)
                             ForEach(groups) { group in
                                 Text(group.name).tag(Optional(group.id))
                             }
@@ -769,7 +769,7 @@ private struct ClipboardSavedItemEditor: View {
                     }
 
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("Nội dung")
+                        Text(L("Nội dung"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         TextEditor(text: $draft.content)
@@ -787,7 +787,7 @@ private struct ClipboardSavedItemEditor: View {
                     }
 
                     Label(
-                        "Mục đã lưu nằm trên máy và không được mã hoá. Không lưu mật khẩu, mã OTP hoặc khoá bí mật.",
+                        L("Mục đã lưu nằm trên máy và không được mã hoá. Không lưu mật khẩu, mã OTP hoặc khoá bí mật."),
                         systemImage: "lock.open.trianglebadge.exclamationmark"
                     )
                     .font(.caption)
@@ -814,7 +814,7 @@ private struct ClipboardSavedItemEditor: View {
 
     private func editorHeader(title: String) -> some View {
         HStack {
-            Button("Huỷ", action: onCancel)
+            Button(L("Huỷ"), action: onCancel)
                 .keyboardShortcut(.cancelAction)
 
             Spacer()
@@ -824,7 +824,7 @@ private struct ClipboardSavedItemEditor: View {
 
             Spacer()
 
-            Button("Lưu") { onSave(draft) }
+            Button(L("Lưu")) { onSave(draft) }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut("s", modifiers: .command)
         }
@@ -845,13 +845,13 @@ private struct ClipboardSavedGroupEditor: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button("Huỷ", action: onCancel)
+                Button(L("Huỷ"), action: onCancel)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                Text(draft.id == nil ? "Nhóm mới" : "Đổi tên nhóm")
+                Text(draft.id == nil ? L("Nhóm mới") : L("Đổi tên nhóm"))
                     .font(.system(size: 13, weight: .semibold))
                 Spacer()
-                Button("Lưu") { onSave(draft) }
+                Button(L("Lưu")) { onSave(draft) }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
             }
@@ -861,15 +861,15 @@ private struct ClipboardSavedGroupEditor: View {
             .overlay(alignment: .bottom) { Divider().opacity(0.5) }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Tên nhóm")
+                Text(L("Tên nhóm"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                TextField("Ví dụ: Công việc", text: $draft.name)
+                TextField(L("Ví dụ: Công việc"), text: $draft.name)
                     .textFieldStyle(.roundedBorder)
                     .focused($isNameFocused)
                     .onSubmit { onSave(draft) }
 
-                Text("Dùng nhóm để sắp xếp nội dung thường dùng. Một mục vẫn có thể để ở Chưa phân loại.")
+                Text(L("Dùng nhóm để sắp xếp nội dung thường dùng. Một mục vẫn có thể để ở Chưa phân loại."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -899,17 +899,17 @@ private struct ClipboardSavedDeleteConfirmation: View {
 
     private var title: String {
         switch deletion {
-        case .item: return "Xoá mục đã lưu?"
-        case .group: return "Xoá nhóm?"
+        case .item: return L("Xoá mục đã lưu?")
+        case .group: return L("Xoá nhóm?")
         }
     }
 
     private var message: String {
         switch deletion {
         case .item(let item):
-            return "“\(item.title)” sẽ bị xoá vĩnh viễn."
+            return L("“%@” sẽ bị xoá vĩnh viễn.", "\(item.title)")
         case .group(let group):
-            return "Nhóm “\(group.name)” sẽ bị xoá. Các mục trong nhóm sẽ được chuyển về Chưa phân loại."
+            return L("Nhóm “%@” sẽ bị xoá. Các mục trong nhóm sẽ được chuyển về Chưa phân loại.", "\(group.name)")
         }
     }
 
@@ -931,9 +931,9 @@ private struct ClipboardSavedDeleteConfirmation: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 8) {
-                Button("Huỷ", action: onCancel)
+                Button(L("Huỷ"), action: onCancel)
                     .keyboardShortcut(.cancelAction)
-                Button("Xoá", role: .destructive, action: onConfirm)
+                Button(L("Xoá"), role: .destructive, action: onConfirm)
                     .keyboardShortcut(.defaultAction)
             }
 

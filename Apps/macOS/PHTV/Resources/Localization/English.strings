@@ -1,0 +1,2487 @@
+/*
+ English text for PHTV's interface, keyed by the Vietnamese text in the code.
+ The interface language is chosen in Settings > System (Ngôn ngữ · Language).
+ Keys and values use the same escapes as Swift string literals (\n, \", \\).
+ Formats use %@ for every value and %% for a percent sign.
+*/
+
+/* App/AppDelegate+Accessibility.swift:101 */
+"⚠️  Thiếu quyền nhập liệu!" = "⚠️  Typing permission missing!";
+
+/* App/AppDelegate+Accessibility.swift:102 */
+"PHTV cần quyền %@ để hoạt động.\n\nỨng dụng sẽ tự kiểm tra và hoạt động lại khi bạn cấp quyền." = "PHTV needs the %@ permission to work.\n\nPHTV checks again by itself and starts working once you grant it.";
+
+/* App/AppDelegate+Accessibility.swift:104 */
+"Mở cài đặt" = "Open Settings";
+
+/* App/AppDelegate+Accessibility.swift:105, UI/Components/ConvertToolView.swift:693, UI/Components/MacroCategoryEditorView.swift:70 */
+"Đóng" = "Close";
+
+/* App/AppDelegate+UIActions.swift:44 */
+"Chuyển mã thành công!" = "Converted!";
+
+/* App/AppDelegate+UIActions.swift:45 */
+"Kết quả đã được lưu trong clipboard." = "The result is on the clipboard.";
+
+/* App/AppDelegate+UIActions.swift:49 */
+"Không có dữ liệu trong clipboard!" = "The clipboard is empty!";
+
+/* App/AppDelegate+UIActions.swift:50 */
+"Hãy sao chép một đoạn text để chuyển đổi!" = "Copy some text to convert first!";
+
+/* Manager/PHTVManager+SystemUtilities.swift:73, UI/Components/ConvertToolView.swift:31 */
+"Unicode tổ hợp" = "Unicode composite";
+
+/* Models/AppModels.swift:33 */
+"Cả hai" = "Both";
+
+/* Models/AppModels.swift:34 */
+"Chỉ khi gõ tiếng Anh" = "Only when typing English";
+
+/* Models/AppModels.swift:35 */
+"Chỉ khi gõ tiếng Việt" = "Only when typing Vietnamese";
+
+/* Models/AppModels.swift:79 */
+"Tự chuyển" = "Switch automatically";
+
+/* Models/AppModels.swift:80 */
+"Khóa tiếng Anh" = "Lock to English";
+
+/* Models/AppModels.swift:94 */
+"Chuyển sang tiếng Anh khi mở ứng dụng, nhưng vẫn cho phép bật lại tiếng Việt." = "Switch to English when the app opens, but still allow turning Vietnamese back on.";
+
+/* Models/AppModels.swift:96 */
+"Luôn giữ tiếng Anh và chặn mọi cách bật tiếng Việt trong ứng dụng." = "Always stay in English and block every way of turning Vietnamese on in the app.";
+
+/* Models/BackupError.swift:19 */
+"Bản sao lưu không hợp lệ: %@" = "Invalid backup: %@";
+
+/* Models/BackupError.swift:21 */
+"Chưa khôi phục được dữ liệu cũ. Bản phục hồi được giữ lại; hãy kiểm tra dung lượng và quyền ghi rồi mở lại PHTV." = "Could not restore the old data. The recovery copy was kept; check free space and write permission, then open PHTV again.";
+
+/* Models/ClipboardHistoryItem.swift:56 */
+"Hãy nhấn một phím kèm ít nhất một phím bổ trợ." = "Press a key together with at least one modifier key.";
+
+/* Models/ClipboardHistoryItem.swift:58 */
+"Phím tắt này đang dùng để mở Lịch sử Clipboard." = "This shortcut already opens Clipboard History.";
+
+/* Models/ClipboardHistoryItem.swift:60 */
+"Phím tắt này đang dùng cho PHTV Picker." = "This shortcut is already used for PHTV Picker.";
+
+/* Models/ClipboardHistoryItem.swift:62 */
+"Phím tắt này đã được gán cho một mục Clipboard khác." = "This shortcut is already assigned to another clipboard item.";
+
+/* Models/ClipboardHistoryItem.swift:64 */
+"Chỉ mục đang ghim mới có thể dùng phím tắt dán ngay." = "Only pinned items can have a paste shortcut.";
+
+/* Models/ClipboardHistoryItem.swift:66 */
+"Phím tắt này đang được hệ thống hoặc ứng dụng khác sử dụng." = "This shortcut is already used by macOS or another app.";
+
+/* Models/ClipboardHistoryItem.swift:294 */
+"[Hình ảnh]" = "[Image]";
+
+/* Models/ClipboardHistoryItem.swift:300 */
+"[Trống]" = "[Empty]";
+
+/* Models/ClipboardHistoryRetention.swift:26 */
+"Không giới hạn" = "No limit";
+
+/* Models/ClipboardHistoryRetention.swift:27 */
+"3 ngày" = "3 days";
+
+/* Models/ClipboardHistoryRetention.swift:28 */
+"1 tuần" = "1 week";
+
+/* Models/ClipboardHistoryRetention.swift:29 */
+"1 tháng" = "1 month";
+
+/* Models/ClipboardHistoryRetention.swift:30 */
+"3 tháng" = "3 months";
+
+/* Models/ClipboardSavedModels.swift:19 */
+"Lịch sử" = "History";
+
+/* Models/ClipboardSavedModels.swift:20, Models/SettingsSearchModels.swift:121, UI/SettingsTabs/ClipboardHistorySettingsView.swift:25 */
+"Mục đã lưu" = "Saved items";
+
+/* Models/ClipboardSavedModels.swift:78 */
+"Hãy nhập tên nhóm." = "Enter a group name.";
+
+/* Models/ClipboardSavedModels.swift:79 */
+"Tên nhóm không được dài quá 40 ký tự." = "Group names can be at most 40 characters.";
+
+/* Models/ClipboardSavedModels.swift:80 */
+"Đã có một nhóm cùng tên." = "A group with this name already exists.";
+
+/* Models/ClipboardSavedModels.swift:81 */
+"Hãy nhập tên cho mục đã lưu." = "Enter a name for the saved item.";
+
+/* Models/ClipboardSavedModels.swift:82 */
+"Tên mục không được dài quá 80 ký tự." = "Item names can be at most 80 characters.";
+
+/* Models/ClipboardSavedModels.swift:83 */
+"Hãy nhập nội dung cần lưu." = "Enter the content to save.";
+
+/* Models/ClipboardSavedModels.swift:84 */
+"Nội dung không được dài quá 50.000 ký tự." = "Content can be at most 50,000 characters.";
+
+/* Models/ClipboardSavedModels.swift:85 */
+"Nhóm đã chọn không còn tồn tại." = "The selected group no longer exists.";
+
+/* Models/ClipboardSavedModels.swift:86 */
+"Mục đã lưu không còn tồn tại." = "The saved item no longer exists.";
+
+/* Models/ClipboardSavedModels.swift:188, Models/ClipboardSavedModels.swift:189, UI/ClipboardHistory/ClipboardSavedItemsView.swift:227 */
+"Chưa phân loại" = "Uncategorized";
+
+/* Models/InputModels.swift:89 */
+"Khôi phục nếu không phải là tiếng Việt" = "Restore if not Vietnamese";
+
+/* Models/InputModels.swift:91 */
+"Khôi phục nếu là tiếng Anh" = "Restore if English";
+
+/* Models/InputModels.swift:98, Models/InputModels.swift:125 */
+"Không phải tiếng Việt" = "Not Vietnamese";
+
+/* Models/InputModels.swift:100 */
+"Chỉ tiếng Anh (khuyến nghị)" = "English only (recommended)";
+
+/* Models/InputModels.swift:107 */
+"Phù hợp cho tên riêng và thuật ngữ. Từ Việt có trong từ điển sẽ không bị khôi phục." = "Good for names and technical terms. Vietnamese words in the dictionary are never restored.";
+
+/* Models/InputModels.swift:109 */
+"Khôi phục từ được nhận diện là tiếng Anh (hoặc có trong từ điển)." = "Restores words recognized as English (or found in the dictionary).";
+
+/* Models/InputModels.swift:116 */
+"Giữ từ Việt, khôi phục từ còn lại." = "Keeps Vietnamese words and restores everything else.";
+
+/* Models/InputModels.swift:118 */
+"Khôi phục từ tiếng Anh hoặc có trong từ điển." = "Restores English words or words in the dictionary.";
+
+/* Models/InputModels.swift:127 */
+"Chỉ tiếng Anh" = "English only";
+
+/* Models/KeyModels.swift:91, Utilities/Constants.swift:375 */
+"Control Trái" = "Left Control";
+
+/* Models/KeyModels.swift:92, Utilities/Constants.swift:376 */
+"Control Phải" = "Right Control";
+
+/* Models/KeyModels.swift:93, Utilities/Constants.swift:373 */
+"Option Trái" = "Left Option";
+
+/* Models/KeyModels.swift:94, Utilities/Constants.swift:374 */
+"Option Phải" = "Right Option";
+
+/* Models/KeyModels.swift:95, Utilities/Constants.swift:371 */
+"Shift Trái" = "Left Shift";
+
+/* Models/KeyModels.swift:96, Utilities/Constants.swift:372 */
+"Shift Phải" = "Right Shift";
+
+/* Models/KeyModels.swift:97, Utilities/Constants.swift:369 */
+"Command Trái" = "Left Command";
+
+/* Models/KeyModels.swift:98, Utilities/Constants.swift:370 */
+"Command Phải" = "Right Command";
+
+/* Models/MacroModels.swift:65 */
+"Văn bản tĩnh" = "Static text";
+
+/* Models/MacroModels.swift:66 */
+"Ngày hiện tại" = "Current date";
+
+/* Models/MacroModels.swift:67 */
+"Giờ hiện tại" = "Current time";
+
+/* Models/MacroModels.swift:68 */
+"Ngày và giờ" = "Date and time";
+
+/* Models/MacroModels.swift:70 */
+"Ngẫu nhiên" = "Random";
+
+/* Models/MacroModels.swift:71 */
+"Bộ đếm" = "Counter";
+
+/* Models/MacroModels.swift:78 */
+"Nội dung mở rộng..." = "Expanded text...";
+
+/* Models/MacroModels.swift:82 */
+"(Sẽ dán nội dung từ clipboard)" = "(Pastes the clipboard content)";
+
+/* Models/MacroModels.swift:83 */
+"giá trị 1, giá trị 2, giá trị 3" = "value 1, value 2, value 3";
+
+/* Models/MacroModels.swift:85 */
+"Nội dung từ macOS Text Replacements" = "Text from macOS Text Replacements";
+
+/* Models/MacroModels.swift:91 */
+"Văn bản cố định sẽ được thay thế" = "Fixed text to insert";
+
+/* Models/MacroModels.swift:92 */
+"Định dạng: d=ngày, M=tháng, y=năm. VD: dd/MM/yyyy" = "Format: d=day, M=month, y=year. E.g. dd/MM/yyyy";
+
+/* Models/MacroModels.swift:93 */
+"Định dạng: H=giờ, m=phút, s=giây. VD: HH:mm:ss" = "Format: H=hour, m=minute, s=second. E.g. HH:mm:ss";
+
+/* Models/MacroModels.swift:94 */
+"Kết hợp ngày và giờ. VD: dd/MM/yyyy HH:mm" = "Date and time together. E.g. dd/MM/yyyy HH:mm";
+
+/* Models/MacroModels.swift:95 */
+"Dán nội dung hiện tại từ clipboard" = "Pastes what is on the clipboard now";
+
+/* Models/MacroModels.swift:96 */
+"Chọn ngẫu nhiên từ danh sách, phân cách bằng dấu phẩy" = "Picks one item at random from a comma-separated list";
+
+/* Models/MacroModels.swift:97 */
+"Số tự động tăng. VD: prefix → prefix1, prefix2..." = "A number that goes up each time. E.g. prefix → prefix1, prefix2...";
+
+/* Models/MacroModels.swift:98 */
+"Mục này được nhập tự động từ Text Replacements của macOS" = "Imported automatically from macOS Text Replacements";
+
+/* Models/SettingsBackup.swift:60 */
+"số không hữu hạn" = "number is not finite";
+
+/* Models/SettingsBackup.swift:72 */
+"kiểu dữ liệu không được hỗ trợ" = "unsupported data type";
+
+/* Models/SettingsSearchModels.swift:308, UI/PHTVCommands.swift:47, UI/StatusBarMenuManager.swift:270 */
+"Bộ gõ" = "Typing";
+
+/* Models/SettingsSearchModels.swift:309, Models/SettingsSearchModels.swift:108 */
+"PHTV Picker" = "PHTV Picker";
+
+/* Models/SettingsSearchModels.swift:310, Models/SettingsSearchModels.swift:115 */
+"Clipboard" = "Clipboard";
+
+/* Models/SettingsSearchModels.swift:311, Models/SettingsSearchModels.swift:128, UI/SettingsTabs/KeyboardCleaningSettingsView.swift:44 */
+"Lau bàn phím" = "Keyboard Cleaning";
+
+/* Models/SettingsSearchModels.swift:312, UI/ClipboardHistory/ClipboardItemHotkeyEditor.swift:72, UI/Components/ClipboardHotkeyConfigView.swift:70 */
+"Phím tắt" = "Shortcuts";
+
+/* Models/SettingsSearchModels.swift:313, UI/Onboarding/OnboardingConfigurationSteps.swift:45, UI/StatusBarMenuManager.swift:501 */
+"Gõ tắt" = "Text Shortcuts";
+
+/* Models/SettingsSearchModels.swift:314, UI/SettingsTabs/AboutView.swift:25 */
+"Ứng dụng" = "Apps";
+
+/* Models/SettingsSearchModels.swift:315, Models/SettingsSearchModels.swift:342, System/PHTVTypingRuntimeHealth.swift:37 */
+"Hệ thống" = "System";
+
+/* Models/SettingsSearchModels.swift:316, Models/SettingsSearchModels.swift:199 */
+"Báo lỗi" = "Report a Bug";
+
+/* Models/SettingsSearchModels.swift:317, UI/SettingsTabs/AboutView.swift:53 */
+"Thông tin" = "About";
+
+/* Models/SettingsSearchModels.swift:341 */
+"Nhập liệu" = "Input";
+
+/* Models/SettingsSearchModels.swift:343, UI/StatusBarMenuManager.swift:296 */
+"Hỗ trợ" = "Support";
+
+/* Models/SettingsSearchModels.swift:22, UI/SettingsTabs/SystemSettingsView.swift:177 */
+"Ngôn ngữ giao diện" = "Interface language";
+
+/* Models/SettingsSearchModels.swift:28, UI/Onboarding/OnboardingConfigurationSteps.swift:15, UI/Onboarding/OnboardingConfigurationSteps.swift:16 */
+"Phương pháp gõ" = "Input method";
+
+/* Models/SettingsSearchModels.swift:31, UI/PHTVCommands.swift:62, UI/SettingsTabs/AppsSettingsView.swift:58 */
+"Bảng mã" = "Character encoding";
+
+/* Models/SettingsSearchModels.swift:34, UI/Onboarding/OnboardingConfigurationSteps.swift:50, UI/SettingsTabs/TypingSettingsView.swift:116 */
+"Tự động khôi phục từ" = "Restore words automatically";
+
+/* Models/SettingsSearchModels.swift:37, UI/PHTVCommands.swift:68, UI/SettingsTabs/TypingSettingsView.swift:68 */
+"Kiểm tra chính tả" = "Spell check";
+
+/* Models/SettingsSearchModels.swift:40 */
+"Phím khôi phục ký tự gốc" = "Restore key";
+
+/* Models/SettingsSearchModels.swift:43 */
+"Viết hoa ký tự đầu" = "Capitalize the first letter";
+
+/* Models/SettingsSearchModels.swift:46 */
+"Đặt dấu oà, uý" = "Tone marks on oà, uý";
+
+/* Models/SettingsSearchModels.swift:49 */
+"Gõ nhanh (Quick Telex)" = "Quick Telex";
+
+/* Models/SettingsSearchModels.swift:52 */
+"Phụ âm Z, F, W, J, DZ" = "Consonants Z, F, W, J, DZ";
+
+/* Models/SettingsSearchModels.swift:55, UI/SettingsTabs/TypingSettingsView.swift:176, UI/StatusBarMenuManager.swift:471 */
+"Phụ âm đầu nhanh" = "Quick start consonants";
+
+/* Models/SettingsSearchModels.swift:58, UI/SettingsTabs/TypingSettingsView.swift:186, UI/StatusBarMenuManager.swift:474 */
+"Phụ âm cuối nhanh" = "Quick end consonants";
+
+/* Models/SettingsSearchModels.swift:65 */
+"Loại trừ ứng dụng khỏi gõ tắt" = "Exclude apps from text shortcuts";
+
+/* Models/SettingsSearchModels.swift:68, UI/PHTVCommands.swift:70, UI/SettingsTabs/MacroSettingsView.swift:65 */
+"Bật gõ tắt" = "Turn on text shortcuts";
+
+/* Models/SettingsSearchModels.swift:71, UI/SettingsTabs/MacroSettingsView.swift:75 */
+"Gõ tắt trong chế độ tiếng Anh" = "Text shortcuts in English mode";
+
+/* Models/SettingsSearchModels.swift:74, UI/StatusBarMenuManager.swift:508 */
+"Tự động viết hoa macro" = "Auto-capitalize shortcuts";
+
+/* Models/SettingsSearchModels.swift:77, UI/SettingsTabs/MacroSettingsView.swift:722 */
+"Thêm gõ tắt" = "Add text shortcut";
+
+/* Models/SettingsSearchModels.swift:80 */
+"Xóa gõ tắt" = "Delete text shortcut";
+
+/* Models/SettingsSearchModels.swift:83, UI/Components/MacroEditorView.swift:53 */
+"Chỉnh sửa gõ tắt" = "Edit text shortcut";
+
+/* Models/SettingsSearchModels.swift:86 */
+"Import/Export gõ tắt" = "Import/export text shortcuts";
+
+/* Models/SettingsSearchModels.swift:89 */
+"Danh mục gõ tắt" = "Shortcut categories";
+
+/* Models/SettingsSearchModels.swift:92 */
+"Text Snippets (Đoạn văn động)" = "Text snippets (dynamic text)";
+
+/* Models/SettingsSearchModels.swift:99 */
+"Phím tắt chuyển chế độ" = "Mode switch shortcut";
+
+/* Models/SettingsSearchModels.swift:102 */
+"Phím tạm dừng" = "Pause key";
+
+/* Models/SettingsSearchModels.swift:118 */
+"Số mục Clipboard tối đa" = "Maximum clipboard items";
+
+/* Models/SettingsSearchModels.swift:135, UI/SettingsTabs/AppsSettingsView.swift:39 */
+"Ghi nhớ theo ứng dụng" = "Remember per app";
+
+/* Models/SettingsSearchModels.swift:138, UI/StatusBarMenuManager.swift:529 */
+"Nhớ bảng mã theo ứng dụng" = "Remember encoding per app";
+
+/* Models/SettingsSearchModels.swift:141, UI/SettingsTabs/AppsSettingsView.swift:75 */
+"Tiếng Anh theo ứng dụng" = "English for specific apps";
+
+/* Models/SettingsSearchModels.swift:149, UI/SettingsTabs/AppsSettingsView.swift:142 */
+"Gửi từng phím" = "Send keys one by one";
+
+/* Models/SettingsSearchModels.swift:152 */
+"Tự động gửi từng phím theo ứng dụng" = "Send keys one by one in specific apps";
+
+/* Models/SettingsSearchModels.swift:155, UI/SettingsTabs/CompatibilitySettingsView.swift:28 */
+"Tương thích bố cục bàn phím" = "Keyboard layout compatibility";
+
+/* Models/SettingsSearchModels.swift:162 */
+"Khởi động cùng hệ thống" = "Open at login";
+
+/* Models/SettingsSearchModels.swift:165 */
+"Cửa sổ Cài đặt luôn ở trên" = "Keep Settings window on top";
+
+/* Models/SettingsSearchModels.swift:168 */
+"Hiển thị icon chữ V" = "Show the V icon";
+
+/* Models/SettingsSearchModels.swift:171 */
+"Kích cỡ icon thanh menu" = "Menu bar icon size";
+
+/* Models/SettingsSearchModels.swift:174 */
+"Hiển thị icon trên Dock" = "Show icon in the Dock";
+
+/* Models/SettingsSearchModels.swift:177, UI/SettingsTabs/SystemSettingsView.swift:267 */
+"Tần suất kiểm tra cập nhật" = "Update check frequency";
+
+/* Models/SettingsSearchModels.swift:180 */
+"Kiểm tra cập nhật" = "Check for updates";
+
+/* Models/SettingsSearchModels.swift:183, UI/Components/ConvertToolView.swift:264, UI/SettingsTabs/SystemSettingsView.swift:310 */
+"Chuyển đổi bảng mã" = "Convert character encoding";
+
+/* Models/SettingsSearchModels.swift:186 */
+"Xuất cài đặt" = "Export settings";
+
+/* Models/SettingsSearchModels.swift:189 */
+"Nhập cài đặt" = "Import settings";
+
+/* Models/SettingsSearchModels.swift:192 */
+"Đặt lại cài đặt" = "Reset settings";
+
+/* Models/SettingsSearchModels.swift:202 */
+"Debug logs" = "Debug logs";
+
+/* Models/SettingsSearchModels.swift:205 */
+"Gửi báo lỗi" = "Send a bug report";
+
+/* Models/SettingsSearchModels.swift:208, UI/SettingsTabs/KeyboardCleaningSettingsView.swift:137 */
+"Quyền nhập liệu" = "Typing permission";
+
+/* Models/SettingsSearchModels.swift:214 */
+"Fanpage" = "Fanpage";
+
+/* Models/SettingsSearchModels.swift:217 */
+"Email" = "Email";
+
+/* Models/SettingsSearchModels.swift:221 */
+"Thông tin ứng dụng" = "App information";
+
+/* Models/SettingsSearchModels.swift:224, UI/Settings/SettingsWindowContent.swift:151 */
+"Ủng hộ phát triển" = "Support development";
+
+/* Models/SettingsSearchModels.swift:227, UI/SettingsTabs/TypingSettingsView.swift:29 */
+"Thiết lập bộ gõ" = "Input setup";
+
+/* Models/SettingsSearchModels.swift:228, UI/SettingsTabs/TypingSettingsView.swift:60 */
+"Tối ưu gõ" = "Typing tweaks";
+
+/* Models/SettingsSearchModels.swift:229, UI/Onboarding/OnboardingConfigurationSteps.swift:47, UI/SettingsTabs/TypingSettingsView.swift:78 */
+"Chính tả mới (oà, uý)" = "Modern tone placement (oà, uý)";
+
+/* Models/SettingsSearchModels.swift:230, UI/Onboarding/OnboardingConfigurationSteps.swift:48, UI/SettingsTabs/TypingSettingsView.swift:88 */
+"Viết hoa đầu câu" = "Capitalize sentences";
+
+/* Models/SettingsSearchModels.swift:231, UI/SettingsTabs/TypingSettingsView.swift:108 */
+"Thêm dấu chấm khi gõ 2 lần phím cách" = "Add a period on double space";
+
+/* Models/SettingsSearchModels.swift:232, UI/Onboarding/OnboardingConfigurationSteps.swift:49, UI/PHTVCommands.swift:69 */
+"Gõ nhanh Telex" = "Quick Telex";
+
+/* Models/SettingsSearchModels.swift:233, UI/SettingsTabs/TypingSettingsView.swift:154 */
+"Phụ âm nhanh" = "Quick consonants";
+
+/* Models/SettingsSearchModels.swift:234, UI/SettingsTabs/TypingSettingsView.swift:162, UI/StatusBarMenuManager.swift:468 */
+"Phụ âm tùy chỉnh" = "Custom consonants";
+
+/* Models/SettingsSearchModels.swift:235, UI/SettingsTabs/AppsSettingsView.swift:48 */
+"Chế độ Việt/Anh" = "Vietnamese/English mode";
+
+/* Models/SettingsSearchModels.swift:236, UI/SettingsTabs/AppsSettingsView.swift:156 */
+"Bật cho mọi ứng dụng" = "Turn on for all apps";
+
+/* Models/SettingsSearchModels.swift:237, UI/SettingsTabs/AppsSettingsView.swift:221 */
+"Tương thích nâng cao" = "Advanced compatibility";
+
+/* Models/SettingsSearchModels.swift:238, UI/SettingsTabs/AppsSettingsView.swift:230 */
+"Bố cục bàn phím đặc biệt" = "Special keyboard layouts";
+
+/* Models/SettingsSearchModels.swift:239, UI/SettingsTabs/HotkeySettingsView.swift:35 */
+"Chuyển chế độ gõ" = "Switch typing mode";
+
+/* Models/SettingsSearchModels.swift:240, UI/SettingsTabs/HotkeySettingsView.swift:44 */
+"Khôi phục ký tự" = "Restore keys";
+
+/* Models/SettingsSearchModels.swift:241, UI/SettingsTabs/HotkeySettingsView.swift:52 */
+"Hoàn tác về ký tự gốc" = "Undo back to the original keys";
+
+/* Models/SettingsSearchModels.swift:242, UI/SettingsTabs/HotkeySettingsView.swift:86 */
+"Tạm dừng gõ tiếng Việt" = "Pause Vietnamese typing";
+
+/* Models/SettingsSearchModels.swift:243, UI/SettingsTabs/MacroSettingsView.swift:57 */
+"Thiết lập gõ tắt" = "Text shortcut settings";
+
+/* Models/SettingsSearchModels.swift:244, UI/SettingsTabs/MacroSettingsView.swift:87 */
+"Tự động viết hoa" = "Auto-capitalize";
+
+/* Models/SettingsSearchModels.swift:245, UI/SettingsTabs/MacroSettingsView.swift:99 */
+"Dùng Text Replacements của macOS" = "Use macOS Text Replacements";
+
+/* Models/SettingsSearchModels.swift:246, UI/Components/MacroEditorView.swift:155, UI/SettingsTabs/MacroSettingsView.swift:139 */
+"Danh mục" = "Categories";
+
+/* Models/SettingsSearchModels.swift:247, UI/SettingsTabs/MacroSettingsView.swift:216 */
+"Danh sách gõ tắt" = "Text shortcut list";
+
+/* Models/SettingsSearchModels.swift:248, UI/SettingsTabs/MacroSettingsView.swift:872 */
+"Loại trừ gõ tắt khỏi ứng dụng" = "Exclude apps from text shortcuts";
+
+/* Models/SettingsSearchModels.swift:249, UI/SettingsTabs/PHTVPickerSettingsView.swift:23 */
+"Quyền riêng tư GIF & Sticker" = "GIF & sticker privacy";
+
+/* Models/SettingsSearchModels.swift:250, UI/SettingsTabs/ClipboardHistorySettingsView.swift:18 */
+"Lịch sử Clipboard" = "Clipboard History";
+
+/* Models/SettingsSearchModels.swift:251, UI/SettingsTabs/SystemSettingsView.swift:151 */
+"Khởi động" = "Startup";
+
+/* Models/SettingsSearchModels.swift:252, UI/SettingsTabs/SystemSettingsView.swift:159 */
+"Mở cùng hệ thống" = "Open at login";
+
+/* Models/SettingsSearchModels.swift:253, UI/SettingsTabs/SystemSettingsView.swift:193 */
+"Giao diện" = "Appearance";
+
+/* Models/SettingsSearchModels.swift:254, UI/SettingsTabs/SystemSettingsView.swift:201 */
+"Cài đặt luôn ở trên" = "Keep Settings on top";
+
+/* Models/SettingsSearchModels.swift:255 */
+"Thanh menu" = "Menu bar";
+
+/* Models/SettingsSearchModels.swift:256, UI/SettingsTabs/SystemSettingsView.swift:219 */
+"Hiển thị biểu tượng chữ V" = "Show the V icon";
+
+/* Models/SettingsSearchModels.swift:257, UI/Components/SettingsSliderRow.swift:72, UI/SettingsTabs/SystemSettingsView.swift:229 */
+"Kích thước icon" = "Icon size";
+
+/* Models/SettingsSearchModels.swift:258 */
+"Dock" = "Dock";
+
+/* Models/SettingsSearchModels.swift:259, UI/SettingsTabs/SystemSettingsView.swift:251, UI/StatusBarMenuManager.swift:562 */
+"Hiện icon trên Dock" = "Show icon in the Dock";
+
+/* Models/SettingsSearchModels.swift:260, UI/Components/UpdateBannerView.swift:83, UI/SettingsTabs/SystemSettingsView.swift:261 */
+"Cập nhật" = "Updates";
+
+/* Models/SettingsSearchModels.swift:261, UI/SettingsTabs/SystemSettingsView.swift:282 */
+"Tự động tải và cài đặt" = "Download and install automatically";
+
+/* Models/SettingsSearchModels.swift:262, UI/SettingsTabs/SystemSettingsView.swift:292 */
+"Kiểm tra ngay" = "Check now";
+
+/* Models/SettingsSearchModels.swift:263, UI/SettingsTabs/SystemSettingsView.swift:302 */
+"Tiện ích" = "Tools";
+
+/* Models/SettingsSearchModels.swift:264, UI/SettingsTabs/SystemSettingsView.swift:322 */
+"Dữ liệu & sao lưu" = "Data & backup";
+
+/* Models/SettingsSearchModels.swift:265, UI/SettingsTabs/SystemSettingsView.swift:330 */
+"Xem lại hướng dẫn" = "Show the setup guide again";
+
+/* Models/SettingsSearchModels.swift:266, UI/SettingsTabs/SystemSettingsView.swift:342 */
+"Xuất cấu hình" = "Export settings";
+
+/* Models/SettingsSearchModels.swift:267, UI/SettingsTabs/SystemSettingsView.swift:363 */
+"Nhập cấu hình" = "Import settings";
+
+/* Models/SettingsSearchModels.swift:268, UI/SettingsTabs/SystemSettingsView.swift:375 */
+"Khôi phục mặc định" = "Restore defaults";
+
+/* Models/SettingsSearchModels.swift:269, UI/SettingsTabs/SystemSettingsView.swift:388 */
+"Gỡ cài đặt PHTV" = "Uninstall PHTV";
+
+/* Models/SettingsSearchModels.swift:270, UI/SettingsTabs/KeyboardCleaningSettingsView.swift:118 */
+"Thời gian" = "Time";
+
+/* Models/SettingsSearchModels.swift:271, UI/SettingsTabs/KeyboardCleaningSettingsView.swift:123 */
+"Thời lượng" = "Duration";
+
+/* Models/SettingsSearchModels.swift:272, UI/Components/ClipboardHotkeyConfigView.swift:59 */
+"Bật lịch sử Clipboard" = "Turn on Clipboard History";
+
+/* Models/SettingsSearchModels.swift:273, UI/Components/ClipboardHotkeyConfigView.swift:165, UI/StatusBarMenuManager.swift:519 */
+"Bỏ qua nội dung nhạy cảm" = "Skip sensitive content";
+
+/* Models/SettingsSearchModels.swift:274, UI/Components/HotkeyConfigView.swift:215 */
+"Phát âm thanh khi chuyển chế độ" = "Play a sound when switching mode";
+
+/* Models/SettingsSearchModels.swift:275, UI/Components/HotkeyConfigView.swift:228, UI/Components/SettingsSliderRow.swift:57 */
+"Âm lượng beep" = "Beep volume";
+
+/* Models/SettingsSearchModels.swift:276, UI/Components/HotkeyConfigView.swift:577 */
+"Bật tính năng tạm dừng" = "Turn on pause";
+
+/* Models/SettingsSearchModels.swift:277, UI/Components/HotkeyConfigView.swift:675 */
+"Bật phím tắt PHTV Picker" = "Turn on the PHTV Picker shortcut";
+
+/* Models/SettingsSearchModels.swift:278, UI/Components/ClipboardHotkeyConfigView.swift:174 */
+"Tự động xóa mục cũ hơn" = "Delete items older than";
+
+/* Models/UpdateModels.swift:23 */
+"Không bao giờ" = "Never";
+
+/* Models/UpdateModels.swift:24 */
+"Hàng ngày" = "Daily";
+
+/* Models/UpdateModels.swift:25 */
+"Hàng tuần" = "Weekly";
+
+/* Models/UpdateModels.swift:26 */
+"Hàng tháng" = "Monthly";
+
+/* Services/ClipboardHistoryManager.swift:331 */
+"Clipboard chưa lưu/đọc đầy đủ: %@" = "Clipboard was not fully saved or read: %@";
+
+/* Services/ClipboardHistoryManager.swift:381 */
+"Chưa lưu được thay đổi lịch sử Clipboard. Dữ liệu đã lưu trước đó và cache vẫn được giữ." = "Could not save the Clipboard History changes. Previously saved data and the cache are kept.";
+
+/* Services/ClipboardHistoryPasteService.swift:26 */
+"Nội dung này không còn khả dụng. Clipboard hiện tại được giữ nguyên." = "This item is no longer available. The current clipboard is unchanged.";
+
+/* Services/ClipboardHistoryPasteService.swift:28 */
+"Không thể đọc hình ảnh này. Clipboard hiện tại được giữ nguyên." = "Could not read this image. The current clipboard is unchanged.";
+
+/* Services/ClipboardHistoryPasteService.swift:30 */
+"Không thể chuẩn bị nội dung để dán. Clipboard hiện tại được giữ nguyên." = "Could not prepare the item for pasting. The current clipboard is unchanged.";
+
+/* Services/ClipboardHistoryPasteService.swift:32 */
+"Không thể ghi nội dung vào Clipboard. Nội dung chưa được dán; hãy thử lại." = "Could not write to the clipboard. Nothing was pasted; please try again.";
+
+/* Services/ClipboardHistoryStore.swift:33 */
+"Lịch sử có dữ liệu cần khôi phục. Bản gốc và cache được giữ để tránh mất ảnh hoặc file." = "The history has data to recover. The original and the cache are kept so no image or file is lost.";
+
+/* Services/ClipboardHistoryStore.swift:99 */
+"Chưa chuyển được lịch sử Clipboard sang file. Dữ liệu cũ vẫn được giữ để thử lại." = "Could not move Clipboard History to a file yet. The old data is kept to try again.";
+
+/* Services/ClipboardHistoryStore.swift:106 */
+"Không đọc được lịch sử Clipboard cũ. Bản gốc vẫn được giữ để khôi phục." = "Could not read the old Clipboard History. The original is kept for recovery.";
+
+/* Services/ClipboardHistoryStore.swift:123 */
+"Không đọc được file lịch sử Clipboard. Bản gốc sẽ được sao lưu trước khi ghi mới." = "Could not read the Clipboard History file. The original will be backed up before anything new is written.";
+
+/* Services/ClipboardHistoryStore.swift:132 */
+"Không truy cập được file lịch sử Clipboard. Tạm ngưng lưu để bảo vệ dữ liệu gốc." = "Could not access the Clipboard History file. Saving is paused to protect the original data.";
+
+/* Services/MacroTransferCodec.swift:16 */
+"gõ tắt trống, trùng ID hoặc vượt giới hạn engine" = "empty or duplicate text shortcut, or over the engine limit";
+
+/* Services/MacroTransferCodec.swift:18 */
+"trùng danh mục" = "duplicate category";
+
+/* Services/MacroTransferCodec.swift:21 */
+"danh mục gõ tắt không tồn tại" = "text shortcut category does not exist";
+
+/* Services/MacroTransferCodec.swift:30, Services/MacroTransferCodec.swift:35, UI/SettingsTabs/MacroSettingsView.swift:575 */
+"file gõ tắt vượt 64 MB" = "text shortcut file is over 64 MB";
+
+/* Services/MacroTransferCodec.swift:45 */
+"phiên bản gõ tắt" = "text shortcut version";
+
+/* Services/MacroTransferCodec.swift:47 */
+"file gõ tắt không phải UTF-8" = "text shortcut file is not UTF-8";
+
+/* Services/MacroTransferCodec.swift:93 */
+"dòng CSV thiếu dấu phẩy" = "CSV line is missing a comma";
+
+/* Services/MacroTransferCodec.swift:96 */
+"dòng CSV có nội dung trống" = "CSV line has empty content";
+
+/* Services/MacroTransferCodec.swift:113 */
+"ký tự sau dấu nháy CSV" = "character after a CSV quote";
+
+/* Services/MacroTransferCodec.swift:118 */
+"dấu nháy CSV chưa đóng" = "unclosed CSV quote";
+
+/* Services/PHTVUninstaller.swift:26 */
+"Không thể xác định app bundle PHTV để gỡ cài đặt an toàn." = "Could not find the PHTV app bundle to uninstall safely.";
+
+/* Services/PHTVUninstaller.swift:28 */
+"Không thể chuẩn bị trình gỡ cài đặt: %@" = "Could not prepare the uninstaller: %@";
+
+/* Services/PHTVUninstaller.swift:30 */
+"Không thể chạy trình gỡ cài đặt: %@" = "Could not run the uninstaller: %@";
+
+/* Services/SettingsBackupSchema.swift:36, Services/SettingsBackupSchema.swift:80 */
+"sai kiểu dữ liệu: %@" = "wrong data type: %@";
+
+/* Services/SettingsBackupSchema.swift:39 */
+"khóa cài đặt không hỗ trợ: %@" = "unsupported settings key: %@";
+
+/* Services/SettingsBackupSchema.swift:45, Services/SettingsBackupSchema.swift:48, Services/SettingsBackupSchema.swift:51 */
+"giá trị %@" = "value %@";
+
+/* Services/SettingsBackupSchema.swift:58 */
+"danh sách quá dài" = "list is too long";
+
+/* Services/SettingsBackupSchema.swift:123 */
+"phiên bản %@" = "version %@";
+
+/* Services/SettingsBackupSchema.swift:130 */
+"từ điển tùy chỉnh" = "custom dictionary";
+
+/* Services/SettingsBackupSchema.swift:137 */
+"danh sách ứng dụng" = "app list";
+
+/* Services/SettingsBackupSchema.swift:143 */
+"ứng dụng loại trừ gõ tắt" = "apps excluded from text shortcuts";
+
+/* Services/SettingsBackupSchema.swift:147 */
+"ứng dụng định dạng cũ" = "apps in the old format";
+
+/* Services/SettingsBackupSchema.swift:153 */
+"lịch sử Clipboard hoặc đường dẫn cache" = "Clipboard History or cache path";
+
+/* Services/SettingsBackupSchema.swift:163 */
+"mục Clipboard đã lưu" = "saved clipboard item";
+
+/* Services/SettingsBackupSchema.swift:167 */
+"nhóm Clipboard không tồn tại" = "clipboard group does not exist";
+
+/* Services/SettingsBackupSchema.swift:176, Services/SettingsBackupSchema.swift:180, Services/SettingsBackupService.swift:92 */
+"dữ liệu đính kèm vượt 256 MB" = "attached data is over 256 MB";
+
+/* Services/SettingsBackupSchema.swift:184 */
+"file Clipboard không có mục tham chiếu" = "clipboard file has no matching item";
+
+/* Services/SettingsBackupService.swift:7 */
+"Chưa thể phục hồi lần nhập dữ liệu bị gián đoạn" = "Could not recover the interrupted import yet";
+
+/* Services/SettingsBackupService.swift:9 */
+"Thoát để bảo vệ dữ liệu" = "Quitting to protect your data";
+
+/* Services/SettingsBackupService.swift:35, Services/SettingsBackupService.swift:43, UI/SettingsTabs/SystemSettingsView.swift:636 */
+"file vượt 512 MB" = "file is over 512 MB";
+
+/* Services/SettingsBackupService.swift:49 */
+"dữ liệu đang lưu: %@" = "stored data: %@";
+
+/* Services/SettingsBackupService.swift:88 */
+"cache ngoài thư mục PHTV" = "cache outside the PHTV folder";
+
+/* Services/SettingsBackupService.swift:193 */
+"đường dẫn dữ liệu" = "data path";
+
+/* Services/SettingsBackupService.swift:201 */
+"đường dẫn cache là symlink" = "cache path is a symlink";
+
+/* Services/SettingsBackupService.swift:206 */
+"đường dẫn symlink ngoài kho dữ liệu" = "symlink path outside the data store";
+
+/* System/PHTVAccessibilityPermissionNaming.swift:29 */
+"Trợ năng" = "Accessibility";
+
+/* System/PHTVSecureInputMonitor.swift:169 */
+" (chạy nền)" = " (in the background)";
+
+/* System/PHTVSecureInputMonitor.swift:167, System/PHTVSecureInputMonitor.swift:183, System/PHTVSecureInputMonitor.swift:194 */
+"%@ đang chặn bộ gõ%@" = "%@ is blocking typing%@";
+
+/* System/PHTVSecureInputMonitor.swift:169 */
+"%@%@ giữ Nhập liệu bảo mật nên mọi ứng dụng đều không gõ được tiếng Việt. Thoát hẳn %@ (⌘Q) để gõ lại." = "%@%@ holds Secure Input, so no app can type Vietnamese. Quit %@ completely (⌘Q) to type again.";
+
+/* System/PHTVSecureInputMonitor.swift:170 */
+"Thường do ô mật khẩu trong %@. Rời ô đó mà vẫn vậy thì thoát hẳn %@ (⌘Q) rồi mở lại." = "Usually a password field in %@. If leaving that field doesn't help, quit %@ completely (⌘Q) and open it again.";
+
+/* System/PHTVSecureInputMonitor.swift:184 */
+"%@ giữ Nhập liệu bảo mật nên phím gõ trong đó không tới được PHTV. Thoát hẳn %@ (⌘Q) rồi mở lại." = "%@ holds Secure Input, so keys typed there never reach PHTV. Quit %@ completely (⌘Q) and open it again.";
+
+/* System/PHTVSecureInputMonitor.swift:189 */
+"%@ đang giữ Nhập liệu bảo mật%@" = "%@ is holding Secure Input%@";
+
+/* System/PHTVSecureInputMonitor.swift:190 */
+"Ở đây vẫn gõ được. Ứng dụng nào không gõ được tiếng Việt thì thoát hẳn %@ (⌘Q)." = "You can still type here. In any app where Vietnamese doesn't work, quit %@ completely (⌘Q).";
+
+/* System/PHTVSecureInputMonitor.swift:195 */
+"Ở đây vẫn gõ được. Trong %@ thì không: thoát hẳn %@ (⌘Q) rồi mở lại." = "You can still type here, but not in %@: quit %@ completely (⌘Q) and open it again.";
+
+/* System/PHTVSecureInputMonitor.swift:198, System/PHTVSecureInputMonitor.swift:208 */
+"Nhập liệu bảo mật đang bật%@" = "Secure Input is on%@";
+
+/* System/PHTVSecureInputMonitor.swift:199 */
+"Ở đây vẫn gõ được. App nào không gõ được tiếng Việt thì thoát hẳn app đó rồi mở lại." = "You can still type here. If an app can't type Vietnamese, quit that app completely and open it again.";
+
+/* System/PHTVSecureInputMonitor.swift:204 */
+"Phím gõ trong %@ không tới được PHTV. Thoát hẳn %@ (⌘Q) rồi mở lại." = "Keys typed in %@ don't reach PHTV. Quit %@ completely (⌘Q) and open it again.";
+
+/* System/PHTVSecureInputMonitor.swift:209 */
+"Đóng ô mật khẩu đang mở, hoặc khoá rồi mở khoá màn hình." = "Close the open password field, or lock and unlock the screen.";
+
+/* System/PHTVSecureInputMonitor.swift:213 */
+"%@ đang bật Nhập liệu bảo mật%@" = "%@ turned on Secure Input%@";
+
+/* System/PHTVSecureInputMonitor.swift:214 */
+"Thường do ô mật khẩu hoặc Secure Keyboard Entry trong %@." = "Usually a password field or Secure Keyboard Entry in %@.";
+
+/* System/PHTVSecureInputMonitor.swift:217 */
+"Có thể %@ đang giữ Nhập liệu bảo mật%@" = "%@ may be holding Secure Input%@";
+
+/* System/PHTVSecureInputMonitor.swift:218 */
+"Chưa được thì thoát hẳn %@, hoặc khoá rồi mở khoá màn hình." = "If it still doesn't work, quit %@ completely, or lock and unlock the screen.";
+
+/* System/PHTVSecureInputMonitor.swift:254, UI/SettingsTabs/BugReportLogCollector.swift:60, UI/SettingsTabs/KeyboardCleaningSettingsView.swift:112 */
+"%@ giây" = "%@ sec";
+
+/* System/PHTVSecureInputMonitor.swift:255, UI/SettingsTabs/BugReportLogCollector.swift:62 */
+"%@ phút" = "%@ min";
+
+/* System/PHTVSecureInputMonitor.swift:257 */
+"%@ giờ" = "%@ h";
+
+/* System/PHTVSecureInputMonitor.swift:257 */
+"%@ giờ %@ phút" = "%@ h %@ min";
+
+/* System/PHTVSecureInputMonitor.swift:345 */
+"PHTV không thêm dấu được: %@. Mở menu PHTV để xem cách gõ lại." = "PHTV could not add the tone marks: %@. Open the PHTV menu to see how to type again.";
+
+/* System/PHTVTypingRuntimeHealth.swift:23 */
+"Ứng dụng thường" = "Regular app";
+
+/* System/PHTVTypingRuntimeHealth.swift:25 */
+"Trình duyệt" = "Browser";
+
+/* System/PHTVTypingRuntimeHealth.swift:31 */
+"Văn phòng" = "Office";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:127 */
+"Đóng thông báo lỗi dán" = "Dismiss the paste error";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:217 */
+"Xoá tất cả (mục đã ghim được giữ lại)" = "Delete all (pinned items are kept)";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:221, UI/Picker/EmojiPickerView.swift:93 */
+"Đóng (ESC)" = "Close (Esc)";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:235 */
+"Nội dung Clipboard" = "Clipboard content";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:247 */
+"⌘1 Lịch sử • ⌘2 Mục đã lưu" = "⌘1 History • ⌘2 Saved items";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:260, UI/Components/ExcludedAppsView.swift:430, UI/SettingsTabs/TypingSettingsView.swift:492 */
+"Tìm kiếm..." = "Search...";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:287 */
+"Đã ghim" = "Pinned";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:289 */
+"Gần đây" = "Recent";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:384 */
+"Chưa có nội dung nào" = "Nothing here yet";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:384, UI/ClipboardHistory/ClipboardSavedItemsView.swift:422 */
+"Không tìm thấy" = "Nothing found";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:390 */
+"Nội dung bạn sao chép sẽ xuất hiện ở đây" = "Things you copy will appear here";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:391 */
+"Thử từ khoá khác" = "Try other words";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:610, UI/ClipboardHistory/ClipboardHistoryView.swift:664 */
+"Lưu để dùng lại" = "Save for reuse";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:614, UI/ClipboardHistory/ClipboardHistoryView.swift:673 */
+"Bỏ ghim" = "Unpin";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:619, UI/ClipboardHistory/ClipboardSavedItemsView.swift:685 */
+"Gán phím tắt dán ngay…" = "Assign a paste shortcut…";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:619, UI/ClipboardHistory/ClipboardSavedItemsView.swift:685 */
+"Sửa phím tắt dán ngay…" = "Edit the paste shortcut…";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:626, UI/ClipboardHistory/ClipboardHistoryView.swift:681, UI/ClipboardHistory/ClipboardSavedItemsView.swift:689 */
+"Xoá" = "Delete";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:654, UI/ClipboardHistory/ClipboardSavedItemsView.swift:703 */
+"Gán phím tắt để dán ngay" = "Assign a shortcut to paste right away";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:654, UI/ClipboardHistory/ClipboardSavedItemsView.swift:703 */
+"Sửa phím tắt dán ngay" = "Edit the paste shortcut";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:673 */
+"Ghim — giữ vĩnh viễn cho đến khi xoá (⌘P)" = "Pin — keep until you delete it (⌘P)";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:736 */
+"Vừa xong" = "Just now";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:737 */
+"%@ phút trước" = "%@ min ago";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:738 */
+"%@ giờ trước" = "%@ h ago";
+
+/* UI/ClipboardHistory/ClipboardHistoryView.swift:739 */
+"%@ ngày trước" = "%@ days ago";
+
+/* UI/ClipboardHistory/ClipboardItemHotkeyEditor.swift:38, UI/ClipboardHistory/ClipboardSavedItemsView.swift:817, UI/ClipboardHistory/ClipboardSavedItemsView.swift:848 */
+"Huỷ" = "Cancel";
+
+/* UI/ClipboardHistory/ClipboardItemHotkeyEditor.swift:43 */
+"Phím tắt dán ngay" = "Paste shortcut";
+
+/* UI/ClipboardHistory/ClipboardItemHotkeyEditor.swift:48, UI/ClipboardHistory/ClipboardSavedItemsView.swift:827, UI/ClipboardHistory/ClipboardSavedItemsView.swift:854 */
+"Lưu" = "Save";
+
+/* UI/ClipboardHistory/ClipboardItemHotkeyEditor.swift:62 */
+"Khi bấm tổ hợp này, PHTV sẽ dán mục vào ứng dụng đang mở." = "Pressing this shortcut pastes the item into the app in front.";
+
+/* UI/ClipboardHistory/ClipboardItemHotkeyEditor.swift:74 */
+"Nhấn tổ hợp có ⌘, ⌥, ⌃ hoặc ⇧" = "Press a combination with ⌘, ⌥, ⌃ or ⇧";
+
+/* UI/ClipboardHistory/ClipboardItemHotkeyEditor.swift:91 */
+"Gỡ phím tắt" = "Remove shortcut";
+
+/* UI/ClipboardHistory/ClipboardItemHotkeyEditor.swift:96, UI/Components/ClipboardHotkeyConfigView.swift:30, UI/Components/HotkeyConfigView.swift:248 */
+"Nhấn phím..." = "Press keys...";
+
+/* UI/ClipboardHistory/ClipboardItemHotkeyEditor.swift:96, UI/Components/ClipboardHotkeyConfigView.swift:32, UI/Components/HotkeyConfigView.swift:251 */
+"Chưa đặt" = "Not set";
+
+/* UI/ClipboardHistory/ClipboardItemHotkeyEditor.swift:124 */
+"Phím tắt này chỉ hoạt động khi PHTV đang chạy." = "This shortcut only works while PHTV is running.";
+
+/* UI/ClipboardHistory/ClipboardItemHotkeyEditor.swift:128 */
+"Để trống nếu không muốn gán phím tắt cho mục này." = "Leave empty if you don't want a shortcut for this item.";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:221, UI/ClipboardHistory/ClipboardSavedItemsView.swift:757 */
+"Nhóm" = "Group";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:222 */
+"Tất cả mục" = "All items";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:235, UI/ClipboardHistory/ClipboardSavedItemsView.swift:851 */
+"Đổi tên nhóm" = "Rename group";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:238 */
+"Xoá nhóm" = "Delete group";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:247 */
+"Tuỳ chọn nhóm" = "Group options";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:251, UI/ClipboardHistory/ClipboardSavedItemsView.swift:743 */
+"Mục mới" = "New item";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:254, UI/ClipboardHistory/ClipboardSavedItemsView.swift:851 */
+"Nhóm mới" = "New group";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:258, UI/Components/ExcludedAppsView.swift:24, UI/Components/ExcludedAppsView.swift:471 */
+"Thêm" = "Add";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:262 */
+"Thêm mục hoặc nhóm" = "Add an item or group";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:281 */
+"Tìm tên, nội dung hoặc nhóm..." = "Search names, content or groups...";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:297 */
+"Xoá tìm kiếm" = "Clear search";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:422 */
+"Chưa có mục đã lưu" = "No saved items yet";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:427 */
+"Lưu nội dung thường dùng để dán nhanh khi cần." = "Save text you use often so you can paste it quickly.";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:428 */
+"Thử từ khoá hoặc nhóm khác." = "Try other words or another group.";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:434 */
+"Tạo mục đầu tiên" = "Create the first item";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:682 */
+"Dán" = "Paste";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:683, UI/ClipboardHistory/ClipboardSavedItemsView.swift:710, UI/SettingsTabs/MacroSettingsView.swift:153 */
+"Sửa" = "Edit";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:691 */
+"Bấm để dán %@" = "Click to paste %@";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:743 */
+"Sửa mục" = "Edit item";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:748 */
+"Tên" = "Name";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:751 */
+"Ví dụ: Địa chỉ công ty" = "E.g. Company address";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:772, UI/Components/MacroEditorView.swift:120 */
+"Nội dung" = "Content";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:790 */
+"Mục đã lưu nằm trên máy và không được mã hoá. Không lưu mật khẩu, mã OTP hoặc khoá bí mật." = "Saved items stay on this Mac and are not encrypted. Don't save passwords, one-time codes or secret keys.";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:864 */
+"Tên nhóm" = "Group name";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:867 */
+"Ví dụ: Công việc" = "E.g. Work";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:872 */
+"Dùng nhóm để sắp xếp nội dung thường dùng. Một mục vẫn có thể để ở Chưa phân loại." = "Use groups to organize text you use often. An item can also stay in Uncategorized.";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:902 */
+"Xoá mục đã lưu?" = "Delete saved item?";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:903 */
+"Xoá nhóm?" = "Delete group?";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:910 */
+"“%@” sẽ bị xoá vĩnh viễn." = "“%@” will be deleted permanently.";
+
+/* UI/ClipboardHistory/ClipboardSavedItemsView.swift:912 */
+"Nhóm “%@” sẽ bị xoá. Các mục trong nhóm sẽ được chuyển về Chưa phân loại." = "The group “%@” will be deleted. Its items move to Uncategorized.";
+
+/* UI/Components/ClipboardHotkeyConfigView.swift:22 */
+"Lịch sử chỉ bị giới hạn bởi số mục tối đa ở trên. Mục đã ghim được giữ vĩnh viễn và không tính vào giới hạn." = "History is limited only by the maximum number of items above. Pinned items are kept forever and don't count toward the limit.";
+
+/* UI/Components/ClipboardHotkeyConfigView.swift:25 */
+"Mục được sao chép quá %@ sẽ tự động bị xóa. Mục đã ghim được giữ vĩnh viễn cho đến khi bạn bỏ ghim hoặc xoá." = "Items copied more than %@ ago are deleted automatically. Pinned items are kept until you unpin or delete them.";
+
+/* UI/Components/ClipboardHotkeyConfigView.swift:60 */
+"Lưu lại nội dung đã sao chép và mở nhanh bằng phím tắt" = "Keep what you copy and open it quickly with a shortcut";
+
+/* UI/Components/ClipboardHotkeyConfigView.swift:126 */
+"Số mục tối đa" = "Maximum items";
+
+/* UI/Components/ClipboardHotkeyConfigView.swift:169 */
+"Khi tắt, lưu cả nội dung nhạy cảm, tạm thời và nội dung từ trình quản lý mật khẩu." = "When off, also keeps sensitive and temporary content and content from password managers.";
+
+/* UI/Components/ConvertToolView.swift:367 */
+"Nhanh:" = "Quick:";
+
+/* UI/Components/ConvertToolView.swift:41 */
+"Tổ hợp" = "Composite";
+
+/* UI/Components/ConvertToolView.swift:48 */
+"Chuẩn quốc tế" = "International standard";
+
+/* UI/Components/ConvertToolView.swift:49 */
+"Tiêu chuẩn cũ" = "Old standard";
+
+/* UI/Components/ConvertToolView.swift:50 */
+"Bảng mã VNI" = "VNI encoding";
+
+/* UI/Components/ConvertToolView.swift:51 */
+"Dạng tổ hợp" = "Composite form";
+
+/* UI/Components/ConvertToolView.swift:268 */
+"Văn bản và Clipboard" = "Text and clipboard";
+
+/* UI/Components/ConvertToolView.swift:276 */
+"Đóng (Esc)" = "Close (Esc)";
+
+/* UI/Components/ConvertToolView.swift:290 */
+"Từ bảng mã" = "From encoding";
+
+/* UI/Components/ConvertToolView.swift:305 */
+"Nhận diện" = "Detect";
+
+/* UI/Components/ConvertToolView.swift:311 */
+"Nhận diện bảng mã trên thiết bị" = "Detect the encoding on this Mac";
+
+/* UI/Components/ConvertToolView.swift:342 */
+"Đổi chiều chuyển mã" = "Swap direction";
+
+/* UI/Components/ConvertToolView.swift:347 */
+"Sang bảng mã" = "To encoding";
+
+/* UI/Components/ConvertToolView.swift:410 */
+"Bảng tạm hệ thống" = "System clipboard";
+
+/* UI/Components/ConvertToolView.swift:416 */
+"Clipboard hiện tại đang trống hoặc không có chữ" = "The clipboard is empty or has no text";
+
+/* UI/Components/ConvertToolView.swift:420 */
+"Chứa %@ ký tự (khoảng %@ từ)" = "Contains %@ characters (about %@ words)";
+
+/* UI/Components/ConvertToolView.swift:430 */
+"Làm mới" = "Refresh";
+
+/* UI/Components/ConvertToolView.swift:443 */
+"Nội dung xem trước:" = "Preview:";
+
+/* UI/Components/ConvertToolView.swift:452 */
+"Không có dữ liệu văn bản. Hãy sao chép văn bản cần chuyển mã trước." = "No text. Copy the text you want to convert first.";
+
+/* UI/Components/ConvertToolView.swift:485, UI/Components/ConvertToolView.swift:655 */
+"Kiểu chữ" = "Letter case";
+
+/* UI/Components/ConvertToolView.swift:503, UI/Components/ConvertToolView.swift:673 */
+"Bỏ dấu" = "Remove tone marks";
+
+/* UI/Components/ConvertToolView.swift:539 */
+"Văn bản gốc" = "Original text";
+
+/* UI/Components/ConvertToolView.swift:548 */
+"Dán từ clipboard" = "Paste from clipboard";
+
+/* UI/Components/ConvertToolView.swift:555 */
+"Xóa văn bản" = "Clear text";
+
+/* UI/Components/ConvertToolView.swift:574 */
+"Nhập hoặc dán văn bản" = "Type or paste text";
+
+/* UI/Components/ConvertToolView.swift:585, UI/Components/ConvertToolView.swift:644 */
+"%@ ký tự" = "%@ characters";
+
+/* UI/Components/ConvertToolView.swift:594 */
+"Văn bản sau chuyển" = "Converted text";
+
+/* UI/Components/ConvertToolView.swift:611, UI/SettingsTabs/BugReportView.swift:113 */
+"Đã sao chép" = "Copied";
+
+/* UI/Components/ConvertToolView.swift:611, UI/SettingsTabs/BugReportView.swift:358 */
+"Sao chép" = "Copy";
+
+/* UI/Components/ConvertToolView.swift:633 */
+"Kết quả" = "Result";
+
+/* UI/Components/ConvertToolView.swift:682 */
+"Chuyển trực tiếp" = "Convert as you type";
+
+/* UI/Components/ConvertToolView.swift:709 */
+"Bảng mã nguồn và đích phải khác nhau" = "Source and target encodings must be different";
+
+/* UI/Components/ConvertToolView.swift:727 */
+"Chuyển đổi Clipboard" = "Convert clipboard";
+
+/* UI/Components/ConvertToolView.swift:727 */
+"Chuyển đổi" = "Convert";
+
+/* UI/Components/ConvertToolView.swift:798 */
+"Đã tự động chuyển đổi %@ ký tự" = "Converted %@ characters automatically";
+
+/* UI/Components/ConvertToolView.swift:844 */
+"Đã chuyển đổi %@ ký tự từ %@ sang %@" = "Converted %@ characters from %@ to %@";
+
+/* UI/Components/ConvertToolView.swift:848 */
+"Văn bản không thay đổi hoặc không chứa ký tự tiếng Việt." = "The text did not change or has no Vietnamese characters.";
+
+/* UI/Components/ConvertToolView.swift:851 */
+"Không thể chuyển đổi." = "Could not convert.";
+
+/* UI/Components/ConvertToolView.swift:902 */
+"Đã chuyển đổi thành công clipboard (%@ ký tự)" = "Clipboard converted (%@ characters)";
+
+/* UI/Components/ConvertToolView.swift:906 */
+"Không đổi hoặc không chứa ký tự tiếng Việt cần chuyển." = "Nothing changed, or there are no Vietnamese characters to convert.";
+
+/* UI/Components/ConvertToolView.swift:909 */
+"Lỗi khi chuyển đổi clipboard." = "Error while converting the clipboard.";
+
+/* UI/Components/ConvertToolView.swift:918 */
+"Đã copy kết quả vào clipboard!" = "Result copied to the clipboard!";
+
+/* UI/Components/ConvertToolView.swift:964 */
+"AI phản hồi không xác định: %@" = "Unexpected AI answer: %@";
+
+/* UI/Components/ConvertToolView.swift:970 */
+"Lỗi AI nhận diện: %@" = "AI detection error: %@";
+
+/* UI/Components/ConvertToolView.swift:984 */
+"AI nhận diện thành công bảng mã nguồn: %@" = "AI detected the source encoding: %@";
+
+/* UI/Components/ConvertToolView.swift:59 */
+"Chuyển văn bản" = "Convert text";
+
+/* UI/Components/ConvertToolView.swift:60 */
+"Chuyển Clipboard" = "Convert clipboard";
+
+/* UI/Components/ConvertToolView.swift:95 */
+"Không đổi chữ" = "Keep letter case";
+
+/* UI/Components/ConvertToolView.swift:96 */
+"CHỮ HOA" = "UPPERCASE";
+
+/* UI/Components/ConvertToolView.swift:97 */
+"chữ thường" = "lowercase";
+
+/* UI/Components/ConvertToolView.swift:98 */
+"Hoa đầu câu" = "Sentence case";
+
+/* UI/Components/ConvertToolView.swift:99 */
+"Hoa mỗi từ" = "Capitalize Each Word";
+
+/* UI/Components/ExcludedAppsView.swift:36 */
+"Ứng dụng đang chạy" = "Running apps";
+
+/* UI/Components/ExcludedAppsView.swift:42 */
+"Chọn trong Applications…" = "Choose from Applications…";
+
+/* UI/Components/ExcludedAppsView.swift:50 */
+"Nhập Bundle ID…" = "Enter a bundle ID…";
+
+/* UI/Components/ExcludedAppsView.swift:58 */
+"%@ ứng dụng" = "%@ apps";
+
+/* UI/Components/ExcludedAppsView.swift:71, UI/Components/SendKeyStepByStepAppsView.swift:20 */
+"Chưa có quy tắc ứng dụng" = "No app rules yet";
+
+/* UI/Components/ExcludedAppsView.swift:72 */
+"Thêm ứng dụng rồi chọn Tự chuyển hoặc Khóa tiếng Anh" = "Add an app, then choose Switch automatically or Lock to English";
+
+/* UI/Components/ExcludedAppsView.swift:103 */
+"“Tự chuyển” vẫn cho phép bật tiếng Việt; “Khóa tiếng Anh” chặn bật tiếng Việt." = "“Switch automatically” still lets you turn Vietnamese on; “Lock to English” blocks it.";
+
+/* UI/Components/ExcludedAppsView.swift:191 */
+"Cách dùng tiếng Anh trong %@" = "How English is used in %@";
+
+/* UI/Components/ExcludedAppsView.swift:201, UI/Components/ExcludedAppsView.swift:359 */
+"Xóa %@ khỏi danh sách" = "Remove %@ from the list";
+
+/* UI/Components/ExcludedAppsView.swift:202, UI/Components/ExcludedAppsView.swift:360 */
+"Xóa %@" = "Remove %@";
+
+/* UI/Components/ExcludedAppsView.swift:224, UI/Components/ExcludedAppsView.swift:367 */
+"Xóa khỏi danh sách" = "Remove from the list";
+
+/* UI/Components/ExcludedAppsView.swift:273, UI/SettingsTabs/TypingSettingsView.swift:329 */
+"Đang chạy" = "Running";
+
+/* UI/Components/ExcludedAppsView.swift:413, UI/SettingsTabs/TypingSettingsView.swift:475 */
+"Chọn ứng dụng" = "Choose apps";
+
+/* UI/Components/ExcludedAppsView.swift:465, UI/SettingsTabs/TypingSettingsView.swift:527 */
+"%@ ứng dụng được chọn" = "%@ apps selected";
+
+/* UI/Components/ExcludedAppsView.swift:574 */
+"Nhập Bundle ID" = "Enter a bundle ID";
+
+/* UI/Components/ExcludedAppsView.swift:588 */
+"Bundle ID của ứng dụng" = "The app's bundle ID";
+
+/* UI/Components/ExcludedAppsView.swift:596 */
+"Mẹo: Mở Terminal và chạy lệnh sau để tìm Bundle ID:" = "Tip: open Terminal and run this command to find the bundle ID:";
+
+/* UI/Components/ExcludedAppsView.swift:600 */
+"osascript -e 'id of app \"Tên App\"'" = "osascript -e 'id of app \"App Name\"'";
+
+/* UI/Components/HotkeyConfigView.swift:47 */
+"Phím tắt chuyển đổi" = "Switch shortcut";
+
+/* UI/Components/HotkeyConfigView.swift:119 */
+"Phím tắt chuyển đổi phụ" = "Second switch shortcut";
+
+/* UI/Components/HotkeyConfigView.swift:197 */
+"Thêm phím tắt chuyển đổi phụ" = "Add a second switch shortcut";
+
+/* UI/Components/HotkeyConfigView.swift:216 */
+"Phát beep khi bấm phím tắt" = "Beep when the shortcut is pressed";
+
+/* UI/Components/HotkeyConfigView.swift:229, UI/Components/SettingsSliderRow.swift:58 */
+"Điều chỉnh mức âm lượng tiếng beep" = "Set the beep volume";
+
+/* UI/Components/HotkeyConfigView.swift:578 */
+"Nhấn giữ phím để tạm thời chuyển sang tiếng Anh" = "Hold the key to switch to English for a moment";
+
+/* UI/Components/HotkeyConfigView.swift:603 */
+"Mặc định: Option (⌥)" = "Default: Option (⌥)";
+
+/* UI/Components/HotkeyConfigView.swift:609 */
+"Phím tạm dừng trùng với phím khôi phục" = "The pause key is the same as the restore key";
+
+/* UI/Components/HotkeyConfigView.swift:615 */
+"Phím tạm dừng trùng với phím chuyển đổi ngôn ngữ" = "The pause key is the same as the language switch key";
+
+/* UI/Components/HotkeyConfigView.swift:676 */
+"Mở bảng tùy chọn Emoji, GIF, Sticker của PHTV" = "Opens the PHTV Emoji, GIF and Sticker picker";
+
+/* UI/Components/MacroCategoryEditorView.swift:67 */
+"Chỉnh sửa danh mục" = "Edit category";
+
+/* UI/Components/MacroCategoryEditorView.swift:67 */
+"Thêm danh mục mới" = "Add a new category";
+
+/* UI/Components/MacroCategoryEditorView.swift:82, UI/Components/MacroCategoryEditorView.swift:157 */
+"Tên danh mục" = "Category name";
+
+/* UI/Components/MacroCategoryEditorView.swift:87 */
+"VD: Công việc, Email..." = "E.g. Work, Email...";
+
+/* UI/Components/MacroCategoryEditorView.swift:113 */
+"Màu sắc" = "Color";
+
+/* UI/Components/MacroCategoryEditorView.swift:146 */
+"Xem trước" = "Preview";
+
+/* UI/Components/MacroCategoryEditorView.swift:189, UI/Components/MacroEditorView.swift:202, UI/SettingsTabs/SystemSettingsView.swift:72 */
+"Hủy" = "Cancel";
+
+/* UI/Components/MacroCategoryEditorView.swift:209 */
+"Vui lòng nhập tên danh mục" = "Please enter a category name";
+
+/* UI/Components/MacroCategoryEditorView.swift:223 */
+"Danh mục '%@' đã tồn tại" = "The category '%@' already exists";
+
+/* UI/Components/MacroEditorView.swift:53 */
+"Thêm gõ tắt mới" = "Add a new text shortcut";
+
+/* UI/Components/MacroEditorView.swift:62 */
+"Tên gõ tắt" = "Shortcut";
+
+/* UI/Components/MacroEditorView.swift:63 */
+"Ví dụ: tvn (Việt Nam)" = "E.g. tvn (Việt Nam)";
+
+/* UI/Components/MacroEditorView.swift:100 */
+"Cảnh báo xung đột" = "Conflict warning";
+
+/* UI/Components/MacroEditorView.swift:106 */
+"Loại nội dung" = "Content type";
+
+/* UI/Components/MacroEditorView.swift:107 */
+"Loại" = "Type";
+
+/* UI/Components/MacroEditorView.swift:120 */
+"Ghi chú" = "Note";
+
+/* UI/Components/MacroEditorView.swift:120 */
+"Định dạng" = "Format";
+
+/* UI/Components/MacroEditorView.swift:122 */
+"Nội dung từ clipboard sẽ được dán tự động" = "The clipboard content will be pasted automatically";
+
+/* UI/Components/MacroEditorView.swift:143 */
+"Nội dung gõ tắt" = "Expanded text";
+
+/* UI/Components/MacroEditorView.swift:143 */
+"Định dạng gõ tắt" = "Shortcut format";
+
+/* UI/Components/MacroEditorView.swift:146 */
+"Gợi ý: %@" = "Hint: %@";
+
+/* UI/Components/MacroEditorView.swift:167 */
+"Không có" = "None";
+
+/* UI/Components/MacroEditorView.swift:216, UI/SettingsTabs/SystemSettingsView.swift:123 */
+"Lỗi" = "Error";
+
+/* UI/Components/MacroEditorView.swift:230 */
+"Vui lòng nhập tên gõ tắt" = "Please enter a shortcut";
+
+/* UI/Components/MacroEditorView.swift:238 */
+"Vui lòng nhập nội dung" = "Please enter the content";
+
+/* UI/Components/MacroEditorView.swift:257, UI/Components/MacroEditorView.swift:269 */
+"Không tìm thấy gõ tắt để chỉnh sửa" = "Could not find the text shortcut to edit";
+
+/* UI/Components/MacroEditorView.swift:280, UI/Components/MacroEditorView.swift:296 */
+"Gõ tắt '%@' đã tồn tại" = "The text shortcut '%@' already exists";
+
+/* UI/Components/MacroEditorView.swift:339 */
+"Không thể lưu gõ tắt" = "Could not save the text shortcut";
+
+/* UI/Components/MacroEditorView.swift:386 */
+"Trùng lặp hoàn toàn" = "Exact duplicate";
+
+/* UI/Components/MacroEditorView.swift:388 */
+"Gõ tắt này là tiền tố của '%@'" = "This shortcut is the beginning of '%@'";
+
+/* UI/Components/MacroEditorView.swift:390 */
+"'%@' là tiền tố của gõ tắt này" = "'%@' is the beginning of this shortcut";
+
+/* UI/Components/PHTVCustomConsonantsEditor.swift:10 */
+"Tối đa 64 phụ âm tùy chỉnh." = "At most 64 custom consonants.";
+
+/* UI/Components/PHTVCustomConsonantsEditor.swift:12 */
+"Nhập 1–2 chữ cái phụ âm không dấu, ví dụ Z hoặc DZ." = "Enter 1–2 consonant letters without tone marks, e.g. Z or DZ.";
+
+/* UI/Components/PHTVCustomConsonantsEditor.swift:13 */
+"Phụ âm này đã có trong danh sách." = "This consonant is already in the list.";
+
+/* UI/Components/PHTVCustomConsonantsEditor.swift:19 */
+"Chưa có phụ âm bổ sung." = "No extra consonants yet.";
+
+/* UI/Components/PHTVCustomConsonantsEditor.swift:37 */
+"Xoá phụ âm %@" = "Delete the consonant %@";
+
+/* UI/Components/PHTVCustomConsonantsEditor.swift:38 */
+"Xoá %@" = "Delete %@";
+
+/* UI/Components/PHTVCustomConsonantsEditor.swift:52 */
+"Phụ âm mới, một hoặc hai chữ cái" = "New consonant, one or two letters";
+
+/* UI/Components/PHTVCustomConsonantsEditor.swift:53 */
+"Nhập 1–2 chữ cái phụ âm không dấu. Không phân biệt hoa/thường." = "Enter 1–2 consonant letters without tone marks. Upper and lower case are the same.";
+
+/* UI/Components/PHTVCustomConsonantsEditor.swift:57 */
+"Mặc định" = "Default";
+
+/* UI/Components/PHTVCustomConsonantsEditor.swift:62 */
+"Khôi phục Z, F, W, J và DZ" = "Restore Z, F, W, J and DZ";
+
+/* UI/Components/PHTVCustomConsonantsEditor.swift:63 */
+"Khôi phục phụ âm mặc định" = "Restore default consonants";
+
+/* UI/Components/ReleaseNotesView.swift:28 */
+"Ghi chú phát hành" = "Release notes";
+
+/* UI/Components/ReleaseNotesView.swift:31, UI/SettingsTabs/AboutView.swift:42 */
+"Phiên bản %@" = "Version %@";
+
+/* UI/Components/ReleaseNotesView.swift:57 */
+"Không có ghi chú phát hành" = "No release notes";
+
+/* UI/Components/ReleaseNotesView.swift:60 */
+"Xem chi tiết tại trang phát hành trên GitHub" = "See the details on the GitHub release page";
+
+/* UI/Components/ReleaseNotesView.swift:86 */
+"Tải xuống" = "Download";
+
+/* UI/Components/ReleaseNotesView.swift:219 */
+"<h3>Tính năng mới</h3><ul><li>Tính năng A</li><li>Tính năng B</li></ul>" = "<h3>New features</h3><ul><li>Feature A</li><li>Feature B</li></ul>";
+
+/* UI/Components/SendKeyStepByStepAppsView.swift:21 */
+"Thêm ứng dụng cần tự động bật chế độ này" = "Add the apps where this mode turns on automatically";
+
+/* UI/Components/SettingsComponents.swift:367 */
+"Sẵn sàng" = "Ready";
+
+/* UI/Components/SettingsComponents.swift:369 */
+"Thiếu quyền %@" = "%@ permission missing";
+
+/* UI/Components/SettingsComponents.swift:371 */
+"Đang tự khởi động lại" = "Restarting by itself";
+
+/* UI/Components/SettingsComponents.swift:373, UI/Onboarding/OnboardingView.swift:641 */
+"Đang hoàn tất khởi tạo" = "Finishing setup";
+
+/* UI/Components/SettingsComponents.swift:388, UI/Onboarding/OnboardingView.swift:680 */
+"Mở %@" = "Open %@";
+
+/* UI/Components/SettingsComponents.swift:390, UI/Onboarding/OnboardingView.swift:682 */
+"Thử lại ngay" = "Try again now";
+
+/* UI/Components/SettingsSliderRow.swift:73, UI/SettingsTabs/SystemSettingsView.swift:230 */
+"Điều chỉnh kích thước icon trên menu bar" = "Change the size of the menu bar icon";
+
+/* UI/Components/UpdateBannerView.swift:27 */
+"Bản cập nhật mới có sẵn" = "A new update is available";
+
+/* UI/Components/UpdateBannerView.swift:76 */
+"Chi tiết" = "Details";
+
+/* UI/Onboarding/CompletionStepView.swift:13 */
+"Sẵn sàng gõ tiếng Việt" = "Ready to type Vietnamese";
+
+/* UI/Onboarding/CompletionStepView.swift:13 */
+"Đã lưu thiết lập" = "Settings saved";
+
+/* UI/Onboarding/CompletionStepView.swift:16 */
+"Chuyển Việt/Anh từ thanh menu. Mở Cài đặt bất cứ khi nào bạn cần." = "Switch between Vietnamese and English from the menu bar. Open Settings whenever you need it.";
+
+/* UI/Onboarding/CompletionStepView.swift:17 */
+"Cấp quyền nhập liệu trong Cài đặt để bắt đầu dùng bộ gõ." = "Grant the typing permission in Settings to start using PHTV.";
+
+/* UI/Onboarding/OnboardingConfigurationSteps.swift:10 */
+"Chọn kiểu gõ" = "Choose an input method";
+
+/* UI/Onboarding/OnboardingConfigurationSteps.swift:11 */
+"Chọn cách gõ bạn quen dùng." = "Choose the way of typing you're used to.";
+
+/* UI/Onboarding/OnboardingConfigurationSteps.swift:39 */
+"Tuỳ chỉnh cách gõ" = "Typing options";
+
+/* UI/Onboarding/OnboardingConfigurationSteps.swift:40 */
+"Bạn có thể thay đổi các lựa chọn này trong Cài đặt." = "You can change these choices in Settings.";
+
+/* UI/Onboarding/OnboardingConfigurationSteps.swift:46 */
+"Ghi nhớ chế độ theo ứng dụng" = "Remember the mode per app";
+
+/* UI/Onboarding/OnboardingView.swift:38 */
+"Chào mừng" = "Welcome";
+
+/* UI/Onboarding/OnboardingView.swift:39, UI/Onboarding/OnboardingView.swift:462 */
+"Cấu hình hệ thống" = "System setup";
+
+/* UI/Onboarding/OnboardingView.swift:40 */
+"Kiểu gõ" = "Input method";
+
+/* UI/Onboarding/OnboardingView.swift:41, UI/StatusBarMenuManager.swift:271 */
+"Tính năng" = "Features";
+
+/* UI/Onboarding/OnboardingView.swift:42 */
+"Quyền truy cập" = "Permissions";
+
+/* UI/Onboarding/OnboardingView.swift:43 */
+"Hoàn tất" = "Done";
+
+/* UI/Onboarding/OnboardingView.swift:56 */
+"Bước %@/%@ · %@" = "Step %@/%@ · %@";
+
+/* UI/Onboarding/OnboardingView.swift:109 */
+"Thiết lập PHTV" = "Set up PHTV";
+
+/* UI/Onboarding/OnboardingView.swift:132, UI/Onboarding/OnboardingView.swift:133 */
+"Đóng thiết lập nhanh" = "Close the quick setup";
+
+/* UI/Onboarding/OnboardingView.swift:146 */
+"Quay lại" = "Back";
+
+/* UI/Onboarding/OnboardingView.swift:158 */
+"Bắt đầu sử dụng" = "Start using PHTV";
+
+/* UI/Onboarding/OnboardingView.swift:158, UI/SettingsTabs/KeyboardCleaningSettingsView.swift:88 */
+"Bắt đầu" = "Start";
+
+/* UI/Onboarding/OnboardingView.swift:158 */
+"Tiếp tục" = "Continue";
+
+/* UI/Onboarding/OnboardingView.swift:229 */
+"Tiến trình thiết lập" = "Setup progress";
+
+/* UI/Onboarding/OnboardingView.swift:230 */
+"Bước %@ trên %@" = "Step %@ of %@";
+
+/* UI/Onboarding/OnboardingView.swift:440 */
+"Chào mừng đến với PHTV" = "Welcome to PHTV";
+
+/* UI/Onboarding/OnboardingView.swift:443 */
+"Chọn kiểu gõ và cấp quyền để bắt đầu." = "Choose an input method and grant the permission to get started.";
+
+/* UI/Onboarding/OnboardingView.swift:463 */
+"Điều chỉnh các mục này nếu bạn gặp xung đột khi gõ" = "Change these if they conflict with your typing";
+
+/* UI/Onboarding/OnboardingView.swift:469 */
+"Tắt các mục sau" = "Turn off the following";
+
+/* UI/Onboarding/OnboardingView.swift:470 */
+"Bàn phím > Văn bản" = "Keyboard > Text";
+
+/* UI/Onboarding/OnboardingView.swift:522 */
+"Nhấn để phóng to" = "Click to enlarge";
+
+/* UI/Onboarding/OnboardingView.swift:530 */
+"Mở Cài đặt Bàn phím" = "Open Keyboard Settings";
+
+/* UI/Onboarding/OnboardingView.swift:556, UI/SettingsTabs/KeyboardCleaningSettingsView.swift:157 */
+"Cấp quyền nhập liệu" = "Grant the typing permission";
+
+/* UI/Onboarding/OnboardingView.swift:557 */
+"PHTV cần quyền %@ để bắt phím ổn định" = "PHTV needs the %@ permission to read keys reliably";
+
+/* UI/Onboarding/OnboardingView.swift:564 */
+"Cho phép PHTV thao tác với ô nhập liệu và xử lý bàn phím." = "Lets PHTV work with text fields and handle the keyboard.";
+
+/* UI/Onboarding/OnboardingView.swift:581 */
+"Bạn có thể tiếp tục và cấp quyền sau trong Cài đặt." = "You can continue and grant the permission later in Settings.";
+
+/* UI/Onboarding/OnboardingView.swift:609 */
+"PHTV đã sẵn sàng" = "PHTV is ready";
+
+/* UI/Onboarding/OnboardingView.swift:610 */
+"Quyền đã được cấp và bộ gõ đã sẵn sàng hoạt động." = "The permission is granted and PHTV is ready to type.";
+
+/* UI/Onboarding/OnboardingView.swift:615 */
+"Cấp quyền %@" = "Grant %@";
+
+/* UI/Onboarding/OnboardingView.swift:617 */
+"Nhấn nút bên dưới để PHTV làm mới mục quyền cũ rồi mở Cài đặt Hệ thống." = "Click the button below so PHTV clears its old permission entry and opens System Settings.";
+
+/* UI/Onboarding/OnboardingView.swift:618 */
+"Trong Quyền riêng tư & Bảo mật > %@, bật PHTV." = "In Privacy & Security > %@, turn on PHTV.";
+
+/* UI/Onboarding/OnboardingView.swift:619 */
+"Sau khi macOS nhận quyền, PHTV sẽ tự khởi tạo bộ gõ." = "Once macOS grants the permission, PHTV sets itself up.";
+
+/* UI/Onboarding/OnboardingView.swift:625 */
+"PHTV đang tự khởi động lại" = "PHTV is restarting by itself";
+
+/* UI/Onboarding/OnboardingView.swift:626 */
+"macOS đã nhận quyền. PHTV đang chờ mở lại để bộ gõ hoạt động ổn định." = "macOS has granted the permission. PHTV is waiting to reopen so typing works reliably.";
+
+/* UI/Onboarding/OnboardingView.swift:631 */
+"Trong lúc chờ" = "While you wait";
+
+/* UI/Onboarding/OnboardingView.swift:633 */
+"Giữ nguyên cửa sổ cài đặt trong vài giây để macOS hoàn tất áp dụng quyền." = "Keep the Settings window open for a few seconds so macOS can finish applying the permission.";
+
+/* UI/Onboarding/OnboardingView.swift:634 */
+"PHTV sẽ tự mở lại. Nếu chưa thấy, hãy mở lại PHTV một lần." = "PHTV reopens by itself. If it doesn't, open PHTV once more.";
+
+/* UI/Onboarding/OnboardingView.swift:635 */
+"Khi PHTV mở lại, trạng thái sẽ tự chuyển sang sẵn sàng." = "When PHTV reopens, the status turns to ready by itself.";
+
+/* UI/Onboarding/OnboardingView.swift:642 */
+"Quyền đã được cấp, nhưng PHTV vẫn đang chờ bộ gõ hoạt động." = "The permission is granted, but PHTV is still waiting for typing to start working.";
+
+/* UI/Onboarding/OnboardingView.swift:647 */
+"Nếu chưa hoạt động" = "If it still doesn't work";
+
+/* UI/Onboarding/OnboardingView.swift:649 */
+"Nhấn Thử lại ngay để PHTV tự kiểm tra và khởi tạo lại bộ gõ." = "Click Try again now so PHTV checks and restarts typing by itself.";
+
+/* UI/Onboarding/OnboardingView.swift:650 */
+"Nếu vừa cấp quyền, hãy chờ vài giây để macOS áp dụng thay đổi." = "If you just granted the permission, wait a few seconds for macOS to apply it.";
+
+/* UI/Onboarding/OnboardingView.swift:651 */
+"Nếu vẫn chưa gõ được, hãy đóng rồi mở lại PHTV một lần." = "If you still can't type, quit PHTV and open it once more.";
+
+/* UI/PHTVApp.swift:53, UI/Settings/SettingsWindowContent.swift:32 */
+"Cài đặt PHTV" = "PHTV Settings";
+
+/* UI/PHTVCommands.swift:11 */
+"Giới thiệu PHTV" = "About PHTV";
+
+/* UI/PHTVCommands.swift:17 */
+"Cài đặt PHTV..." = "PHTV Settings...";
+
+/* UI/PHTVCommands.swift:22, UI/StatusBarMenuManager.swift:300 */
+"Thoát hoàn toàn PHTV" = "Quit PHTV completely";
+
+/* UI/PHTVCommands.swift:24 */
+"Dừng bộ gõ và gỡ biểu tượng khỏi thanh menu. Dùng ⌘W để chỉ đóng Cài đặt." = "Stops typing and removes the icon from the menu bar. Use ⌘W to close only Settings.";
+
+/* UI/PHTVCommands.swift:28, UI/StatusBarMenuManager.swift:657 */
+"Kiểm tra cập nhật..." = "Check for updates...";
+
+/* UI/PHTVCommands.swift:34, UI/StatusBarMenuManager.swift:282 */
+"Các mục cài đặt" = "Settings sections";
+
+/* UI/PHTVCommands.swift:48, UI/SettingsTabs/BugReportView.swift:56 */
+"Gõ tiếng Việt" = "Vietnamese typing";
+
+/* UI/PHTVCommands.swift:73, UI/StatusBarMenuManager.swift:278 */
+"Công cụ" = "Tools";
+
+/* UI/PHTVCommands.swift:74, UI/StatusBarMenuManager.swift:623 */
+"Mở PHTV Picker" = "Open PHTV Picker";
+
+/* UI/PHTVCommands.swift:75, UI/StatusBarMenuManager.swift:626 */
+"Mở Clipboard" = "Open Clipboard";
+
+/* UI/PHTVCommands.swift:77, UI/StatusBarMenuManager.swift:641 */
+"Chuyển đổi bảng mã..." = "Convert encoding...";
+
+/* UI/PHTVCommands.swift:78, UI/StatusBarMenuManager.swift:629 */
+"Quản lý gõ tắt..." = "Manage text shortcuts...";
+
+/* UI/PHTVCommands.swift:79, UI/StatusBarMenuManager.swift:642 */
+"Lau bàn phím..." = "Clean keyboard...";
+
+/* UI/PHTVCommands.swift:81, UI/StatusBarMenuManager.swift:645 */
+"Dừng lau bàn phím" = "Stop keyboard cleaning";
+
+/* UI/PHTVCommands.swift:86 */
+"Hướng dẫn sử dụng PHTV" = "PHTV user guide";
+
+/* UI/PHTVCommands.swift:87, UI/StatusBarMenuManager.swift:654 */
+"Báo lỗi..." = "Report a bug...";
+
+/* UI/PHTVCommands.swift:88, UI/StatusBarMenuManager.swift:655 */
+"Ủng hộ PHTV..." = "Support PHTV...";
+
+/* UI/Picker/Components/GIFThumbnailView.swift:62 */
+"Quảng cáo - Click để xem" = "Ad - Click to view";
+
+/* UI/Picker/Components/GIFThumbnailView.swift:62 */
+"Click để tải và gửi %@" = "Click to download and send %@";
+
+/* UI/Picker/Components/WindowDragHandle.swift:61 */
+"Kéo để di chuyển" = "Drag to move";
+
+/* UI/Picker/Components/WindowDragHandle.swift:63 */
+"Di chuyển cửa sổ %@" = "Move the %@ window";
+
+/* UI/Picker/ContentViews/EmojiCategoriesView.swift:71 */
+"Tìm emoji..." = "Search emoji...";
+
+/* UI/Picker/ContentViews/EmojiCategoriesView.swift:156 */
+"Không tìm thấy emoji" = "No emoji found";
+
+/* UI/Picker/ContentViews/GIFOnlyView.swift:39 */
+"Tìm GIFs..." = "Search GIFs...";
+
+/* UI/Picker/ContentViews/GIFOnlyView.swift:82 */
+"Đang tải GIFs..." = "Loading GIFs...";
+
+/* UI/Picker/ContentViews/GIFOnlyView.swift:82 */
+"Không tìm thấy GIF" = "No GIFs found";
+
+/* UI/Picker/ContentViews/StickerOnlyView.swift:39 */
+"Tìm Stickers..." = "Search stickers...";
+
+/* UI/Picker/ContentViews/StickerOnlyView.swift:82 */
+"Đang tải Stickers..." = "Loading stickers...";
+
+/* UI/Picker/ContentViews/StickerOnlyView.swift:82 */
+"Không tìm thấy Sticker" = "No stickers found";
+
+/* UI/Picker/ContentViews/UnifiedContentView.swift:40 */
+"Tìm icons, GIFs, stickers..." = "Search icons, GIFs, stickers...";
+
+/* UI/Picker/ContentViews/UnifiedContentView.swift:272 */
+"Không tìm thấy kết quả" = "No results";
+
+/* UI/Picker/ContentViews/UnifiedContentView.swift:275 */
+"Thử tìm kiếm với từ khóa khác" = "Try searching with other words";
+
+/* UI/Picker/ContentViews/UnifiedContentView.swift:290 */
+"Chưa có nội dung thường dùng" = "Nothing used often yet";
+
+/* UI/Picker/ContentViews/UnifiedContentView.swift:293 */
+"Emojis, GIFs và Stickers\nbạn dùng nhiều nhất sẽ hiển thị ở đây" = "The emojis, GIFs and stickers\nyou use most will appear here";
+
+/* UI/Picker/EmojiPickerView.swift:74 */
+"Nội dung PHTV Picker" = "PHTV Picker content";
+
+/* UI/Picker/EmojiPickerView.swift:78, UI/SettingsTabs/MacroSettingsView.swift:176 */
+"Tất cả" = "All";
+
+/* UI/Settings/SettingsWindowContent.swift:121 */
+"Ghim cửa sổ" = "Pin window";
+
+/* UI/Settings/SettingsWindowContent.swift:127 */
+"Giữ cửa sổ Cài đặt ở phía trước" = "Keep the Settings window in front";
+
+/* UI/Settings/SettingsWindowContent.swift:144, UI/SettingsTabs/DonateQRPopoverView.swift:10 */
+"Ủng hộ PHTV" = "Support PHTV";
+
+/* UI/SettingsTabs/AboutView.swift:26 */
+"Bộ gõ tiếng Việt dành cho macOS" = "Vietnamese input method for macOS";
+
+/* UI/SettingsTabs/AboutView.swift:38 */
+"Bộ gõ tiếng Việt cho macOS" = "Vietnamese input method for macOS";
+
+/* UI/SettingsTabs/AboutView.swift:54 */
+"Thông tin phát triển và nền tảng" = "Development and platform information";
+
+/* UI/SettingsTabs/AboutView.swift:59 */
+"Phát triển bởi" = "Developed by";
+
+/* UI/SettingsTabs/AboutView.swift:60 */
+"Phạm Hùng Tiến" = "Phạm Hùng Tiến";
+
+/* UI/SettingsTabs/AboutView.swift:79 */
+"Hỗ trợ phát triển" = "Support development";
+
+/* UI/SettingsTabs/AboutView.swift:80 */
+"Ủng hộ để PHTV tiếp tục được cải thiện" = "Support PHTV so it keeps getting better";
+
+/* UI/SettingsTabs/AboutView.swift:86 */
+"Hiển thị QR ủng hộ" = "Show the donation QR code";
+
+/* UI/SettingsTabs/AboutView.swift:87 */
+"Mở mã QR ủng hộ phát triển PHTV" = "Open the QR code to support PHTV's development";
+
+/* UI/SettingsTabs/AboutView.swift:100 */
+"© %@ Phạm Hùng Tiến" = "© %@ Phạm Hùng Tiến";
+
+/* UI/SettingsTabs/AppsSettingsView.swift:40 */
+"Khôi phục chế độ gõ và bảng mã đã dùng gần nhất" = "Restore the typing mode and encoding used last";
+
+/* UI/SettingsTabs/AppsSettingsView.swift:49 */
+"Khôi phục chế độ gõ gần nhất của từng ứng dụng" = "Restore each app's last typing mode";
+
+/* UI/SettingsTabs/AppsSettingsView.swift:59 */
+"Lưu bảng mã riêng cho từng ứng dụng" = "Keep a separate encoding for each app";
+
+/* UI/SettingsTabs/AppsSettingsView.swift:76 */
+"Tự chuyển hoặc khóa tiếng Anh riêng cho từng ứng dụng" = "Switch to or lock English for each app";
+
+/* UI/SettingsTabs/AppsSettingsView.swift:143 */
+"Bật cho mọi ứng dụng hoặc tự động bật ở ứng dụng đã chọn" = "Turn on for all apps or only in chosen apps";
+
+/* UI/SettingsTabs/AppsSettingsView.swift:157 */
+"Gửi từng ký tự một để tăng độ ổn định" = "Sends characters one at a time for stability";
+
+/* UI/SettingsTabs/AppsSettingsView.swift:222 */
+"Hỗ trợ các bố cục bàn phím đặc biệt" = "Supports special keyboard layouts";
+
+/* UI/SettingsTabs/AppsSettingsView.swift:231, UI/SettingsTabs/CompatibilitySettingsView.swift:29 */
+"Hỗ trợ Dvorak, Colemak và các bố cục đặc biệt" = "Supports Dvorak, Colemak and other special layouts";
+
+/* UI/SettingsTabs/BugReportCrashLogCollector.swift:67 */
+"Tìm thấy %@ crash log PHTV trong 7 ngày gần đây." = "Found %@ PHTV crash logs from the last 7 days.";
+
+/* UI/SettingsTabs/BugReportCrashLogCollector.swift:70 */
+"Crash %@: %@\nKhông thể đọc nội dung tệp." = "Crash %@: %@\nCould not read the file.";
+
+/* UI/SettingsTabs/BugReportCrashLogCollector.swift:85 */
+"Còn %@ crash log khác chưa hiển thị để giữ báo cáo gọn." = "%@ more crash logs are not shown to keep the report short.";
+
+/* UI/SettingsTabs/BugReportCrashLogCollector.swift:89 */
+"Dữ liệu nhạy cảm như tên người dùng, đường dẫn home, UUID thiết bị, " = "Sensitive data such as user names, home paths, device UUIDs, ";
+
+/* UI/SettingsTabs/BugReportCrashLogCollector.swift:90 */
+"thanh ghi và địa chỉ bộ nhớ đã được lược bỏ." = "registers and memory addresses have been removed.";
+
+/* UI/SettingsTabs/BugReportCrashLogCollector.swift:178 */
+"Thời điểm" = "Time";
+
+/* UI/SettingsTabs/BugReportCrashLogCollector.swift:182 */
+"Phần cứng" = "Hardware";
+
+/* UI/SettingsTabs/BugReportCrashLogCollector.swift:190 */
+"Ngoại lệ" = "Exception";
+
+/* UI/SettingsTabs/BugReportCrashLogCollector.swift:202 */
+"Kết thúc" = "Termination";
+
+/* UI/SettingsTabs/BugReportCrashLogCollector.swift:215 */
+"Luồng gây crash" = "Crashed thread";
+
+/* UI/SettingsTabs/BugReportCrashLogCollector.swift:292 */
+"Không tìm thấy stack trace trong định dạng crash report này." = "No stack trace found in this crash report format.";
+
+/* UI/SettingsTabs/BugReportCrashLogCollector.swift:347 */
+"\n… Báo cáo crash đã được rút gọn; hãy lưu báo cáo ra tệp để xem bản đầy đủ." = "\n… The crash report was shortened; save the report to a file to see all of it.";
+
+/* UI/SettingsTabs/BugReportLogCollector.swift:64 */
+"%.1f giờ" = "%.1f h";
+
+/* UI/SettingsTabs/BugReportLogCollector.swift:221 */
+"📊 THỐNG KÊ: %@ log | %@" = "📊 SUMMARY: %@ logs | %@";
+
+/* UI/SettingsTabs/BugReportLogCollector.swift:224 */
+"🔴 Lỗi: %@ | 🟡 Cảnh báo: %@" = "🔴 Errors: %@ | 🟡 Warnings: %@";
+
+/* UI/SettingsTabs/BugReportLogCollector.swift:229 */
+"⚠️ LỖI GẦN NHẤT [%@]:" = "⚠️ LATEST ERROR [%@]:";
+
+/* UI/SettingsTabs/BugReportLogCollector.swift:235 */
+"  ... (%@ dòng nữa)" = "  ... (%@ more lines)";
+
+/* UI/SettingsTabs/BugReportLogCollector.swift:246 */
+"🚨 LỖI VÀ CẢNH BÁO:" = "🚨 ERRORS AND WARNINGS:";
+
+/* UI/SettingsTabs/BugReportLogCollector.swift:249 */
+"  📛 Lỗi (%@):" = "  📛 Errors (%@):";
+
+/* UI/SettingsTabs/BugReportLogCollector.swift:257 */
+"  ⚠️ Cảnh báo (%@):" = "  ⚠️ Warnings (%@):";
+
+/* UI/SettingsTabs/BugReportLogCollector.swift:267 */
+"📋 LOG GẦN NHẤT (%@ dòng):" = "📋 LATEST LOGS (%@ lines):";
+
+/* UI/SettingsTabs/BugReportView.swift:25 */
+"Nhẹ" = "Minor";
+
+/* UI/SettingsTabs/BugReportView.swift:26 */
+"Bình thường" = "Normal";
+
+/* UI/SettingsTabs/BugReportView.swift:27 */
+"Nghiêm trọng" = "Serious";
+
+/* UI/SettingsTabs/BugReportView.swift:28 */
+"Khẩn cấp" = "Urgent";
+
+/* UI/SettingsTabs/BugReportView.swift:59 */
+"Cài đặt" = "Settings";
+
+/* UI/SettingsTabs/BugReportView.swift:62 */
+"Tương thích app" = "App compatibility";
+
+/* UI/SettingsTabs/BugReportView.swift:63 */
+"Khác" = "Other";
+
+/* UI/SettingsTabs/BugReportView.swift:116 */
+"Nội dung báo lỗi đã được sao chép." = "The bug report was copied.";
+
+/* UI/SettingsTabs/BugReportView.swift:118 */
+"Đã lưu báo cáo" = "Report saved";
+
+/* UI/SettingsTabs/BugReportView.swift:121 */
+"Đã lưu báo cáo." = "Report saved.";
+
+/* UI/SettingsTabs/BugReportView.swift:121 */
+"Đã lưu tại: %@" = "Saved to: %@";
+
+/* UI/SettingsTabs/BugReportView.swift:123 */
+"Không thể lưu báo cáo" = "Could not save the report";
+
+/* UI/SettingsTabs/BugReportView.swift:142 */
+"Không thể lưu file: %@" = "Could not save the file: %@";
+
+/* UI/SettingsTabs/BugReportView.swift:165 */
+"Sự cố" = "Problem";
+
+/* UI/SettingsTabs/BugReportView.swift:170 */
+"Tiêu đề vấn đề (vd: Không gõ được tiếng Việt trong Safari)" = "Problem title (e.g. Can't type Vietnamese in Safari)";
+
+/* UI/SettingsTabs/BugReportView.swift:175 */
+"Mô tả ngắn gọn vấn đề và thời điểm xảy ra..." = "Briefly describe the problem and when it happens...";
+
+/* UI/SettingsTabs/BugReportView.swift:180 */
+"Ứng dụng hoặc trang web gặp lỗi (vd: Firefox — notion.so)" = "App or website with the problem (e.g. Firefox — notion.so)";
+
+/* UI/SettingsTabs/BugReportView.swift:186 */
+"Các bước tái hiện" = "Steps to reproduce";
+
+/* UI/SettingsTabs/BugReportView.swift:191 */
+"1. Mở… 2. Gõ… 3. Nhấn…" = "1. Open… 2. Type… 3. Press…";
+
+/* UI/SettingsTabs/BugReportView.swift:198 */
+"Kết quả thực tế" = "Actual result";
+
+/* UI/SettingsTabs/BugReportView.swift:203 */
+"Nội dung đang xảy ra" = "What happens";
+
+/* UI/SettingsTabs/BugReportView.swift:208 */
+"Kết quả mong đợi" = "Expected result";
+
+/* UI/SettingsTabs/BugReportView.swift:213 */
+"Nội dung đúng mong muốn" = "What should happen";
+
+/* UI/SettingsTabs/BugReportView.swift:220 */
+"Mức độ" = "Severity";
+
+/* UI/SettingsTabs/BugReportView.swift:226 */
+"Khu vực" = "Area";
+
+/* UI/SettingsTabs/BugReportView.swift:234 */
+"Email liên hệ (tùy chọn)" = "Contact email (optional)";
+
+/* UI/SettingsTabs/BugReportView.swift:246 */
+"Đính kèm" = "Attachments";
+
+/* UI/SettingsTabs/BugReportView.swift:254 */
+"Thông tin hệ thống" = "System information";
+
+/* UI/SettingsTabs/BugReportView.swift:255 */
+"Phiên bản PHTV, macOS, chip và bàn phím" = "PHTV version, macOS, chip and keyboard";
+
+/* UI/SettingsTabs/BugReportView.swift:264 */
+"Nhật ký (tùy chọn)" = "Logs (optional)";
+
+/* UI/SettingsTabs/BugReportView.swift:265 */
+"Đang thu thập log 60 phút gần nhất" = "Collecting logs from the last 60 minutes";
+
+/* UI/SettingsTabs/BugReportView.swift:265 */
+"Chỉ tải khi cần để tiết kiệm RAM" = "Loaded only when needed to save memory";
+
+/* UI/SettingsTabs/BugReportView.swift:298 */
+"Làm mới log" = "Refresh logs";
+
+/* UI/SettingsTabs/BugReportView.swift:308 */
+"Ẩn" = "Hide";
+
+/* UI/SettingsTabs/BugReportView.swift:329 */
+"Crash logs gần đây" = "Recent crash logs";
+
+/* UI/SettingsTabs/BugReportView.swift:330 */
+"Đọc nguyên nhân và stack trace trong các tệp .ips/.crash của 7 ngày gần đây" = "Reads the cause and stack trace from .ips/.crash files of the last 7 days";
+
+/* UI/SettingsTabs/BugReportView.swift:340 */
+"Gửi" = "Send";
+
+/* UI/SettingsTabs/BugReportView.swift:349 */
+"Mở GitHub" = "Open GitHub";
+
+/* UI/SettingsTabs/BugReportView.swift:377 */
+"Đang chuẩn bị báo cáo..." = "Preparing the report...";
+
+/* UI/SettingsTabs/BugReportView.swift:397 */
+"Mẫu" = "Template";
+
+/* UI/SettingsTabs/BugReportView.swift:489 */
+"Đang tải log..." = "Loading logs...";
+
+/* UI/SettingsTabs/BugReportView.swift:491 */
+"Đã tải log" = "Logs loaded";
+
+/* UI/SettingsTabs/BugReportView.swift:491 */
+"Sẵn sàng tải log" = "Ready to load logs";
+
+/* UI/SettingsTabs/BugReportView.swift:1028 */
+"Không thể mở trình soạn email có file đính kèm: %@. Báo cáo đầy đủ đã được sao chép vào clipboard." = "Could not open an email with the attachment: %@. The full report was copied to the clipboard.";
+
+/* UI/SettingsTabs/BugReportView.swift:1089 */
+"Mô tả ngắn gọn vấn đề và thời điểm xảy ra." = "Briefly describe the problem and when it happens.";
+
+/* UI/SettingsTabs/BugReportView.swift:1092 */
+"1. Mở ứng dụng hoặc trang web\n2. Thực hiện thao tác\n3. Quan sát lỗi" = "1. Open the app or website\n2. Do the action\n3. Watch the problem";
+
+/* UI/SettingsTabs/BugReportView.swift:1110 */
+"Chưa có log để xem trước." = "No logs to preview yet.";
+
+/* UI/SettingsTabs/ClipboardHistorySettingsView.swift:26 */
+"Nội dung cố định được sắp xếp theo nhóm và không bị xoá cùng lịch sử." = "Fixed text organized in groups and not deleted along with the history.";
+
+/* UI/SettingsTabs/ClipboardHistorySettingsView.swift:33, UI/SettingsTabs/MacroSettingsView.swift:220 */
+"%@ mục" = "%@ items";
+
+/* UI/SettingsTabs/ClipboardHistorySettingsView.swift:35 */
+"%@ nhóm" = "%@ groups";
+
+/* UI/SettingsTabs/ClipboardHistorySettingsView.swift:40 */
+"Mở Mục đã lưu" = "Open Saved items";
+
+/* UI/SettingsTabs/ClipboardHistorySettingsView.swift:47 */
+"Lưu cục bộ, không mã hoá." = "Stored locally, not encrypted.";
+
+/* UI/SettingsTabs/CompatibilitySettingsView.swift:21 */
+"Bàn phím" = "Keyboard";
+
+/* UI/SettingsTabs/CompatibilitySettingsView.swift:22 */
+"Hỗ trợ bố cục đặc biệt" = "Support for special layouts";
+
+/* UI/SettingsTabs/DonateQRPopoverView.swift:27 */
+"Đóng mã QR ủng hộ" = "Close the donation QR code";
+
+/* UI/SettingsTabs/DonateQRPopoverView.swift:31 */
+"Đăng ký kênh YouTube" = "Subscribe on YouTube";
+
+/* UI/SettingsTabs/DonateQRPopoverView.swift:36 */
+"Theo dõi kênh YouTube của Phạm Hùng Tiến để ủng hộ PHTV" = "Follow Phạm Hùng Tiến's YouTube channel to support PHTV";
+
+/* UI/SettingsTabs/DonateQRPopoverView.swift:40 */
+"Quét bằng ngân hàng hoặc MoMo" = "Scan with a Vietnamese bank app or MoMo";
+
+/* UI/SettingsTabs/DonateQRPopoverView.swift:46 */
+"Ủng hộ qua PayPal" = "Support via PayPal";
+
+/* UI/SettingsTabs/DonateQRPopoverView.swift:51 */
+"Mở trang PayPal của Phạm Hùng Tiến trong trình duyệt" = "Open Phạm Hùng Tiến's PayPal page in the browser";
+
+/* UI/SettingsTabs/DonateQRPopoverView.swift:71 */
+"Mã VietQR ủng hộ PHTV qua TPBank" = "VietQR code to support PHTV through TPBank";
+
+/* UI/SettingsTabs/DonateQRPopoverView.swift:74 */
+"Không tìm thấy mã QR" = "QR code not found";
+
+/* UI/SettingsTabs/DonateQRPopoverView.swift:76 */
+"Vui lòng đóng và mở lại cửa sổ này." = "Please close this window and open it again.";
+
+/* UI/SettingsTabs/HotkeySettingsView.swift:36 */
+"Đổi nhanh giữa Tiếng Việt và Tiếng Anh" = "Switch quickly between Vietnamese and English";
+
+/* UI/SettingsTabs/HotkeySettingsView.swift:45 */
+"Hoàn tác nhanh khi gõ sai" = "Quick undo when you mistype";
+
+/* UI/SettingsTabs/HotkeySettingsView.swift:53 */
+"Dùng phím hoàn tác để trả về ký tự trước khi biến đổi" = "Use the undo key to get back the keys you typed before the change";
+
+/* UI/SettingsTabs/HotkeySettingsView.swift:74 */
+"Phím hoàn tác trùng với phím bổ trợ của phím tắt chuyển chế độ" = "The undo key is the same as a modifier of the mode switch shortcut";
+
+/* UI/SettingsTabs/HotkeySettingsView.swift:87 */
+"Tạm ngưng bộ gõ khi cần nhập liệu đặc biệt" = "Pause PHTV when you need to type something special";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:45 */
+"Tạm chặn phím khi vệ sinh bàn phím" = "Block the keys while you clean the keyboard";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:60 */
+"Đang chặn bàn phím" = "Keyboard blocked";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:60 */
+"Sẵn sàng lau bàn phím" = "Ready to clean the keyboard";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:78 */
+"%@ giây còn lại" = "%@ s left";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:96 */
+"Dừng" = "Stop";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:108, UI/SettingsTabs/KeyboardCleaningSettingsView.swift:127 */
+"30 giây" = "30 seconds";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:109, UI/SettingsTabs/KeyboardCleaningSettingsView.swift:128 */
+"1 phút" = "1 minute";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:110, UI/SettingsTabs/KeyboardCleaningSettingsView.swift:129 */
+"2 phút" = "2 minutes";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:111, UI/SettingsTabs/KeyboardCleaningSettingsView.swift:130 */
+"5 phút" = "5 minutes";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:119 */
+"Chọn thời lượng chặn phím" = "Choose how long to block the keys";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:138 */
+"Trạng thái quyền cần cho chế độ lau bàn phím" = "Permission status needed for keyboard cleaning";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:168 */
+"Phím bấm sẽ bị bỏ qua. Chuột và trackpad vẫn dùng để dừng chế độ này." = "Key presses are ignored. The mouse and trackpad still work to stop this mode.";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:171 */
+"Bấm Bắt đầu rồi lau bàn phím. Chế độ sẽ tự tắt khi hết thời gian." = "Click Start, then clean the keyboard. The mode turns off by itself when the time is up.";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:173 */
+"Cần quyền %@ và event tap sẵn sàng để chặn phím an toàn." = "Needs the %@ permission and a working event tap to block keys safely.";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:179 */
+"Đã sẵn sàng" = "Ready";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:181 */
+"Cần cấp %@" = "Grant %@ first";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:183 */
+"Đã cấp quyền, đang khởi tạo bộ lắng nghe phím" = "Permission granted, starting the key listener";
+
+/* UI/SettingsTabs/KeyboardCleaningSettingsView.swift:185 */
+"Đang khởi động lại để nhận quyền mới" = "Restarting to pick up the new permission";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:58 */
+"Bật/tắt và cấu hình hành vi mở rộng" = "Turn on and set up how shortcuts expand";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:66 */
+"Cho phép mở rộng từ viết tắt" = "Expand text shortcuts";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:66 */
+"Tắt mở rộng từ viết tắt" = "Turn off text shortcut expansion";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:76 */
+"Cho phép mở rộng ngay cả khi đang ở chế độ Anh" = "Expand shortcuts even in English mode";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:88 */
+"Viết hoa ký tự đầu của nội dung mở rộng" = "Capitalize the first letter of the expanded text";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:101 */
+"Đang ghép %@ mục từ System Settings vào runtime" = "Merging %@ items from System Settings";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:102 */
+"Đọc từ Keyboard > Text Replacements, không ghi đè macro riêng" = "Read from Keyboard > Text Replacements; your own shortcuts are not overwritten";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:112 */
+"Làm mới từ macOS" = "Reload from macOS";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:115 */
+"%@ mục khả dụng trong Text Replacements" = "%@ items available in Text Replacements";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:140 */
+"Nhóm gõ tắt theo chủ đề để dễ quản lý" = "Group text shortcuts by topic to keep them tidy";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:160, UI/SettingsTabs/MacroSettingsView.swift:244 */
+"Xóa" = "Delete";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:217 */
+"Quản lý và tìm nhanh theo danh mục" = "Manage and search by category";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:252 */
+"Xuất" = "Export";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:259, UI/SettingsTabs/SystemSettingsView.swift:113 */
+"Nhập" = "Import";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:300 */
+"Không thể xử lý file" = "Could not process the file";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:318, UI/SettingsTabs/SystemSettingsView.swift:95 */
+"Không thể xuất file: %@" = "Could not export the file: %@";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:537 */
+"Không thể tạo file xuất: %@" = "Could not create the export file: %@";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:558 */
+"Không thể nhập file: %@" = "Could not import the file: %@";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:565, UI/SettingsTabs/SystemSettingsView.swift:429 */
+"Không thể mở file: %@" = "Could not open the file: %@";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:667 */
+"Sửa danh mục" = "Edit category";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:711 */
+"Danh mục trống" = "Empty category";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:711 */
+"Chưa có gõ tắt" = "No text shortcuts yet";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:715 */
+"Thêm gõ tắt vào danh mục này" = "Add text shortcuts to this category";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:715 */
+"Tạo gõ tắt để nhập liệu nhanh hơn" = "Create text shortcuts to type faster";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:722 */
+"Tạo gõ tắt đầu tiên" = "Create the first text shortcut";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:819 */
+"Sửa gõ tắt" = "Edit text shortcut";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:882 */
+"Chưa có ứng dụng loại trừ" = "No excluded apps yet";
+
+/* UI/SettingsTabs/MacroSettingsView.swift:883 */
+"Thêm ứng dụng không muốn dùng gõ tắt" = "Add the apps where you don't want text shortcuts";
+
+/* UI/SettingsTabs/PHTVPickerSettingsView.swift:27 */
+"Emoji được xử lý hoàn toàn trên máy. Chỉ khi bạn mở hoặc tìm GIF/Sticker, PHTV mới kết nối với Klipy để tải nội dung và đo lượt hiển thị quảng cáo." = "Emoji work entirely on this Mac. Only when you open or search GIFs/stickers does PHTV connect to Klipy to load them and count ad views.";
+
+/* UI/SettingsTabs/PHTVPickerSettingsView.swift:34 */
+"Chính sách riêng tư PHTV" = "PHTV privacy policy";
+
+/* UI/SettingsTabs/PHTVPickerSettingsView.swift:37 */
+"Chính sách Klipy" = "Klipy policy";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:71 */
+"Khôi phục mặc định?" = "Restore defaults?";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:73, UI/StatusBarMenuManager.swift:494 */
+"Khôi phục" = "Restore";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:77 */
+"Tất cả cài đặt sẽ được đưa về mặc định. Hành động này không thể hoàn tác." = "All settings go back to their defaults. This can't be undone.";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:79 */
+"Gỡ cài đặt PHTV?" = "Uninstall PHTV?";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:81 */
+"Gỡ cài đặt" = "Uninstall";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:85 */
+"PHTV sẽ tắt, xoá ứng dụng cùng toàn bộ cài đặt, dữ liệu cục bộ, cache, log và dữ liệu tạm liên quan. Hành động này không thể hoàn tác." = "PHTV will quit and delete the app with all its settings, local data, cache, logs and temporary data. This can't be undone.";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:98 */
+"Đã xuất dữ liệu thành công!" = "Data exported!";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:109 */
+"Nhập cài đặt?" = "Import settings?";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:120 */
+"Bản sao lưu từ %@\n• %@ gõ tắt\n• %@ mục lịch sử Clipboard\n• %@ mục đã lưu\n\nCác phần có trong file sẽ thay thế dữ liệu tương ứng. File cũ không xóa phần bị thiếu." = "Backup from %@\n• %@ text shortcuts\n• %@ Clipboard History items\n• %@ saved items\n\nWhat the file contains replaces the matching data. Parts missing from an older file are not deleted.";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:128 */
+"Thành công" = "Done";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:152 */
+"Tùy chọn tự mở khi đăng nhập" = "Open automatically at login";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:160 */
+"Tự động mở PHTV khi đăng nhập macOS" = "Open PHTV automatically when you log in to macOS";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:173 */
+"Ngôn ngữ của cửa sổ và menu PHTV" = "Language of PHTV's windows and menus";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:178 */
+"Chỉ đổi chữ trên giao diện PHTV, không đổi cách gõ tiếng Việt" = "Only changes the text in PHTV's interface, not how you type Vietnamese";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:194 */
+"Tùy chỉnh hiển thị cửa sổ" = "Window display options";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:202 */
+"Giữ cửa sổ Cài đặt nằm trên các ứng dụng khác" = "Keep the Settings window above other apps";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:212 */
+"Tùy chỉnh biểu tượng trên menu bar" = "Menu bar icon options";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:220 */
+"Dùng icon chữ V khi đang ở chế độ Tiếng Việt" = "Use the V icon in Vietnamese mode";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:244 */
+"Tùy chọn hiển thị trên Dock" = "Dock options";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:252 */
+"Hiển thị PHTV trên Dock khi mở Cài đặt" = "Show PHTV in the Dock while Settings is open";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:262 */
+"Thiết lập kiểm tra cập nhật" = "Update check settings";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:268 */
+"Tự động kiểm tra bản cập nhật mới" = "Check for new updates automatically";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:283 */
+"Tự động áp dụng các bản cập nhật mới nhất" = "Install the latest updates automatically";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:293 */
+"Tìm phiên bản mới ngay bây giờ" = "Look for a new version now";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:303 */
+"Các công cụ đi kèm" = "Built-in tools";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:311 */
+"Chuyển văn bản giữa Unicode, TCVN3, VNI…" = "Convert text between Unicode, TCVN3, VNI…";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:323 */
+"Sao lưu, khôi phục và đặt lại" = "Back up, restore and reset";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:331 */
+"Mở lại phần giới thiệu PHTV" = "Show the PHTV introduction again";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:343 */
+"Sao lưu cài đặt, gõ tắt và dữ liệu Clipboard" = "Back up settings, text shortcuts and clipboard data";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:364 */
+"Khôi phục cài đặt từ file sao lưu" = "Restore settings from a backup file";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:376 */
+"Đưa toàn bộ cài đặt về mặc định" = "Reset all settings to their defaults";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:389 */
+"Xoá ứng dụng, cài đặt, cache, log và dữ liệu cục bộ" = "Delete the app, settings, cache, logs and local data";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:423 */
+"File không hợp lệ: %@" = "Invalid file: %@";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:436 */
+"\nCó %@ tham chiếu tới file bên ngoài chưa được PHTV lưu bản sao; cần giữ hoặc chuyển các file gốc riêng." = "\n%@ references point to outside files that PHTV did not copy; keep or move the original files separately.";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:469 */
+"\nHãy cho phép khởi động cùng macOS trong Login Items." = "\nPlease allow opening at login in Login Items.";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:472 */
+"\nDữ liệu đã nhập, nhưng chưa áp dụng được Login Items: %@" = "\nThe data was imported, but Login Items could not be applied: %@";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:484 */
+"\nMột số phím tắt Clipboard đang trùng hoặc không khả dụng trên máy này; hãy kiểm tra lại trong Clipboard." = "\nSome clipboard shortcuts clash or are unavailable on this Mac; check them in Clipboard.";
+
+/* UI/SettingsTabs/SystemSettingsView.swift:502 */
+"Đã nhập dữ liệu thành công!" = "Data imported!";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:30 */
+"Chọn phương pháp gõ và bảng mã phù hợp" = "Choose your input method and encoding";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:61 */
+"Tăng tốc và cải thiện trải nghiệm" = "Faster typing and a better experience";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:69 */
+"Tự động sửa lỗi khi gõ sai cấu trúc tiếng Việt" = "Fixes mistakes automatically when a word breaks Vietnamese spelling";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:79 */
+"Ưu tiên dấu trên chữ (oà, uý) thay vì òa, úy" = "Puts tone marks as oà, uý instead of òa, úy";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:89 */
+"Tự động viết hoa sau dấu kết thúc câu" = "Capitalizes automatically after a sentence ends";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:109 */
+"Tự thay hai phím cách bằng dấu chấm (thiết lập hệ thống macOS)" = "Replaces two spaces with a period (a macOS system setting)";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:121 */
+"Chế độ khôi phục" = "Restore mode";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:146 */
+"Tăng tốc: cc→ch, gg→gi, kk→kh, nn→ng…" = "Faster typing: cc→ch, gg→gi, kk→kh, nn→ng…";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:155 */
+"Gõ tắt phụ âm đầu và cuối" = "Shortcuts for first and last consonants";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:163 */
+"Bổ sung phụ âm đầu gồm một hoặc hai chữ cái" = "Add first consonants of one or two letters";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:177 */
+"Gõ tắt: f→ph, j→gi, w→qu…" = "Shortcuts: f→ph, j→gi, w→qu…";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:187 */
+"Gõ tắt: g→ng, h→nh, k→ch…" = "Shortcuts: g→ng, h→nh, k→ch…";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:217 */
+"Ứng dụng không viết hoa" = "Apps without auto-capitalization";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:219 */
+"Tắt viết hoa đầu câu trong các ứng dụng này — chọn áp dụng cho cả hai ngôn ngữ hoặc chỉ tiếng Anh / chỉ tiếng Việt" = "Turns off sentence capitalization in these apps — for both languages, English only or Vietnamese only";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:229 */
+"Chọn từ ứng dụng đang chạy" = "Choose from running apps";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:233 */
+"Chọn từ thư mục Applications" = "Choose from the Applications folder";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:239 */
+"Nhập Bundle ID thủ công" = "Enter a bundle ID manually";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:324 */
+"Chưa có ứng dụng nào" = "No apps yet";
+
+/* UI/SettingsTabs/TypingSettingsView.swift:433 */
+"Chọn khi nào tắt viết hoa đầu câu trong ứng dụng này" = "Choose when sentence capitalization is off in this app";
+
+/* UI/SettingsView.swift:88 */
+"Tìm nhanh cài đặt…" = "Search settings…";
+
+/* UI/SettingsView.swift:114 */
+"Không có kết quả cho \"%@\"" = "No results for \"%@\"";
+
+/* UI/SettingsView.swift:117 */
+"Hãy thử từ khóa khác" = "Try other words";
+
+/* UI/StatusBarMenuManager.swift:92 */
+"Đang chờ macOS khôi phục menu bar" = "Waiting for macOS to restore the menu bar";
+
+/* UI/StatusBarMenuManager.swift:94 */
+"Chưa khởi tạo" = "Not started";
+
+/* UI/StatusBarMenuManager.swift:94 */
+"Swift lifecycle đang hoạt động" = "Swift lifecycle running";
+
+/* UI/StatusBarMenuManager.swift:272 */
+"Tương thích" = "Compatibility";
+
+/* UI/StatusBarMenuManager.swift:284 */
+"Mở Cài đặt..." = "Open Settings...";
+
+/* UI/StatusBarMenuManager.swift:293 */
+"Giới thiệu PHTV..." = "About PHTV...";
+
+/* UI/StatusBarMenuManager.swift:317 */
+"Khi Nhập liệu bảo mật bật, macOS chặn phím tới bộ gõ nên PHTV không thêm dấu được, khởi động lại PHTV cũng vậy. Thoát ứng dụng đang giữ chế độ này là cách chắc chắn để gõ lại." = "While Secure Input is on, macOS keeps keys away from input methods, so PHTV can't add tone marks, even after a restart. Quitting the app that holds it is the sure way to type again.";
+
+/* UI/StatusBarMenuManager.swift:323 */
+"Thoát %@" = "Quit %@";
+
+/* UI/StatusBarMenuManager.swift:335 */
+"Chuyển qua %@ rồi quay lại" = "Switch to %@ and back";
+
+/* UI/StatusBarMenuManager.swift:405 */
+"Chế độ gõ (%@)" = "Typing mode (%@)";
+
+/* UI/StatusBarMenuManager.swift:411 */
+"Đang khóa tiếng Anh trong ứng dụng này" = "English is locked in this app";
+
+/* UI/StatusBarMenuManager.swift:421 */
+"Tiếng Việt" = "Vietnamese";
+
+/* UI/StatusBarMenuManager.swift:430 */
+"Tiếng Anh" = "English";
+
+/* UI/StatusBarMenuManager.swift:461 */
+"Tùy chọn nhập" = "Input options";
+
+/* UI/StatusBarMenuManager.swift:480 */
+"Chính tả" = "Spelling";
+
+/* UI/StatusBarMenuManager.swift:505 */
+"Gõ tắt khi ở chế độ Anh" = "Text shortcuts in English mode";
+
+/* UI/StatusBarMenuManager.swift:515 */
+"Ghi lại lịch sử" = "Keep a history";
+
+/* UI/StatusBarMenuManager.swift:525 */
+"Chuyển đổi thông minh" = "Smart switching";
+
+/* UI/StatusBarMenuManager.swift:526 */
+"Chuyển thông minh theo ứng dụng" = "Smart switching per app";
+
+/* UI/StatusBarMenuManager.swift:535 */
+"Tạm dừng & phục hồi" = "Pause & restore";
+
+/* UI/StatusBarMenuManager.swift:536 */
+"Khôi phục khi nhấn %@" = "Restore with %@";
+
+/* UI/StatusBarMenuManager.swift:539 */
+"Tạm dừng khi giữ %@" = "Pause while holding %@";
+
+/* UI/StatusBarMenuManager.swift:548 */
+"Gửi phím từng bước" = "Send keys one by one";
+
+/* UI/StatusBarMenuManager.swift:551 */
+"Tương thích layout" = "Layout compatibility";
+
+/* UI/StatusBarMenuManager.swift:559 */
+"Khởi động cùng máy" = "Open at login";
+
+/* UI/StatusBarMenuManager.swift:565 */
+"Âm thanh khi chuyển chế độ" = "Sound when switching mode";
+
+/* UI/StatusBarMenuManager.swift:573 */
+"Đã cấp quyền nhập liệu" = "Typing permission granted";
+
+/* UI/StatusBarMenuManager.swift:578 */
+"Đang tự khởi động lại để nhận quyền" = "Restarting by itself to get the permission";
+
+/* UI/StatusBarMenuManager.swift:583 */
+"Đã cấp đủ quyền, đang khởi tạo" = "All permissions granted, starting up";
+
+/* UI/StatusBarMenuManager.swift:588 */
+"Cần cấp quyền %@" = "Grant the %@ permission";
+
+/* UI/StatusBarMenuManager.swift:592 */
+"Làm mới bộ gõ" = "Refresh typing";
+
+/* UI/StatusBarMenuManager.swift:597 */
+"Khởi tạo lại phần nhận phím của PHTV mà không cần thoát ứng dụng." = "Restarts the part of PHTV that receives keys without quitting the app.";
+
+/* UI/StatusBarMenuManager.swift:634 */
+"Chuyển nhanh Clipboard" = "Quick clipboard conversion";
+
+/* UI/StatusBarMenuManager.swift:638 */
+"Tổ hợp → Unicode" = "Composite → Unicode";
+
+/* UI/StatusBarMenuManager.swift:653 */
+"Hướng dẫn sử dụng" = "User guide";
+
+/* Utilities/Constants.swift:294 */
+"Không" = "None";
+
+/* Utilities/Constants.swift:406 */
+"⌃ Trái" = "⌃ Left";
+
+/* Utilities/Constants.swift:407 */
+"⌃ Phải" = "⌃ Right";
+
+/* Utilities/Constants.swift:411 */
+"⌥ Trái" = "⌥ Left";
+
+/* Utilities/Constants.swift:412 */
+"⌥ Phải" = "⌥ Right";
+
+/* Utilities/Constants.swift:416 */
+"⇧ Trái" = "⇧ Left";
+
+/* Utilities/Constants.swift:417 */
+"⇧ Phải" = "⇧ Right";
+
+/* Utilities/Constants.swift:421 */
+"⌘ Trái" = "⌘ Left";
+
+/* Utilities/Constants.swift:422 */
+"⌘ Phải" = "⌘ Right";

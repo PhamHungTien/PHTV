@@ -22,6 +22,8 @@ struct SettingsWindowContent: View {
     @State private var showDonatePopover = false
 
     var body: some View {
+        // Reading the language redraws the toolbar when it changes.
+        let _ = PHTVLanguageModel.shared.language
         settingsWindowContent
             .background(SettingsWindowMinimumSize())
             .toolbar { settingsToolbarContent }
@@ -111,13 +113,13 @@ struct SettingsWindowContent: View {
                 get: { appState.settingsWindowAlwaysOnTop },
                 set: { appState.settingsWindowAlwaysOnTop = $0 }
             )) {
-                Label("Ghim cửa sổ", systemImage: "pin")
+                Label(L("Ghim cửa sổ"), systemImage: "pin")
             }
             .toggleStyle(.button)
             .separateToolbarButtonStyle()
             .labelStyle(.iconOnly)
             .fixedSize()
-            .help("Giữ cửa sổ Cài đặt ở phía trước")
+            .help(L("Giữ cửa sổ Cài đặt ở phía trước"))
         }
         .separateToolbarBackground()
         if #available(macOS 26.0, *) {
@@ -134,14 +136,14 @@ struct SettingsWindowContent: View {
         Button {
             showDonatePopover.toggle()
         } label: {
-            Label("Ủng hộ PHTV", systemImage: "heart")
+            Label(L("Ủng hộ PHTV"), systemImage: "heart")
         }
         .labelStyle(.iconOnly)
         .fixedSize()
         .popover(isPresented: $showDonatePopover, arrowEdge: .bottom) {
             DonateQRPopoverView()
         }
-        .help("Ủng hộ phát triển")
+        .help(L("Ủng hộ phát triển"))
     }
 
     /// Observe close only; native window focus and floating level need no reassertion.

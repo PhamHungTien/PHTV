@@ -71,11 +71,11 @@ struct EmojiPickerView: View {
         HStack(spacing: 8) {
             PanelDragGrip(panelName: "PHTV Picker")
 
-            Picker("Nội dung PHTV Picker", selection: Binding(
+            Picker(L("Nội dung PHTV Picker"), selection: Binding(
                 get: { selectedCategory },
                 set: { selectedCategory = $0 }
             )) {
-                Text("Tất cả").tag(-2)
+                Text(L("Tất cả")).tag(-2)
                 Text("Emoji").tag(-3)
                 Text("GIF").tag(-4)
                 Text("Sticker").tag(-5)
@@ -90,7 +90,7 @@ struct EmojiPickerView: View {
             GlassCloseButton {
                 onClose?()
             }
-            .help("Đóng (ESC)")
+            .help(L("Đóng (ESC)"))
         }
         .padding(.horizontal, 16)
         .padding(.top, 10)

@@ -59,7 +59,7 @@ struct GIFThumbnailView: View {
         .onTapGesture {
             onTap()
         }
-        .help(gif.isAd ? "Quảng cáo - Click để xem" : "Click để tải và gửi \(contentType)")
+        .help(gif.isAd ? L("Quảng cáo - Click để xem") : L("Click để tải và gửi %@", "\(contentType)"))
         .task(id: gif.id) {
             if gif.isAd && !hasTrackedImpression {
                 klipyClient.trackImpression(for: gif)

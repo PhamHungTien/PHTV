@@ -33,29 +33,29 @@ enum SettingsBackupSchema {
                 switch value {
                 case .boolean: continue
                 case .integer(let v) where v == 0 || v == 1: continue
-                default: throw BackupError.invalid("sai kiểu dữ liệu: \(key)")
+                default: throw BackupError.invalid(L("sai kiểu dữ liệu: %@", "\(key)"))
                 }
             }
-            guard let fallback = registry[key] else { throw BackupError.invalid("khóa cài đặt không hỗ trợ: \(key)") }
+            guard let fallback = registry[key] else { throw BackupError.invalid(L("khóa cài đặt không hỗ trợ: %@", "\(key)")) }
             let example = try AnyCodableValue(fallback)
             switch (example, value) {
             case (.boolean, .boolean(let v)): output[key] = v
             case (.boolean, .integer(let v)) where v == 0 || v == 1: output[key] = v != 0
             case (.integer, .integer(let v)):
-                guard integerIsValid(v, key: key) else { throw BackupError.invalid("giá trị \(key)") }
+                guard integerIsValid(v, key: key) else { throw BackupError.invalid(L("giá trị %@", "\(key)")) }
                 output[key] = v
             case (.integer, .double(let v)):
-                guard let n = Int(exactly: v), integerIsValid(n, key: key) else { throw BackupError.invalid("giá trị \(key)") }
+                guard let n = Int(exactly: v), integerIsValid(n, key: key) else { throw BackupError.invalid(L("giá trị %@", "\(key)")) }
                 output[key] = n
             case (.double, .double(let v)):
-                guard doubleIsValid(v, key: key) else { throw BackupError.invalid("giá trị \(key)") }
+                guard doubleIsValid(v, key: key) else { throw BackupError.invalid(L("giá trị %@", "\(key)")) }
                 output[key] = v
             case (.double, .integer(let v)):
-                guard doubleIsValid(Double(v), key: key) else { throw BackupError.invalid("giá trị \(key)") }
+                guard doubleIsValid(Double(v), key: key) else { throw BackupError.invalid(L("giá trị %@", "\(key)")) }
                 output[key] = Double(v)
             case (.string, .string(let v)) where v.count <= 256: output[key] = v
             case (.array, .array(let values)):
-                guard values.count <= 1000 else { throw BackupError.invalid("danh sách quá dài") }
+                guard values.count <= 1000 else { throw BackupError.invalid(L("danh sách quá dài")) }
                 if key == UserDefaultsKey.customConsonants {
                     let strings = values.compactMap { if case .string(let s) = $0 { return s }; return nil }
                     guard strings.count == values.count, strings.count <= PHTVCustomConsonants.maximumCount,
@@ -77,7 +77,7 @@ enum SettingsBackupSchema {
                     return false
                 }) else { throw BackupError.invalid(key) }
                 output[key] = values.mapValues(\.value)
-            default: throw BackupError.invalid("sai kiểu dữ liệu: \(key)")
+            default: throw BackupError.invalid(L("sai kiểu dữ liệu: %@", "\(key)"))
             }
         }
         return output
@@ -120,37 +120,37 @@ enum SettingsBackupSchema {
 
     static func validate(_ backup: SettingsBackup) throws {
         guard ["1.0", "2.0", SettingsBackup.currentVersion].contains(backup.version)
-        else { throw BackupError.invalid("phiên bản \(backup.version)") }
+        else { throw BackupError.invalid(L("phiên bản %@", "\(backup.version)")) }
         _ = try normalizedSettings(backup.settings ?? [:])
         if let words = backup.customDictionary {
             guard words.count <= 100000, words.allSatisfy({ entry in
                 guard case .string(let word) = entry["word"], case .string(let type) = entry["type"] else { return false }
                 return !word.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && word.utf8.count <= 1024
                     && ["en", "english", "vi", "vietnamese"].contains(type.lowercased())
-            }) else { throw BackupError.invalid("từ điển tùy chỉnh") }
+            }) else { throw BackupError.invalid(L("từ điển tùy chỉnh")) }
         }
         try MacroTransferCodec.validate(backup.macros ?? [], categories: backup.macroCategories)
         for apps in [backup.excludedAppsV2, backup.sendKeyStepByStepApps, backup.upperCaseExcludedApps] {
             if let apps {
                 guard apps.count <= 10000, Set(apps.map(\.bundleIdentifier)).count == apps.count,
                       apps.allSatisfy({ !$0.bundleIdentifier.isEmpty && $0.bundleIdentifier.utf8.count <= 255 })
-                else { throw BackupError.invalid("danh sách ứng dụng") }
+                else { throw BackupError.invalid(L("danh sách ứng dụng")) }
             }
         }
         if let apps = backup.macroExcludedApps {
             guard apps.count <= 10000, Set(apps.map(\.bundleIdentifier)).count == apps.count,
                   apps.allSatisfy({ !$0.bundleIdentifier.isEmpty && $0.bundleIdentifier.utf8.count <= 255 })
-            else { throw BackupError.invalid("ứng dụng loại trừ gõ tắt") }
+            else { throw BackupError.invalid(L("ứng dụng loại trừ gõ tắt")) }
         }
         if let apps = backup.excludedApps {
             guard apps.count <= 10000, apps.allSatisfy({ !$0.isEmpty && $0.utf8.count <= 255 })
-            else { throw BackupError.invalid("ứng dụng định dạng cũ") }
+            else { throw BackupError.invalid(L("ứng dụng định dạng cũ")) }
         }
         if let history = backup.clipboardHistory {
             guard history.count <= 100000, Set(history.map(\.id)).count == history.count,
                   history.allSatisfy({ $0.imageFilePath == nil && ($0.hotkey?.isValid ?? true)
                       && ($0.fileReferences ?? []).allSatisfy({ $0.cachedPath == nil }) })
-            else { throw BackupError.invalid("lịch sử Clipboard hoặc đường dẫn cache") }
+            else { throw BackupError.invalid(L("lịch sử Clipboard hoặc đường dẫn cache")) }
         }
         if let library = backup.clipboardLibrary {
             guard (1...ClipboardSavedLibrary.currentVersion).contains(library.version),
@@ -160,11 +160,11 @@ enum SettingsBackupSchema {
                   library.items.allSatisfy({ !$0.title.isEmpty && $0.title.count <= ClipboardSavedLibrary.maximumTitleLength
                       && !$0.content.isEmpty && $0.content.count <= ClipboardSavedLibrary.maximumContentLength
                       && ($0.hotkey?.isValid ?? true) })
-            else { throw BackupError.invalid("mục Clipboard đã lưu") }
+            else { throw BackupError.invalid(L("mục Clipboard đã lưu")) }
             let groupIDs = Set(library.groups.map(\.id))
             for item in library.items {
                 if let group = item.groupID, !groupIDs.contains(group) {
-                    throw BackupError.invalid("nhóm Clipboard không tồn tại")
+                    throw BackupError.invalid(L("nhóm Clipboard không tồn tại"))
                 }
             }
         }
@@ -173,15 +173,15 @@ enum SettingsBackupSchema {
         var attachmentBytes = 0
         for item in backup.clipboardHistory ?? [] {
             attachmentBytes += item.imageData?.count ?? 0
-            guard attachmentBytes <= 256 * 1024 * 1024 else { throw BackupError.invalid("dữ liệu đính kèm vượt 256 MB") }
+            guard attachmentBytes <= 256 * 1024 * 1024 else { throw BackupError.invalid(L("dữ liệu đính kèm vượt 256 MB")) }
         }
         for file in backup.clipboardFiles ?? [] {
             attachmentBytes += file.data.count
-            guard attachmentBytes <= 256 * 1024 * 1024 else { throw BackupError.invalid("dữ liệu đính kèm vượt 256 MB") }
+            guard attachmentBytes <= 256 * 1024 * 1024 else { throw BackupError.invalid(L("dữ liệu đính kèm vượt 256 MB")) }
             guard let item = historyByID[file.itemID],
                   let refs = item.fileReferences, refs.indices.contains(file.referenceIndex),
                   fileIDs.insert("\(file.itemID):\(file.referenceIndex)").inserted
-            else { throw BackupError.invalid("file Clipboard không có mục tham chiếu") }
+            else { throw BackupError.invalid(L("file Clipboard không có mục tham chiếu")) }
         }
         if let data = backup.smartSwitchData {
             let bytes = [UInt8](data)

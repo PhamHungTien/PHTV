@@ -36,7 +36,7 @@ struct GIFOnlyView: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 13))
                     .foregroundColor(.secondary.opacity(0.7))
-                TextField("Tìm GIFs...", text: $searchText)
+                TextField(L("Tìm GIFs..."), text: $searchText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
                     .focused($isSearchFocused)
@@ -79,7 +79,7 @@ struct GIFOnlyView: View {
                         Image(systemName: searchText.isEmpty ? "photo.on.rectangle.angled" : "magnifyingglass")
                             .font(.system(size: 48))
                             .foregroundColor(.secondary.opacity(0.5))
-                        Text(searchText.isEmpty ? "Đang tải GIFs..." : "Không tìm thấy GIF")
+                        Text(searchText.isEmpty ? L("Đang tải GIFs...") : L("Không tìm thấy GIF"))
                             .font(.headline)
                             .foregroundColor(.secondary)
                     }

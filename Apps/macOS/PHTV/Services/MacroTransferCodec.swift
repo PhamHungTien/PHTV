@@ -13,12 +13,12 @@ enum MacroTransferCodec {
         guard macros.count <= 65535, Set(macros.map(\.id)).count == macros.count,
               macros.allSatisfy({ !$0.shortcut.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                   && $0.shortcut.utf8.count <= 255 && $0.expansion.utf8.count <= 65535 && $0.usageCount >= 0 })
-        else { throw BackupError.invalid("gõ tắt trống, trùng ID hoặc vượt giới hạn engine") }
+        else { throw BackupError.invalid(L("gõ tắt trống, trùng ID hoặc vượt giới hạn engine")) }
         if let categories {
-            guard Set(categories.map(\.id)).count == categories.count else { throw BackupError.invalid("trùng danh mục") }
+            guard Set(categories.map(\.id)).count == categories.count else { throw BackupError.invalid(L("trùng danh mục")) }
             let ids = Set(categories.map(\.id)).union([MacroCategory.defaultCategory.id])
             guard macros.allSatisfy({ $0.categoryId == nil || ids.contains($0.categoryId!) })
-            else { throw BackupError.invalid("danh mục gõ tắt không tồn tại") }
+            else { throw BackupError.invalid(L("danh mục gõ tắt không tồn tại")) }
         }
     }
 
@@ -27,12 +27,12 @@ enum MacroTransferCodec {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let data = try encoder.encode(MacroTransferArchive(categories: categories, macros: macros))
-        guard data.count <= 64 * 1024 * 1024 else { throw BackupError.invalid("file gõ tắt vượt 64 MB") }
+        guard data.count <= 64 * 1024 * 1024 else { throw BackupError.invalid(L("file gõ tắt vượt 64 MB")) }
         return data
     }
 
     static func decode(_ data: Data, json: Bool) throws -> MacroTransferArchive {
-        guard data.count <= 64 * 1024 * 1024 else { throw BackupError.invalid("file gõ tắt vượt 64 MB") }
+        guard data.count <= 64 * 1024 * 1024 else { throw BackupError.invalid(L("file gõ tắt vượt 64 MB")) }
         let archive: MacroTransferArchive
         if json {
             // Some editors prepend a UTF-8 BOM, including to legacy arrays.
@@ -42,9 +42,9 @@ enum MacroTransferCodec {
             } else {
                 archive = try JSONDecoder().decode(MacroTransferArchive.self, from: jsonData)
             }
-            guard archive.version == nil || archive.version == "1.0" else { throw BackupError.invalid("phiên bản gõ tắt") }
+            guard archive.version == nil || archive.version == "1.0" else { throw BackupError.invalid(L("phiên bản gõ tắt")) }
         } else {
-            guard let text = String(data: data, encoding: .utf8) else { throw BackupError.invalid("file gõ tắt không phải UTF-8") }
+            guard let text = String(data: data, encoding: .utf8) else { throw BackupError.invalid(L("file gõ tắt không phải UTF-8")) }
             archive = MacroTransferArchive(categories: nil, macros: try csv(text))
         }
         try validate(archive.macros, categories: archive.categories)
@@ -90,10 +90,10 @@ enum MacroTransferCodec {
             defer { fields = []; field = ""; closedQuote = false }
             if fields.count == 1, fields[0].trimmingCharacters(in: .whitespaces).isEmpty { return }
             if fields.first?.hasPrefix("#") == true { return }
-            guard fields.count >= 2 else { throw BackupError.invalid("dòng CSV thiếu dấu phẩy") }
+            guard fields.count >= 2 else { throw BackupError.invalid(L("dòng CSV thiếu dấu phẩy")) }
             let shortcut = fields[0].trimmingCharacters(in: .whitespaces).precomposedStringWithCanonicalMapping
             let expansion = fields.dropFirst().joined(separator: ",")
-            guard !shortcut.isEmpty, !expansion.isEmpty else { throw BackupError.invalid("dòng CSV có nội dung trống") }
+            guard !shortcut.isEmpty, !expansion.isEmpty else { throw BackupError.invalid(L("dòng CSV có nội dung trống")) }
             result.append(MacroItem(shortcut: shortcut, expansion: expansion))
         }
         while index < characters.count {
@@ -110,12 +110,12 @@ enum MacroTransferCodec {
             } else if c == "\"", field.isEmpty, !closedQuote {
                 quoted = true
             } else {
-                guard !closedQuote else { throw BackupError.invalid("ký tự sau dấu nháy CSV") }
+                guard !closedQuote else { throw BackupError.invalid(L("ký tự sau dấu nháy CSV")) }
                 field.append(c)
             }
             index += 1
         }
-        guard !quoted else { throw BackupError.invalid("dấu nháy CSV chưa đóng") }
+        guard !quoted else { throw BackupError.invalid(L("dấu nháy CSV chưa đóng")) }
         if !fields.isEmpty || !field.isEmpty || closedQuote { try finishRow() }
         return result
     }

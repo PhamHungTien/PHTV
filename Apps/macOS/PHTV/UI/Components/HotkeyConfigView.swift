@@ -44,7 +44,7 @@ struct HotkeyConfigView: View {
             // Hotkey 1 Selection - Compact inline row
             SettingsRowLayout {
                 HStack(spacing: 4) {
-                    Text("Phím tắt chuyển đổi")
+                    Text(L("Phím tắt chuyển đổi"))
                         .font(.body)
                         .foregroundStyle(.primary)
                 }
@@ -116,7 +116,7 @@ struct HotkeyConfigView: View {
                 // Hotkey 2 Selection - Compact inline row
                 SettingsRowLayout {
                     HStack(spacing: 4) {
-                        Text("Phím tắt chuyển đổi phụ")
+                        Text(L("Phím tắt chuyển đổi phụ"))
                             .font(.body)
                             .foregroundStyle(.primary)
                     }
@@ -194,7 +194,7 @@ struct HotkeyConfigView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "plus.circle.fill")
                             .foregroundStyle(Color.accentColor)
-                        Text("Thêm phím tắt chuyển đổi phụ")
+                        Text(L("Thêm phím tắt chuyển đổi phụ"))
                             .font(.body)
                             .foregroundStyle(Color.accentColor)
                         Spacer()
@@ -212,8 +212,8 @@ struct HotkeyConfigView: View {
             SettingsToggleRow(
                 icon: "speaker.wave.2.fill",
                 iconColor: .accentColor,
-                title: "Phát âm thanh khi chuyển chế độ",
-                subtitle: "Phát beep khi bấm phím tắt",
+                title: L("Phát âm thanh khi chuyển chế độ"),
+                subtitle: L("Phát beep khi bấm phím tắt"),
                 isOn: bindable.beepOnModeSwitch
             )
             .padding(.top, 8)
@@ -225,8 +225,8 @@ struct HotkeyConfigView: View {
                 SettingsSliderRow(
                     icon: "speaker.wave.2",
                     iconColor: .accentColor,
-                    title: "Âm lượng beep",
-                    subtitle: "Điều chỉnh mức âm lượng tiếng beep",
+                    title: L("Âm lượng beep"),
+                    subtitle: L("Điều chỉnh mức âm lượng tiếng beep"),
                     minValue: 0.0,
                     maxValue: 1.0,
                     step: 0.01,
@@ -245,10 +245,10 @@ struct HotkeyConfigView: View {
     
     private var keyDisplayText: String {
         if isRecording {
-            return "Nhấn phím..."
+            return L("Nhấn phím...")
         }
         if appState.switchKeyCode == modifierOnlyKeyCode && !appState.switchKeyControl && !appState.switchKeyOption && !appState.switchKeyCommand && !appState.switchKeyShift && !appState.switchKeyFn {
-            return "Chưa đặt"
+            return L("Chưa đặt")
         }
         return HotkeyFormatter.switchHotkeyString(
             control: appState.switchKeyControl,
@@ -271,10 +271,10 @@ struct HotkeyConfigView: View {
 
     private var switchKey2DisplayText: String {
         if isRecordingSingle {
-            return "Nhấn phím..."
+            return L("Nhấn phím...")
         }
         if appState.switchKey2KeyCode == modifierOnlyKeyCode && !appState.switchKey2Control && !appState.switchKey2Option && !appState.switchKey2Command && !appState.switchKey2Shift && !appState.switchKey2Fn {
-            return "Chưa đặt"
+            return L("Chưa đặt")
         }
         return HotkeyFormatter.switchHotkeyString(
             control: appState.switchKey2Control,
@@ -316,7 +316,7 @@ struct HotkeyConfigView: View {
             parts.append(appState.switchKeyName)
         }
         
-        return parts.isEmpty ? "Chưa đặt" : parts.joined(separator: " + ")
+        return parts.isEmpty ? L("Chưa đặt") : parts.joined(separator: " + ")
     }
 
 }
@@ -574,8 +574,8 @@ struct PauseKeyConfigView: View {
             SettingsToggleRow(
                 icon: "pause.fill",
                 iconColor: .accentColor,
-                title: "Bật tính năng tạm dừng",
-                subtitle: "Nhấn giữ phím để tạm thời chuyển sang tiếng Anh",
+                title: L("Bật tính năng tạm dừng"),
+                subtitle: L("Nhấn giữ phím để tạm thời chuyển sang tiếng Anh"),
                 isOn: bindable.pauseKeyEnabled
             )
 
@@ -600,19 +600,19 @@ struct PauseKeyConfigView: View {
                         )
                     }
 
-                    Text("Mặc định: Option (⌥)")
+                    Text(L("Mặc định: Option (⌥)"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
 
                     // Conflict warnings
                     if hasPauseRestoreConflict {
-                        Label("Phím tạm dừng trùng với phím khôi phục", systemImage: "exclamationmark.triangle.fill")
+                        Label(L("Phím tạm dừng trùng với phím khôi phục"), systemImage: "exclamationmark.triangle.fill")
                             .font(.caption)
                             .foregroundStyle(.orange)
                     }
 
                     if hasPauseSwitchConflict {
-                        Label("Phím tạm dừng trùng với phím chuyển đổi ngôn ngữ", systemImage: "exclamationmark.triangle.fill")
+                        Label(L("Phím tạm dừng trùng với phím chuyển đổi ngôn ngữ"), systemImage: "exclamationmark.triangle.fill")
                             .font(.caption)
                             .foregroundStyle(.orange)
                     }
@@ -672,8 +672,8 @@ struct EmojiHotkeyConfigView: View {
             SettingsToggleRow(
                 icon: "smiley.fill",
                 iconColor: .accentColor,
-                title: "Bật phím tắt PHTV Picker",
-                subtitle: "Mở bảng tùy chọn Emoji, GIF, Sticker của PHTV",
+                title: L("Bật phím tắt PHTV Picker"),
+                subtitle: L("Mở bảng tùy chọn Emoji, GIF, Sticker của PHTV"),
                 isOn: bindable.enableEmojiHotkey
             )
 
@@ -683,7 +683,7 @@ struct EmojiHotkeyConfigView: View {
                 // Key Selection - Compact inline row
                 SettingsRowLayout {
                     HStack(spacing: 4) {
-                        Text("Phím tắt")
+                        Text(L("Phím tắt"))
                             .font(.body)
                             .foregroundStyle(.primary)
                     }
@@ -737,10 +737,10 @@ struct EmojiHotkeyConfigView: View {
 
     private var keyDisplayText: String {
         if isRecording {
-            return "Nhấn phím..."
+            return L("Nhấn phím...")
         }
         if appState.emojiHotkeyKeyCode == modifierOnlyKeyCode && appState.emojiHotkeyModifiers.isEmpty {
-            return "Chưa đặt"
+            return L("Chưa đặt")
         }
         return HotkeyFormatter.switchHotkeyString(
             control: appState.emojiHotkeyModifiers.contains(.control),

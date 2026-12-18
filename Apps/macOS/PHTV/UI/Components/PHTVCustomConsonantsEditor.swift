@@ -7,16 +7,16 @@ struct PHTVCustomConsonantsEditor: View {
 
     private var candidate: String? { PHTVCustomConsonants.normalizedEntry(draft) }
     private var validation: String? {
-        if entries.count >= PHTVCustomConsonants.maximumCount { return "Tối đa 64 phụ âm tùy chỉnh." }
+        if entries.count >= PHTVCustomConsonants.maximumCount { return L("Tối đa 64 phụ âm tùy chỉnh.") }
         guard !draft.isEmpty else { return nil }
-        guard let candidate else { return "Nhập 1–2 chữ cái phụ âm không dấu, ví dụ Z hoặc DZ." }
-        return entries.contains(candidate) ? "Phụ âm này đã có trong danh sách." : nil
+        guard let candidate else { return L("Nhập 1–2 chữ cái phụ âm không dấu, ví dụ Z hoặc DZ.") }
+        return entries.contains(candidate) ? L("Phụ âm này đã có trong danh sách.") : nil
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if entries.isEmpty {
-                Text("Chưa có phụ âm bổ sung.")
+                Text(L("Chưa có phụ âm bổ sung."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             } else {
@@ -34,8 +34,8 @@ struct PHTVCustomConsonantsEditor: View {
                                     .frame(width: 20, height: 20)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("Xoá phụ âm \(entry)")
-                            .help("Xoá \(entry)")
+                            .accessibilityLabel(L("Xoá phụ âm %@", "\(entry)"))
+                            .help(L("Xoá %@", "\(entry)"))
                         }
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)
@@ -49,18 +49,18 @@ struct PHTVCustomConsonantsEditor: View {
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 96)
                     .focused($inputFocused)
-                    .accessibilityLabel("Phụ âm mới, một hoặc hai chữ cái")
-                    .help("Nhập 1–2 chữ cái phụ âm không dấu. Không phân biệt hoa/thường.")
+                    .accessibilityLabel(L("Phụ âm mới, một hoặc hai chữ cái"))
+                    .help(L("Nhập 1–2 chữ cái phụ âm không dấu. Không phân biệt hoa/thường."))
                     .onSubmit(addEntry)
-                Button(action: addEntry) { Label("Thêm", systemImage: "plus") }
+                Button(action: addEntry) { Label(L("Thêm"), systemImage: "plus") }
                     .disabled(candidate == nil || validation != nil)
-                Button("Mặc định") {
+                Button(L("Mặc định")) {
                     entries = PHTVCustomConsonants.defaults
                     draft = ""
                 }
                 .disabled(entries == PHTVCustomConsonants.defaults)
-                .help("Khôi phục Z, F, W, J và DZ")
-                .accessibilityLabel("Khôi phục phụ âm mặc định")
+                .help(L("Khôi phục Z, F, W, J và DZ"))
+                .accessibilityLabel(L("Khôi phục phụ âm mặc định"))
             }
             .controlSize(.small)
             if let validation {

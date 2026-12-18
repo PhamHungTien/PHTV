@@ -98,11 +98,11 @@ func phtvDeferredRelaunchProcessArguments(
 @MainActor
 func phtvRunAccessibilityRevokedAlert() -> NSApplication.ModalResponse {
     let alert = NSAlert()
-    alert.messageText = "⚠️  Thiếu quyền nhập liệu!"
-    alert.informativeText = "PHTV cần quyền \(PHTVAccessibilityPermissionNaming.displayName) để hoạt động.\n\nỨng dụng sẽ tự kiểm tra và hoạt động lại khi bạn cấp quyền."
+    alert.messageText = L("⚠️  Thiếu quyền nhập liệu!")
+    alert.informativeText = L("PHTV cần quyền %@ để hoạt động.\n\nỨng dụng sẽ tự kiểm tra và hoạt động lại khi bạn cấp quyền.", "\(PHTVAccessibilityPermissionNaming.displayName)")
     alert.alertStyle = .warning
-    alert.addButton(withTitle: "Mở cài đặt")
-    alert.addButton(withTitle: "Đóng")
+    alert.addButton(withTitle: L("Mở cài đặt"))
+    alert.addButton(withTitle: L("Đóng"))
     return alert.runModal()
 }
 

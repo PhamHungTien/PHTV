@@ -23,13 +23,13 @@ enum ClipboardHistoryPasteService {
         var errorDescription: String? {
             switch self {
             case .unavailable:
-                return "Nội dung này không còn khả dụng. Clipboard hiện tại được giữ nguyên."
+                return L("Nội dung này không còn khả dụng. Clipboard hiện tại được giữ nguyên.")
             case .invalidImage:
-                return "Không thể đọc hình ảnh này. Clipboard hiện tại được giữ nguyên."
+                return L("Không thể đọc hình ảnh này. Clipboard hiện tại được giữ nguyên.")
             case .preparationFailed:
-                return "Không thể chuẩn bị nội dung để dán. Clipboard hiện tại được giữ nguyên."
+                return L("Không thể chuẩn bị nội dung để dán. Clipboard hiện tại được giữ nguyên.")
             case .writeFailed:
-                return "Không thể ghi nội dung vào Clipboard. Nội dung chưa được dán; hãy thử lại."
+                return L("Không thể ghi nội dung vào Clipboard. Nội dung chưa được dán; hãy thử lại.")
             }
         }
     }

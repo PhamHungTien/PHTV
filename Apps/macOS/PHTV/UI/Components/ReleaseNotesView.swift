@@ -25,10 +25,10 @@ struct ReleaseNotesView: View {
             // Header
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Ghi chú phát hành")
+                    Text(L("Ghi chú phát hành"))
                         .font(.title2.bold())
 
-                    Text("Phiên bản \(info.version)")
+                    Text(L("Phiên bản %@", "\(info.version)"))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -54,10 +54,10 @@ struct ReleaseNotesView: View {
                     Image(systemName: "doc.text")
                         .font(.system(size: 40))
                         .foregroundStyle(.secondary)
-                    Text("Không có ghi chú phát hành")
+                    Text(L("Không có ghi chú phát hành"))
                         .font(.headline)
                         .foregroundStyle(.secondary)
-                    Text("Xem chi tiết tại trang phát hành trên GitHub")
+                    Text(L("Xem chi tiết tại trang phát hành trên GitHub"))
                         .font(.subheadline)
                         .foregroundStyle(.tertiary)
                 }
@@ -71,7 +71,7 @@ struct ReleaseNotesView: View {
 
             // Footer
             HStack {
-                Button("Đóng") {
+                Button(L("Đóng")) {
                     dismiss()
                 }
                 .keyboardShortcut(.cancelAction)
@@ -83,7 +83,7 @@ struct ReleaseNotesView: View {
                         openURL(url)
                     }
                 } label: {
-                    Label("Tải xuống", systemImage: "arrow.down.circle.fill")
+                    Label(L("Tải xuống"), systemImage: "arrow.down.circle.fill")
                 }
                 .keyboardShortcut(.defaultAction)
                 .tint(.accentColor)
@@ -216,7 +216,7 @@ struct ReleaseNotesHTML: NSViewRepresentable {
 #Preview {
     ReleaseNotesView(info: UpdateBannerInfo(
         version: "1.3.1",
-        releaseNotes: "<h3>Tính năng mới</h3><ul><li>Tính năng A</li><li>Tính năng B</li></ul>",
+        releaseNotes: L("<h3>Tính năng mới</h3><ul><li>Tính năng A</li><li>Tính năng B</li></ul>"),
         downloadURL: "https://github.com/PhamHungTien/PHTV/releases/latest"
     ))
 }

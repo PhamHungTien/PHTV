@@ -4,9 +4,9 @@ import AppKit
 final class SettingsBackupService {
     static func stopToProtectData(after error: Error) -> Never {
         let alert = NSAlert()
-        alert.messageText = "Chưa thể phục hồi lần nhập dữ liệu bị gián đoạn"
+        alert.messageText = L("Chưa thể phục hồi lần nhập dữ liệu bị gián đoạn")
         alert.informativeText = error.localizedDescription
-        alert.addButton(withTitle: "Thoát để bảo vệ dữ liệu")
+        alert.addButton(withTitle: L("Thoát để bảo vệ dữ liệu"))
         alert.runModal()
         // Do not run normal termination persistence over an unfinished journal.
         exit(EXIT_FAILURE)
@@ -32,7 +32,7 @@ final class SettingsBackupService {
     }
 
     nonisolated static func decode(_ data: Data) throws -> SettingsBackup {
-        guard data.count <= 512 * 1024 * 1024 else { throw BackupError.invalid("file vượt 512 MB") }
+        guard data.count <= 512 * 1024 * 1024 else { throw BackupError.invalid(L("file vượt 512 MB")) }
         let backup = try JSONDecoder().decode(SettingsBackup.self, from: data)
         try SettingsBackupSchema.validate(backup)
         return backup
@@ -40,13 +40,13 @@ final class SettingsBackupService {
 
     static func read(_ url: URL) throws -> SettingsBackup {
         let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-        guard size <= 512 * 1024 * 1024 else { throw BackupError.invalid("file vượt 512 MB") }
+        guard size <= 512 * 1024 * 1024 else { throw BackupError.invalid(L("file vượt 512 MB")) }
         return try decode(Data(contentsOf: url))
     }
 
     private func stored<T: Decodable>(_ type: T.Type, key: String, fallback: T) throws -> T {
         guard let value = defaults.object(forKey: key) else { return fallback }
-        guard let data = value as? Data else { throw BackupError.invalid("dữ liệu đang lưu: \(key)") }
+        guard let data = value as? Data else { throw BackupError.invalid(L("dữ liệu đang lưu: %@", "\(key)")) }
         return try JSONDecoder().decode(type, from: data)
     }
 
@@ -85,11 +85,11 @@ final class SettingsBackupService {
         func readCache(_ path: String) throws -> Data {
             let url = URL(fileURLWithPath: path).resolvingSymlinksInPath()
             let cacheRoot = root.appendingPathComponent("ClipboardHistoryFiles").resolvingSymlinksInPath().path + "/"
-            guard url.path.hasPrefix(cacheRoot) else { throw BackupError.invalid("cache ngoài thư mục PHTV") }
+            guard url.path.hasPrefix(cacheRoot) else { throw BackupError.invalid(L("cache ngoài thư mục PHTV")) }
             let size = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
             guard size.isRegularFile == true, let count = size.fileSize,
                   count <= 256 * 1024 * 1024 - totalBytes else {
-                throw BackupError.invalid("dữ liệu đính kèm vượt 256 MB")
+                throw BackupError.invalid(L("dữ liệu đính kèm vượt 256 MB"))
             }
             let data = try Data(contentsOf: url)
             totalBytes += data.count
@@ -190,7 +190,7 @@ final class SettingsBackupService {
         let asset = components.count == 3 && components[0] == "ClipboardHistoryFiles"
             && UUID(uuidString: String(components[1])) != nil
             && !components[2].isEmpty && components[2] != "." && components[2] != ".."
-        guard knownFile || asset else { throw BackupError.invalid("đường dẫn dữ liệu") }
+        guard knownFile || asset else { throw BackupError.invalid(L("đường dẫn dữ liệu")) }
         // resolvingSymlinksInPath may leave a nonexistent leaf unresolved. Check
         // each existing ancestor, not just the final URL, before creating it.
         var ancestor = root
@@ -198,12 +198,12 @@ final class SettingsBackupService {
             ancestor.appendPathComponent(String(component))
             if let attributes = try? fm.attributesOfItem(atPath: ancestor.path),
                attributes[.type] as? FileAttributeType == .typeSymbolicLink {
-                throw BackupError.invalid("đường dẫn cache là symlink")
+                throw BackupError.invalid(L("đường dẫn cache là symlink"))
             }
         }
         let url = root.appendingPathComponent(relative)
         guard url.resolvingSymlinksInPath().path.hasPrefix(root.resolvingSymlinksInPath().path + "/")
-        else { throw BackupError.invalid("đường dẫn symlink ngoài kho dữ liệu") }
+        else { throw BackupError.invalid(L("đường dẫn symlink ngoài kho dữ liệu")) }
         return url
     }
 

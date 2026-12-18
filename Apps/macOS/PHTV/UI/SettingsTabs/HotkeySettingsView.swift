@@ -32,8 +32,8 @@ struct HotkeySettingsView: View {
             LazyVStack(spacing: SettingsLayout.sectionSpacing) {
                 // Hotkey Configuration
                 SettingsCard(
-                    title: "Chuyển chế độ gõ",
-                    subtitle: "Đổi nhanh giữa Tiếng Việt và Tiếng Anh",
+                    title: L("Chuyển chế độ gõ"),
+                    subtitle: L("Đổi nhanh giữa Tiếng Việt và Tiếng Anh"),
                     icon: "command.circle.fill"
                 ) {
                     HotkeyConfigView()
@@ -41,16 +41,16 @@ struct HotkeySettingsView: View {
 
                 // Restore to Raw Keys Feature
                 SettingsCard(
-                    title: "Khôi phục ký tự",
-                    subtitle: "Hoàn tác nhanh khi gõ sai",
+                    title: L("Khôi phục ký tự"),
+                    subtitle: L("Hoàn tác nhanh khi gõ sai"),
                     icon: "arrow.uturn.backward.circle.fill"
                 ) {
                     VStack(spacing: 0) {
                         SettingsToggleRow(
                             icon: "arrow.uturn.backward.circle.fill",
                             iconColor: .accentColor,
-                            title: "Hoàn tác về ký tự gốc",
-                            subtitle: "Dùng phím hoàn tác để trả về ký tự trước khi biến đổi",
+                            title: L("Hoàn tác về ký tự gốc"),
+                            subtitle: L("Dùng phím hoàn tác để trả về ký tự trước khi biến đổi"),
                             isOn: bindable.restoreOnEscape
                         )
 
@@ -71,7 +71,7 @@ struct HotkeySettingsView: View {
 
                                 // Conflict warning
                                 if hasRestoreHotkeyConflict {
-                                    Label("Phím hoàn tác trùng với phím bổ trợ của phím tắt chuyển chế độ", systemImage: "exclamationmark.triangle.fill")
+                                    Label(L("Phím hoàn tác trùng với phím bổ trợ của phím tắt chuyển chế độ"), systemImage: "exclamationmark.triangle.fill")
                                         .font(.caption)
                                         .foregroundStyle(.orange)
                                 }
@@ -83,8 +83,8 @@ struct HotkeySettingsView: View {
 
                 // Pause Key Configuration
                 SettingsCard(
-                    title: "Tạm dừng gõ tiếng Việt",
-                    subtitle: "Tạm ngưng bộ gõ khi cần nhập liệu đặc biệt",
+                    title: L("Tạm dừng gõ tiếng Việt"),
+                    subtitle: L("Tạm ngưng bộ gõ khi cần nhập liệu đặc biệt"),
                     icon: "pause.circle.fill"
                 ) {
                     PauseKeyConfigView()

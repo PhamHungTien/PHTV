@@ -46,9 +46,11 @@ struct PHTVApp: App {
     }
 
     var body: some Scene {
+        // Reading the language rebuilds the window title and commands when it changes.
+        let _ = PHTVLanguageModel.shared.language
         // Menu bar icon and menu are managed by StatusBarMenuManager (NSStatusItem + NSMenu).
         // This gives native submenu hover behavior that SwiftUI MenuBarExtra lacks.
-        Window("Cài đặt PHTV", id: "settings-main") {
+        Window(L("Cài đặt PHTV"), id: "settings-main") {
             SettingsWindowContent()
                 .environment(AppState.shared)
         }

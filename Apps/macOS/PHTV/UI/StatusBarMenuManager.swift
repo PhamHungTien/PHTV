@@ -89,9 +89,9 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
 
     var diagnosticState: String {
         if isSuspendedForSystemTransition {
-            return "Đang chờ macOS khôi phục menu bar"
+            return L("Đang chờ macOS khôi phục menu bar")
         }
-        return statusItem == nil ? "Chưa khởi tạo" : "Swift lifecycle đang hoạt động"
+        return statusItem == nil ? L("Chưa khởi tạo") : L("Swift lifecycle đang hoạt động")
     }
 
     private func setupIconObserversIfNeeded() {
@@ -267,20 +267,21 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         addLanguagePicker(to: menu)
         menu.addItem(.separator())
 
-        menu.addItem(submenu("Bộ gõ", image: "keyboard.fill", build: buildBoGoMenu))
-        menu.addItem(submenu("Tính năng", image: "star.fill", build: buildTinhNangMenu))
-        menu.addItem(submenu("Tương thích", image: "wrench.and.screwdriver.fill", build: buildTuongThichMenu))
-        menu.addItem(submenu("Hệ thống", image: "gearshape.fill", build: buildHeThongMenu))
+        menu.addItem(submenu(L("Bộ gõ"), image: "keyboard.fill", build: buildBoGoMenu))
+        menu.addItem(submenu(L("Tính năng"), image: "star.fill", build: buildTinhNangMenu))
+        menu.addItem(submenu(L("Tương thích"), image: "wrench.and.screwdriver.fill", build: buildTuongThichMenu))
+        menu.addItem(submenu(L("Hệ thống"), image: "gearshape.fill", build: buildHeThongMenu))
+        menu.addItem(submenu(Self.interfaceLanguageMenuTitle, image: "globe", build: buildInterfaceLanguageMenu))
 
         menu.addItem(.separator())
 
-        menu.addItem(submenu("Công cụ", image: "hammer.fill", build: buildCongCuMenu))
+        menu.addItem(submenu(L("Công cụ"), image: "hammer.fill", build: buildCongCuMenu))
 
         menu.addItem(.separator())
 
-        menu.addItem(submenu("Các mục cài đặt", image: "slider.horizontal.3", build: buildSettingsMenu))
+        menu.addItem(submenu(L("Các mục cài đặt"), image: "slider.horizontal.3", build: buildSettingsMenu))
 
-        let settingsItem = NSMenuItem(title: "Mở Cài đặt...", action: #selector(openSettings), keyEquivalent: ",")
+        let settingsItem = NSMenuItem(title: L("Mở Cài đặt..."), action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.keyEquivalentModifierMask = .command
         settingsItem.target = self
         settingsItem.image = sfImage("slider.horizontal.3")
@@ -289,14 +290,14 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         let version = PHTVBuildInfo.displayVersion
-        let aboutItem = actionItem("Giới thiệu PHTV...", image: "info.circle", sel: #selector(openAbout))
+        let aboutItem = actionItem(L("Giới thiệu PHTV..."), image: "info.circle", sel: #selector(openAbout))
         aboutItem.toolTip = "PHTV \(version)"
         menu.addItem(aboutItem)
-        menu.addItem(submenu("Hỗ trợ", image: "questionmark.circle", build: buildSupportMenu))
+        menu.addItem(submenu(L("Hỗ trợ"), image: "questionmark.circle", build: buildSupportMenu))
 
         menu.addItem(.separator())
 
-        let quitItem = NSMenuItem(title: "Thoát hoàn toàn PHTV", action: #selector(quitApp), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: L("Thoát hoàn toàn PHTV"), action: #selector(quitApp), keyEquivalent: "q")
         quitItem.keyEquivalentModifierMask = .command
         quitItem.target = self
         quitItem.image = sfImage("power")
@@ -313,13 +314,13 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         let header = NSMenuItem(title: warning.title, action: nil, keyEquivalent: "")
         header.isEnabled = false
         header.image = sfImage("lock.fill")
-        header.toolTip = "Khi Nhập liệu bảo mật bật, macOS chặn phím tới bộ gõ nên PHTV không thêm dấu được, khởi động lại PHTV cũng vậy. Thoát ứng dụng đang giữ chế độ này là cách chắc chắn để gõ lại."
+        header.toolTip = L("Khi Nhập liệu bảo mật bật, macOS chặn phím tới bộ gõ nên PHTV không thêm dấu được, khởi động lại PHTV cũng vậy. Thoát ứng dụng đang giữ chế độ này là cách chắc chắn để gõ lại.")
         menu.addItem(header)
 
         if let pid = warning.quitTargetPID, let name = warning.quitTargetName,
            NSRunningApplication(processIdentifier: pid) != nil {
             let item = NSMenuItem(
-                title: "Thoát \(name)",
+                title: L("Thoát %@", "\(name)"),
                 action: #selector(quitSecureInputHolder(_:)),
                 keyEquivalent: "")
             item.target = self
@@ -331,7 +332,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         if let pid = warning.switchTargetPID, let name = warning.switchTargetName,
            NSRunningApplication(processIdentifier: pid)?.bundleURL != nil {
             let item = NSMenuItem(
-                title: "Chuyển qua \(name) rồi quay lại",
+                title: L("Chuyển qua %@ rồi quay lại", "\(name)"),
                 action: #selector(bounceSecureInputHolder(_:)),
                 keyEquivalent: "")
             item.target = self
@@ -401,13 +402,13 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
             keyCode: appState.switchKeyCode,
             keyName: appState.switchKeyName
         )
-        let header = NSMenuItem(title: "Chế độ gõ (\(hotkey))", action: nil, keyEquivalent: "")
+        let header = NSMenuItem(title: L("Chế độ gõ (%@)", "\(hotkey)"), action: nil, keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
 
         if isEnglishLocked {
             let lockItem = NSMenuItem(
-                title: "Đang khóa tiếng Anh trong ứng dụng này",
+                title: L("Đang khóa tiếng Anh trong ứng dụng này"),
                 action: nil,
                 keyEquivalent: ""
             )
@@ -417,7 +418,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         }
 
         let vietnameseItem = radioItem(
-            "Tiếng Việt",
+            L("Tiếng Việt"),
             image: "v.circle",
             on: !isEnglishLocked && appState.isEnabled,
             sel: #selector(setVietnamese)
@@ -426,7 +427,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         menu.addItem(vietnameseItem)
         menu.addItem(
             radioItem(
-                "Tiếng Anh",
+                L("Tiếng Anh"),
                 image: "e.circle",
                 on: isEnglishLocked || !appState.isEnabled,
                 sel: #selector(setEnglish)
@@ -439,7 +440,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
     private func buildBoGoMenu() -> NSMenu {
         let m = NSMenu()
 
-        sectionHeader("Phương pháp gõ", in: m)
+        sectionHeader(L("Phương pháp gõ"), in: m)
         for method in InputMethod.allCases {
             m.addItem(closureRadio(method.displayName, on: appState.inputMethod == method) {
                 AppState.shared.inputMethod = method
@@ -448,7 +449,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
 
         m.addItem(.separator())
 
-        sectionHeader("Bảng mã", in: m)
+        sectionHeader(L("Bảng mã"), in: m)
         for table in CodeTable.allCases {
             m.addItem(closureRadio(table.displayName, on: appState.codeTable == table) {
                 AppState.shared.codeTable = table
@@ -457,30 +458,30 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
 
         m.addItem(.separator())
 
-        sectionHeader("Tùy chọn nhập", in: m)
-        m.addItem(closureToggle("Gõ nhanh Telex", image: "hare", on: appState.quickTelex) {
+        sectionHeader(L("Tùy chọn nhập"), in: m)
+        m.addItem(closureToggle(L("Gõ nhanh Telex"), image: "hare", on: appState.quickTelex) {
             AppState.shared.quickTelex.toggle()
         })
-        m.addItem(closureToggle("Viết hoa đầu câu", image: "textformat.size.larger", on: appState.upperCaseFirstChar) {
+        m.addItem(closureToggle(L("Viết hoa đầu câu"), image: "textformat.size.larger", on: appState.upperCaseFirstChar) {
             AppState.shared.upperCaseFirstChar.toggle()
         })
-        m.addItem(closureToggle("Phụ âm tùy chỉnh", image: "character.cursor.ibeam", on: appState.allowConsonantZFWJ) {
+        m.addItem(closureToggle(L("Phụ âm tùy chỉnh"), image: "character.cursor.ibeam", on: appState.allowConsonantZFWJ) {
             AppState.shared.allowConsonantZFWJ.toggle()
         })
-        m.addItem(closureToggle("Phụ âm đầu nhanh", image: "arrow.right.to.line", on: appState.quickStartConsonant) {
+        m.addItem(closureToggle(L("Phụ âm đầu nhanh"), image: "arrow.right.to.line", on: appState.quickStartConsonant) {
             AppState.shared.quickStartConsonant.toggle()
         })
-        m.addItem(closureToggle("Phụ âm cuối nhanh", image: "arrow.left.to.line", on: appState.quickEndConsonant) {
+        m.addItem(closureToggle(L("Phụ âm cuối nhanh"), image: "arrow.left.to.line", on: appState.quickEndConsonant) {
             AppState.shared.quickEndConsonant.toggle()
         })
 
         m.addItem(.separator())
 
-        sectionHeader("Chính tả", in: m)
-        m.addItem(closureToggle("Kiểm tra chính tả", image: "textformat.abc.dottedunderline", on: appState.checkSpelling) {
+        sectionHeader(L("Chính tả"), in: m)
+        m.addItem(closureToggle(L("Kiểm tra chính tả"), image: "textformat.abc.dottedunderline", on: appState.checkSpelling) {
             AppState.shared.checkSpelling.toggle()
         })
-        m.addItem(closureToggle("Chính tả mới (oà, uý)", image: "textformat.abc", on: appState.useModernOrthography) {
+        m.addItem(closureToggle(L("Chính tả mới (oà, uý)"), image: "textformat.abc", on: appState.useModernOrthography) {
             AppState.shared.useModernOrthography.toggle()
         })
 
@@ -490,52 +491,52 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
     private func buildTinhNangMenu() -> NSMenu {
         let m = NSMenu()
 
-        sectionHeader("Khôi phục", in: m)
-        m.addItem(closureToggle("Tự động khôi phục từ", image: "character.bubble", on: appState.autoRestoreEnglishWord) {
+        sectionHeader(L("Khôi phục"), in: m)
+        m.addItem(closureToggle(L("Tự động khôi phục từ"), image: "character.bubble", on: appState.autoRestoreEnglishWord) {
             AppState.shared.autoRestoreEnglishWord.toggle()
         })
 
         m.addItem(.separator())
 
-        sectionHeader("Gõ tắt", in: m)
-        m.addItem(closureToggle("Bật gõ tắt", image: "text.badge.plus", on: appState.useMacro) {
+        sectionHeader(L("Gõ tắt"), in: m)
+        m.addItem(closureToggle(L("Bật gõ tắt"), image: "text.badge.plus", on: appState.useMacro) {
             AppState.shared.useMacro.toggle()
         })
-        m.addItem(closureToggle("Gõ tắt khi ở chế độ Anh", image: "character.book.closed", on: appState.useMacroInEnglishMode) {
+        m.addItem(closureToggle(L("Gõ tắt khi ở chế độ Anh"), image: "character.book.closed", on: appState.useMacroInEnglishMode) {
             AppState.shared.useMacroInEnglishMode.toggle()
         })
-        m.addItem(closureToggle("Tự động viết hoa macro", image: "textformat.size", on: appState.autoCapsMacro) {
+        m.addItem(closureToggle(L("Tự động viết hoa macro"), image: "textformat.size", on: appState.autoCapsMacro) {
             AppState.shared.autoCapsMacro.toggle()
         })
 
         m.addItem(.separator())
 
         sectionHeader("Clipboard", in: m)
-        m.addItem(closureToggle("Ghi lại lịch sử", image: "clock.arrow.circlepath", on: appState.enableClipboardHistory) {
+        m.addItem(closureToggle(L("Ghi lại lịch sử"), image: "clock.arrow.circlepath", on: appState.enableClipboardHistory) {
             AppState.shared.enableClipboardHistory.toggle()
         })
 
-        m.addItem(closureToggle("Bỏ qua nội dung nhạy cảm", image: "lock.shield", on: appState.skipSensitiveClipboardContent) {
+        m.addItem(closureToggle(L("Bỏ qua nội dung nhạy cảm"), image: "lock.shield", on: appState.skipSensitiveClipboardContent) {
             AppState.shared.skipSensitiveClipboardContent.toggle()
         })
 
         m.addItem(.separator())
 
-        sectionHeader("Chuyển đổi thông minh", in: m)
-        m.addItem(closureToggle("Chuyển thông minh theo ứng dụng", image: "brain", on: appState.useSmartSwitchKey) {
+        sectionHeader(L("Chuyển đổi thông minh"), in: m)
+        m.addItem(closureToggle(L("Chuyển thông minh theo ứng dụng"), image: "brain", on: appState.useSmartSwitchKey) {
             AppState.shared.useSmartSwitchKey.toggle()
         })
-        m.addItem(closureToggle("Nhớ bảng mã theo ứng dụng", image: "memories", on: appState.rememberCode) {
+        m.addItem(closureToggle(L("Nhớ bảng mã theo ứng dụng"), image: "memories", on: appState.rememberCode) {
             AppState.shared.rememberCode.toggle()
         })
 
         m.addItem(.separator())
 
-        sectionHeader("Tạm dừng & phục hồi", in: m)
-        m.addItem(closureToggle("Khôi phục khi nhấn \(appState.restoreKey.symbol)", image: "escape", on: appState.restoreOnEscape) {
+        sectionHeader(L("Tạm dừng & phục hồi"), in: m)
+        m.addItem(closureToggle(L("Khôi phục khi nhấn %@", "\(appState.restoreKey.symbol)"), image: "escape", on: appState.restoreOnEscape) {
             AppState.shared.restoreOnEscape.toggle()
         })
-        m.addItem(closureToggle("Tạm dừng khi giữ \(appState.pauseKeyName)", image: "pause.circle", on: appState.pauseKeyEnabled) {
+        m.addItem(closureToggle(L("Tạm dừng khi giữ %@", "\(appState.pauseKeyName)"), image: "pause.circle", on: appState.pauseKeyEnabled) {
             AppState.shared.pauseKeyEnabled.toggle()
         })
 
@@ -544,10 +545,10 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
 
     private func buildTuongThichMenu() -> NSMenu {
         let m = NSMenu()
-        m.addItem(closureToggle("Gửi phím từng bước", image: "arrow.down.to.line.compact", on: appState.sendKeyStepByStep) {
+        m.addItem(closureToggle(L("Gửi phím từng bước"), image: "arrow.down.to.line.compact", on: appState.sendKeyStepByStep) {
             AppState.shared.sendKeyStepByStep.toggle()
         })
-        m.addItem(closureToggle("Tương thích layout", image: "keyboard.badge.ellipsis", on: appState.performLayoutCompat) {
+        m.addItem(closureToggle(L("Tương thích layout"), image: "keyboard.badge.ellipsis", on: appState.performLayoutCompat) {
             AppState.shared.performLayoutCompat.toggle()
         })
         return m
@@ -555,13 +556,13 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
 
     private func buildHeThongMenu() -> NSMenu {
         let m = NSMenu()
-        m.addItem(closureToggle("Khởi động cùng máy", image: "power.circle", on: appState.runOnStartup) {
+        m.addItem(closureToggle(L("Khởi động cùng máy"), image: "power.circle", on: appState.runOnStartup) {
             AppState.shared.runOnStartup.toggle()
         })
-        m.addItem(closureToggle("Hiện icon trên Dock", image: "dock.rectangle", on: appState.showIconOnDock) {
+        m.addItem(closureToggle(L("Hiện icon trên Dock"), image: "dock.rectangle", on: appState.showIconOnDock) {
             AppState.shared.showIconOnDock.toggle()
         })
-        m.addItem(closureToggle("Âm thanh khi chuyển chế độ", image: "speaker.wave.2", on: appState.beepOnModeSwitch) {
+        m.addItem(closureToggle(L("Âm thanh khi chuyển chế độ"), image: "speaker.wave.2", on: appState.beepOnModeSwitch) {
             AppState.shared.beepOnModeSwitch.toggle()
         })
 
@@ -569,63 +570,79 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
 
         switch appState.typingRuntimeHealth.phase {
         case .ready:
-            let item = NSMenuItem(title: "Đã cấp quyền nhập liệu", action: nil, keyEquivalent: "")
+            let item = NSMenuItem(title: L("Đã cấp quyền nhập liệu"), action: nil, keyEquivalent: "")
             item.image = sfImage("checkmark.shield")
             item.isEnabled = false
             m.addItem(item)
         case .relaunchPending:
-            let item = NSMenuItem(title: "Đang tự khởi động lại để nhận quyền", action: nil, keyEquivalent: "")
+            let item = NSMenuItem(title: L("Đang tự khởi động lại để nhận quyền"), action: nil, keyEquivalent: "")
             item.image = sfImage("arrow.clockwise.circle")
             item.isEnabled = false
             m.addItem(item)
         case .waitingForEventTap:
-            let item = NSMenuItem(title: "Đã cấp đủ quyền, đang khởi tạo", action: nil, keyEquivalent: "")
+            let item = NSMenuItem(title: L("Đã cấp đủ quyền, đang khởi tạo"), action: nil, keyEquivalent: "")
             item.image = sfImage("clock.badge.exclamationmark")
             item.isEnabled = false
             m.addItem(item)
         case .accessibilityRequired:
-            m.addItem(actionItem("Cần cấp quyền \(PHTVAccessibilityPermissionNaming.displayName)", image: "exclamationmark.shield", sel: #selector(openAccessibilityPrefs)))
+            m.addItem(actionItem(L("Cần cấp quyền %@", "\(PHTVAccessibilityPermissionNaming.displayName)"), image: "exclamationmark.shield", sel: #selector(openAccessibilityPrefs)))
         }
 
         if appState.typingRuntimeHealth.phase != .accessibilityRequired {
-            let refresh = closureAction("Làm mới bộ gõ", image: "arrow.triangle.2.circlepath") {
+            let refresh = closureAction(L("Làm mới bộ gõ"), image: "arrow.triangle.2.circlepath") {
                 Task { @MainActor in
                     PHTVEventTapService.rebuildTap(reason: "menu")
                 }
             }
-            refresh.toolTip = "Khởi tạo lại phần nhận phím của PHTV mà không cần thoát ứng dụng."
+            refresh.toolTip = L("Khởi tạo lại phần nhận phím của PHTV mà không cần thoát ứng dụng.")
             m.addItem(refresh)
         }
 
         return m
     }
 
+    /// Named in both languages so it can be found whichever one is showing.
+    static let interfaceLanguageMenuTitle = "Ngôn ngữ · Language"
+
+    private func buildInterfaceLanguageMenu() -> NSMenu {
+        let m = NSMenu()
+        let current = PHTVLocalization.language
+        for language in PHTVInterfaceLanguage.allCases {
+            m.addItem(closureRadio(language.nativeName, on: language == current) {
+                Task { @MainActor in
+                    PHTVLanguageModel.shared.select(language)
+                }
+            })
+        }
+        return m
+    }
+
     private func buildCongCuMenu() -> NSMenu {
         let m = NSMenu()
 
-        m.addItem(closureAction("Mở PHTV Picker", image: "face.smiling") {
+        m.addItem(closureAction(L("Mở PHTV Picker"), image: "face.smiling") {
             EmojiHotkeyBridge.openEmojiPicker()
         })
-        m.addItem(closureAction("Mở Clipboard", image: "doc.on.clipboard") {
+        m.addItem(closureAction(L("Mở Clipboard"), image: "doc.on.clipboard") {
             ClipboardHistoryManager.shared.show()
         })
-        m.addItem(closureAction("Quản lý gõ tắt...", image: "text.badge.plus") {
+        m.addItem(closureAction(L("Quản lý gõ tắt..."), image: "text.badge.plus") {
             self.openSettingsTab(.macro)
         })
         m.addItem(.separator())
 
-        sectionHeader("Chuyển nhanh Clipboard", in: m)
+        sectionHeader(L("Chuyển nhanh Clipboard"), in: m)
         m.addItem(closureAction("TCVN3 → Unicode", image: "arrow.right") { self.quickConvert(from: 1, to: 0) })
         m.addItem(closureAction("VNI → Unicode", image: "arrow.right") { self.quickConvert(from: 2, to: 0) })
         m.addItem(closureAction("Unicode → TCVN3", image: "arrow.right") { self.quickConvert(from: 0, to: 1) })
-        m.addItem(closureAction("Tổ hợp → Unicode", image: "arrow.right") { self.quickConvert(from: 3, to: 0) })
+        m.addItem(closureAction(L("Tổ hợp → Unicode"), image: "arrow.right") { self.quickConvert(from: 3, to: 0) })
 
         m.addItem(.separator())
-        m.addItem(actionItem("Chuyển đổi bảng mã...", image: "arrow.triangle.2.circlepath", sel: #selector(openConvertTool)))
-        m.addItem(actionItem("Lau bàn phím...", image: "keyboard.badge.eye", sel: #selector(openKeyboardCleaning)))
+        m.addItem(actionItem(L("Chuyển đổi bảng mã..."), image: "arrow.triangle.2.circlepath", sel: #selector(openConvertTool)))
+        m.addItem(actionItem(L("Lau bàn phím..."), image: "keyboard.badge.eye", sel: #selector(openKeyboardCleaning)))
 
         if PHTVKeyboardCleaningService.isCleaningActive() {
-            m.addItem(actionItem("Dừng lau bàn phím", image: "stop.circle", sel: #selector(stopKeyboardCleaning)))
+            m.addItem(actionItem(L("Dừng lau bàn phím"), image: "stop.circle", sel: #selector(stopKeyboardCleaning)))
         }
 
         return m
@@ -633,11 +650,11 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
 
     private func buildSupportMenu() -> NSMenu {
         let menu = NSMenu()
-        menu.addItem(actionItem("Hướng dẫn sử dụng", image: "book", sel: #selector(openHelp)))
-        menu.addItem(closureAction("Báo lỗi...", image: "ladybug") { self.openSettingsTab(.bugReport) })
-        menu.addItem(actionItem("Ủng hộ PHTV...", image: "heart", sel: #selector(openDonate)))
+        menu.addItem(actionItem(L("Hướng dẫn sử dụng"), image: "book", sel: #selector(openHelp)))
+        menu.addItem(closureAction(L("Báo lỗi..."), image: "ladybug") { self.openSettingsTab(.bugReport) })
+        menu.addItem(actionItem(L("Ủng hộ PHTV..."), image: "heart", sel: #selector(openDonate)))
         menu.addItem(.separator())
-        menu.addItem(actionItem("Kiểm tra cập nhật...", image: "arrow.down.circle", sel: #selector(checkUpdates)))
+        menu.addItem(actionItem(L("Kiểm tra cập nhật..."), image: "arrow.down.circle", sel: #selector(checkUpdates)))
         return menu
     }
 

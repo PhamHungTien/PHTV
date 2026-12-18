@@ -435,7 +435,7 @@ struct GlassCloseButton: View {
         .adaptiveBorderedButtonStyle()
         .buttonBorderShape(.circle)
         .controlSize(.regular)
-        .accessibilityLabel("Đóng")
+        .accessibilityLabel(L("Đóng"))
     }
 }
 

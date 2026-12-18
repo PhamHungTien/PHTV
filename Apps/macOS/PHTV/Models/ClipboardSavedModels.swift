@@ -16,8 +16,8 @@ enum ClipboardPanelSection: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .history: return "Lịch sử"
-        case .saved: return "Mục đã lưu"
+        case .history: return L("Lịch sử")
+        case .saved: return L("Mục đã lưu")
         }
     }
 }
@@ -75,15 +75,15 @@ enum ClipboardSavedLibraryError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .emptyGroupName: return "Hãy nhập tên nhóm."
-        case .groupNameTooLong: return "Tên nhóm không được dài quá 40 ký tự."
-        case .duplicateGroupName: return "Đã có một nhóm cùng tên."
-        case .emptyTitle: return "Hãy nhập tên cho mục đã lưu."
-        case .titleTooLong: return "Tên mục không được dài quá 80 ký tự."
-        case .emptyContent: return "Hãy nhập nội dung cần lưu."
-        case .contentTooLong: return "Nội dung không được dài quá 50.000 ký tự."
-        case .missingGroup: return "Nhóm đã chọn không còn tồn tại."
-        case .missingItem: return "Mục đã lưu không còn tồn tại."
+        case .emptyGroupName: return L("Hãy nhập tên nhóm.")
+        case .groupNameTooLong: return L("Tên nhóm không được dài quá 40 ký tự.")
+        case .duplicateGroupName: return L("Đã có một nhóm cùng tên.")
+        case .emptyTitle: return L("Hãy nhập tên cho mục đã lưu.")
+        case .titleTooLong: return L("Tên mục không được dài quá 80 ký tự.")
+        case .emptyContent: return L("Hãy nhập nội dung cần lưu.")
+        case .contentTooLong: return L("Nội dung không được dài quá 50.000 ký tự.")
+        case .missingGroup: return L("Nhóm đã chọn không còn tồn tại.")
+        case .missingItem: return L("Mục đã lưu không còn tồn tại.")
         }
     }
 }
@@ -185,8 +185,8 @@ struct ClipboardSavedLibrary: Codable, Equatable {
     }
 
     func groupName(for groupID: UUID?) -> String {
-        guard let groupID else { return "Chưa phân loại" }
-        return groups.first(where: { $0.id == groupID })?.name ?? "Chưa phân loại"
+        guard let groupID else { return L("Chưa phân loại") }
+        return groups.first(where: { $0.id == groupID })?.name ?? L("Chưa phân loại")
     }
 
     func matchingItems(searchText: String, groupID: UUID? = nil, includesAllGroups: Bool = true) -> [ClipboardSavedItem] {

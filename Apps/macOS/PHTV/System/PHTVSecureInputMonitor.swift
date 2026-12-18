@@ -164,10 +164,10 @@ struct PHTVSecureInputTracker {
             let everywhere = hold.blocked.count >= 2 || !inFront
             let quit = holderIsQuittable && held >= Self.attentionDelay
             var warning = PHTVSecureInputWarning(
-                title: "\(holder) đang chặn bộ gõ\(suffix)",
+                title: L("%@ đang chặn bộ gõ%@", "\(holder)", "\(suffix)"),
                 hint: everywhere
-                    ? "\(holder)\(inFront ? "" : " (chạy nền)") giữ Nhập liệu bảo mật nên mọi ứng dụng đều không gõ được tiếng Việt. Thoát hẳn \(holder) (⌘Q) để gõ lại."
-                    : "Thường do ô mật khẩu trong \(holder). Rời ô đó mà vẫn vậy thì thoát hẳn \(holder) (⌘Q) rồi mở lại.")
+                    ? L("%@%@ giữ Nhập liệu bảo mật nên mọi ứng dụng đều không gõ được tiếng Việt. Thoát hẳn %@ (⌘Q) để gõ lại.", "\(holder)", inFront ? "" : L(" (chạy nền)"), "\(holder)")
+                    : L("Thường do ô mật khẩu trong %@. Rời ô đó mà vẫn vậy thì thoát hẳn %@ (⌘Q) rồi mở lại.", "\(holder)", "\(holder)"))
             if quit {
                 warning.quitTargetPID = holderPID
                 warning.quitTargetName = holder
@@ -180,42 +180,42 @@ struct PHTVSecureInputTracker {
         }
         if let pid = frontmostPID, let name = hold.blocked[pid] {
             return PHTVSecureInputWarning(
-                title: "\(name) đang chặn bộ gõ\(suffix)",
-                hint: "\(name) giữ Nhập liệu bảo mật nên phím gõ trong đó không tới được PHTV. Thoát hẳn \(name) (⌘Q) rồi mở lại.")
+                title: L("%@ đang chặn bộ gõ%@", "\(name)", "\(suffix)"),
+                hint: L("%@ giữ Nhập liệu bảo mật nên phím gõ trong đó không tới được PHTV. Thoát hẳn %@ (⌘Q) rồi mở lại.", "\(name)", "\(name)"))
         }
         if let pid = frontmostPID, hold.passing[pid] != nil {
             if let holder = hold.reportedName, hold.reportedPID != pid {
                 return PHTVSecureInputWarning(
-                    title: "\(holder) đang giữ Nhập liệu bảo mật\(suffix)",
-                    hint: "Ở đây vẫn gõ được. Ứng dụng nào không gõ được tiếng Việt thì thoát hẳn \(holder) (⌘Q).")
+                    title: L("%@ đang giữ Nhập liệu bảo mật%@", "\(holder)", "\(suffix)"),
+                    hint: L("Ở đây vẫn gõ được. Ứng dụng nào không gõ được tiếng Việt thì thoát hẳn %@ (⌘Q).", "\(holder)"))
             }
             if let blocked = hold.blocked.values.sorted().first {
                 return PHTVSecureInputWarning(
-                    title: "\(blocked) đang chặn bộ gõ\(suffix)",
-                    hint: "Ở đây vẫn gõ được. Trong \(blocked) thì không: thoát hẳn \(blocked) (⌘Q) rồi mở lại.")
+                    title: L("%@ đang chặn bộ gõ%@", "\(blocked)", "\(suffix)"),
+                    hint: L("Ở đây vẫn gõ được. Trong %@ thì không: thoát hẳn %@ (⌘Q) rồi mở lại.", "\(blocked)", "\(blocked)"))
             }
             return PHTVSecureInputWarning(
-                title: "Nhập liệu bảo mật đang bật\(suffix)",
-                hint: "Ở đây vẫn gõ được. App nào không gõ được tiếng Việt thì thoát hẳn app đó rồi mở lại.")
+                title: L("Nhập liệu bảo mật đang bật%@", "\(suffix)"),
+                hint: L("Ở đây vẫn gõ được. App nào không gõ được tiếng Việt thì thoát hẳn app đó rồi mở lại."))
         }
         if let blocked = hold.blocked.values.sorted().first {
             return PHTVSecureInputWarning(
-                title: "\(blocked) đang chặn bộ gõ\(suffix)",
-                hint: "Phím gõ trong \(blocked) không tới được PHTV. Thoát hẳn \(blocked) (⌘Q) rồi mở lại.")
+                title: L("%@ đang chặn bộ gõ%@", "\(blocked)", "\(suffix)"),
+                hint: L("Phím gõ trong %@ không tới được PHTV. Thoát hẳn %@ (⌘Q) rồi mở lại.", "\(blocked)", "\(blocked)"))
         }
         guard let name = hold.startName else {
             return PHTVSecureInputWarning(
-                title: "Nhập liệu bảo mật đang bật\(suffix)",
-                hint: "Đóng ô mật khẩu đang mở, hoặc khoá rồi mở khoá màn hình.")
+                title: L("Nhập liệu bảo mật đang bật%@", "\(suffix)"),
+                hint: L("Đóng ô mật khẩu đang mở, hoặc khoá rồi mở khoá màn hình."))
         }
         if hold.startPID == frontmostPID {
             return PHTVSecureInputWarning(
-                title: "\(name) đang bật Nhập liệu bảo mật\(suffix)",
-                hint: "Thường do ô mật khẩu hoặc Secure Keyboard Entry trong \(name).")
+                title: L("%@ đang bật Nhập liệu bảo mật%@", "\(name)", "\(suffix)"),
+                hint: L("Thường do ô mật khẩu hoặc Secure Keyboard Entry trong %@.", "\(name)"))
         }
         return PHTVSecureInputWarning(
-            title: "Có thể \(name) đang giữ Nhập liệu bảo mật\(suffix)",
-            hint: "Chưa được thì thoát hẳn \(name), hoặc khoá rồi mở khoá màn hình.",
+            title: L("Có thể %@ đang giữ Nhập liệu bảo mật%@", "\(name)", "\(suffix)"),
+            hint: L("Chưa được thì thoát hẳn %@, hoặc khoá rồi mở khoá màn hình.", "\(name)"),
             switchTargetPID: hold.startPID,
             switchTargetName: name)
     }
@@ -251,10 +251,10 @@ struct PHTVSecureInputTracker {
 
     static func menuDuration(_ seconds: TimeInterval) -> String {
         let total = Int(seconds.rounded(.down))
-        if total < 60 { return "\(total) giây" }
-        if total < 3600 { return "\(total / 60) phút" }
+        if total < 60 { return L("%@ giây", "\(total)") }
+        if total < 3600 { return L("%@ phút", "\(total / 60)") }
         let minutes = total % 3600 / 60
-        return minutes == 0 ? "\(total / 3600) giờ" : "\(total / 3600) giờ \(minutes) phút"
+        return minutes == 0 ? L("%@ giờ", "\(total / 3600)") : L("%@ giờ %@ phút", "\(total / 3600)", "\(minutes)")
     }
 
     private mutating func record(_ changes: [String], at date: Date) -> [String] {
@@ -342,7 +342,7 @@ final class PHTVSecureInputMonitor {
     /// The status item's tooltip while the icon shows the lock.
     func toolTip(now: Date = Date()) -> String? {
         guard needsAttention, let warning = warning(now: now) else { return nil }
-        return "PHTV không thêm dấu được: \(warning.title). Mở menu PHTV để xem cách gõ lại."
+        return L("PHTV không thêm dấu được: %@. Mở menu PHTV để xem cách gõ lại.", "\(warning.title)")
     }
 
     func reportDescription(now: Date = Date()) -> String {

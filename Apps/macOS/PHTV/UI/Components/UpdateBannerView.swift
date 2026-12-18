@@ -24,7 +24,7 @@ struct UpdateBannerView: View {
 
                     // Text
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Bản cập nhật mới có sẵn")
+                        Text(L("Bản cập nhật mới có sẵn"))
                             .font(.headline)
                             .foregroundStyle(.primary)
 
@@ -73,14 +73,14 @@ struct UpdateBannerView: View {
             Button {
                 showReleaseNotes = true
             } label: {
-                Text("Chi tiết")
+                Text(L("Chi tiết"))
             }
             .adaptiveBorderedButtonStyle()
 
             Button {
                 installUpdate()
             } label: {
-                Text("Cập nhật")
+                Text(L("Cập nhật"))
             }
             .adaptiveProminentButtonStyle()
 
@@ -91,7 +91,7 @@ struct UpdateBannerView: View {
             }
             .adaptiveBorderedButtonStyle()
             .controlSize(.small)
-            .help("Đóng")
+            .help(L("Đóng"))
         }
     }
 

@@ -36,7 +36,7 @@ struct StickerOnlyView: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 13))
                     .foregroundColor(.secondary.opacity(0.7))
-                TextField("Tìm Stickers...", text: $searchText)
+                TextField(L("Tìm Stickers..."), text: $searchText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
                     .focused($isSearchFocused)
@@ -79,7 +79,7 @@ struct StickerOnlyView: View {
                         Image(systemName: searchText.isEmpty ? "sparkle" : "magnifyingglass")
                             .font(.system(size: 48))
                             .foregroundColor(.secondary.opacity(0.5))
-                        Text(searchText.isEmpty ? "Đang tải Stickers..." : "Không tìm thấy Sticker")
+                        Text(searchText.isEmpty ? L("Đang tải Stickers...") : L("Không tìm thấy Sticker"))
                             .font(.headline)
                             .foregroundColor(.secondary)
                     }

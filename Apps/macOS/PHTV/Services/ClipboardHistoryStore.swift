@@ -30,7 +30,7 @@ final class ClipboardHistoryStore {
 
     var recoveryWarning: String? {
         protectRecoveryCaches
-            ? "Lịch sử có dữ liệu cần khôi phục. Bản gốc và cache được giữ để tránh mất ảnh hoặc file."
+            ? L("Lịch sử có dữ liệu cần khôi phục. Bản gốc và cache được giữ để tránh mất ảnh hoặc file.")
             : nil
     }
 
@@ -96,14 +96,14 @@ final class ClipboardHistoryStore {
                 } catch {
                     return LoadResult(
                         items: items,
-                        warning: "Chưa chuyển được lịch sử Clipboard sang file. Dữ liệu cũ vẫn được giữ để thử lại.",
+                        warning: L("Chưa chuyển được lịch sử Clipboard sang file. Dữ liệu cũ vẫn được giữ để thử lại."),
                         canCleanupOrphans: false
                     )
                 }
             } catch {
                 // Preserve malformed bytes for recovery; a valid file may still
                 // be usable. Never delete legacy data merely because decode failed.
-                warning = "Không đọc được lịch sử Clipboard cũ. Bản gốc vẫn được giữ để khôi phục."
+                warning = L("Không đọc được lịch sử Clipboard cũ. Bản gốc vẫn được giữ để khôi phục.")
                 protectRecoveryCaches = true
             }
         }
@@ -120,7 +120,7 @@ final class ClipboardHistoryStore {
                 pendingRecoveryFile = data
                 protectRecoveryCaches = true
                 return LoadResult(
-                    items: [], warning: "Không đọc được file lịch sử Clipboard. Bản gốc sẽ được sao lưu trước khi ghi mới.",
+                    items: [], warning: L("Không đọc được file lịch sử Clipboard. Bản gốc sẽ được sao lưu trước khi ghi mới."),
                     canCleanupOrphans: false
                 )
             }
@@ -129,7 +129,7 @@ final class ClipboardHistoryStore {
             // recoverable source. Re-open the store after the read error is fixed.
             fileReadError = error
             return LoadResult(
-                items: [], warning: "Không truy cập được file lịch sử Clipboard. Tạm ngưng lưu để bảo vệ dữ liệu gốc.",
+                items: [], warning: L("Không truy cập được file lịch sử Clipboard. Tạm ngưng lưu để bảo vệ dữ liệu gốc."),
                 canCleanupOrphans: false
             )
         }

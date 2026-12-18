@@ -291,7 +291,7 @@ enum KeyCode {
     static let pageUp: UInt16 = 116
     static let end: UInt16 = 119
     static let pageDown: UInt16 = 121
-    static let modifierOnlyDisplayName = "Không"
+    static var modifierOnlyDisplayName: String { L("Không") }
 
     // MARK: - Modifier Masks (for SwitchKeyStatus encoding)
     static let controlMask = 0x100
@@ -366,14 +366,14 @@ enum KeyCode {
         case 117: return "⌦"
         
         // Modifier keys
-        case 55: return "Command Trái"
-        case 54: return "Command Phải"
-        case 56: return "Shift Trái"
-        case 60: return "Shift Phải"
-        case 58: return "Option Trái"
-        case 61: return "Option Phải"
-        case 59: return "Control Trái"
-        case 62: return "Control Phải"
+        case 55: return L("Command Trái")
+        case 54: return L("Command Phải")
+        case 56: return L("Shift Trái")
+        case 60: return L("Shift Phải")
+        case 58: return L("Option Trái")
+        case 61: return L("Option Phải")
+        case 59: return L("Control Trái")
+        case 62: return L("Control Phải")
         case 63: return "Fn"
         
         default:
@@ -403,29 +403,29 @@ enum HotkeyFormatter {
         var parts: [String] = []
         if fn { parts.append("fn") }
         if control {
-            if leftControl { parts.append("⌃ Trái") }
-            else if rightControl { parts.append("⌃ Phải") }
+            if leftControl { parts.append(L("⌃ Trái")) }
+            else if rightControl { parts.append(L("⌃ Phải")) }
             else { parts.append("⌃") }
         }
         if option {
-            if leftOption { parts.append("⌥ Trái") }
-            else if rightOption { parts.append("⌥ Phải") }
+            if leftOption { parts.append(L("⌥ Trái")) }
+            else if rightOption { parts.append(L("⌥ Phải")) }
             else { parts.append("⌥") }
         }
         if shift {
-            if leftShift { parts.append("⇧ Trái") }
-            else if rightShift { parts.append("⇧ Phải") }
+            if leftShift { parts.append(L("⇧ Trái")) }
+            else if rightShift { parts.append(L("⇧ Phải")) }
             else { parts.append("⇧") }
         }
         if command {
-            if leftCommand { parts.append("⌘ Trái") }
-            else if rightCommand { parts.append("⌘ Phải") }
+            if leftCommand { parts.append(L("⌘ Trái")) }
+            else if rightCommand { parts.append(L("⌘ Phải")) }
             else { parts.append("⌘") }
         }
         if !KeyCode.isModifierOnly(keyCode) {
             parts.append(keyName)
         }
-        return parts.isEmpty ? "Chưa đặt" : parts.joined(separator: " + ")
+        return parts.isEmpty ? L("Chưa đặt") : parts.joined(separator: " + ")
     }
 }
 

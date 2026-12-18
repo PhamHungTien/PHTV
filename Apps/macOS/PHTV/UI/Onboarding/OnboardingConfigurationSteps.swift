@@ -7,20 +7,20 @@ struct InputMethodStepView: View {
         @Bindable var settings = appState
         VStack(spacing: 16) {
             OnboardingStepHeader(
-                title: "Chọn kiểu gõ",
-                subtitle: "Chọn cách gõ bạn quen dùng.",
+                title: L("Chọn kiểu gõ"),
+                subtitle: L("Chọn cách gõ bạn quen dùng."),
                 icon: "keyboard"
             )
             Form {
-                Section("Phương pháp gõ") {
-                    Picker("Phương pháp gõ", selection: $settings.inputMethod) {
+                Section(L("Phương pháp gõ")) {
+                    Picker(L("Phương pháp gõ"), selection: $settings.inputMethod) {
                         ForEach(InputMethod.allCases) { method in
                             Text(method.displayName).tag(method)
                         }
                     }
                     .pickerStyle(.radioGroup)
                     .labelsHidden()
-                    .accessibilityLabel("Phương pháp gõ")
+                    .accessibilityLabel(L("Phương pháp gõ"))
                 }
             }
             .formStyle(.grouped)
@@ -36,18 +36,18 @@ struct BasicFeaturesStepView: View {
         @Bindable var settings = appState
         VStack(spacing: 16) {
             OnboardingStepHeader(
-                title: "Tuỳ chỉnh cách gõ",
-                subtitle: "Bạn có thể thay đổi các lựa chọn này trong Cài đặt.",
+                title: L("Tuỳ chỉnh cách gõ"),
+                subtitle: L("Bạn có thể thay đổi các lựa chọn này trong Cài đặt."),
                 icon: "slider.horizontal.3"
             )
             Form {
                 Section {
-                    Toggle("Gõ tắt", isOn: $settings.useMacro)
-                    Toggle("Ghi nhớ chế độ theo ứng dụng", isOn: $settings.useSmartSwitchKey)
-                    Toggle("Chính tả mới (oà, uý)", isOn: $settings.useModernOrthography)
-                    Toggle("Viết hoa đầu câu", isOn: $settings.upperCaseFirstChar)
-                    Toggle("Gõ nhanh Telex", isOn: $settings.quickTelex)
-                    Toggle("Tự động khôi phục từ", isOn: $settings.autoRestoreEnglishWord)
+                    Toggle(L("Gõ tắt"), isOn: $settings.useMacro)
+                    Toggle(L("Ghi nhớ chế độ theo ứng dụng"), isOn: $settings.useSmartSwitchKey)
+                    Toggle(L("Chính tả mới (oà, uý)"), isOn: $settings.useModernOrthography)
+                    Toggle(L("Viết hoa đầu câu"), isOn: $settings.upperCaseFirstChar)
+                    Toggle(L("Gõ nhanh Telex"), isOn: $settings.quickTelex)
+                    Toggle(L("Tự động khôi phục từ"), isOn: $settings.autoRestoreEnglishWord)
                 }
             }
             .formStyle(.grouped)

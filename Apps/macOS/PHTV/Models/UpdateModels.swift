@@ -20,10 +20,10 @@ enum UpdateCheckFrequency: Int, CaseIterable, Identifiable, Sendable {
 
     nonisolated var displayName: String {
         switch self {
-        case .never: return "Không bao giờ"
-        case .daily: return "Hàng ngày"
-        case .weekly: return "Hàng tuần"
-        case .monthly: return "Hàng tháng"
+        case .never: return L("Không bao giờ")
+        case .daily: return L("Hàng ngày")
+        case .weekly: return L("Hàng tuần")
+        case .monthly: return L("Hàng tháng")
         }
     }
 

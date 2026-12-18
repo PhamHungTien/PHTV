@@ -64,10 +64,10 @@ struct MacroCategoryEditorView: View {
         VStack(spacing: 0) {
             // Header - consistent with MacroEditorView
             HStack {
-                Text(isEditMode ? "Chỉnh sửa danh mục" : "Thêm danh mục mới")
+                Text(isEditMode ? L("Chỉnh sửa danh mục") : L("Thêm danh mục mới"))
                     .font(.headline)
                 Spacer()
-                Button("Đóng") {
+                Button(L("Đóng")) {
                     dismiss()
                 }
             }
@@ -79,12 +79,12 @@ struct MacroCategoryEditorView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     // Name field
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Tên danh mục")
+                        Text(L("Tên danh mục"))
                             .font(.subheadline)
                             .fontWeight(.medium)
                             .foregroundStyle(.secondary)
 
-                        TextField("VD: Công việc, Email...", text: $name)
+                        TextField(L("VD: Công việc, Email..."), text: $name)
                             .textFieldStyle(.roundedBorder)
                     }
 
@@ -110,7 +110,7 @@ struct MacroCategoryEditorView: View {
 
                     // Color picker
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Màu sắc")
+                        Text(L("Màu sắc"))
                             .font(.subheadline)
                             .fontWeight(.medium)
                             .foregroundStyle(.secondary)
@@ -143,7 +143,7 @@ struct MacroCategoryEditorView: View {
 
                     // Preview
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Xem trước")
+                        Text(L("Xem trước"))
                             .font(.subheadline)
                             .fontWeight(.medium)
                             .foregroundStyle(.secondary)
@@ -154,7 +154,7 @@ struct MacroCategoryEditorView: View {
                                 .foregroundStyle(Color(hex: selectedColor) ?? .blue)
                                 .frame(width: 28, height: 28)
 
-                            Text(name.isEmpty ? "Tên danh mục" : name)
+                            Text(name.isEmpty ? L("Tên danh mục") : name)
                                 .foregroundStyle(name.isEmpty ? .secondary : .primary)
 
                             Spacer()
@@ -186,10 +186,10 @@ struct MacroCategoryEditorView: View {
             // Footer buttons - consistent with MacroEditorView
             HStack {
                 Spacer()
-                Button("Hủy", role: .cancel) {
+                Button(L("Hủy"), role: .cancel) {
                     dismiss()
                 }
-                Button("Lưu") {
+                Button(L("Lưu")) {
                     saveCategory()
                 }
                 .adaptiveProminentButtonStyle()
@@ -206,7 +206,7 @@ struct MacroCategoryEditorView: View {
 
         guard !trimmedName.isEmpty else {
             showError = true
-            errorMessage = "Vui lòng nhập tên danh mục"
+            errorMessage = L("Vui lòng nhập tên danh mục")
             return
         }
 
@@ -220,7 +220,7 @@ struct MacroCategoryEditorView: View {
 
         if isDuplicate {
             showError = true
-            errorMessage = "Danh mục '\(trimmedName)' đã tồn tại"
+            errorMessage = L("Danh mục '%@' đã tồn tại", "\(trimmedName)")
             return
         }
 

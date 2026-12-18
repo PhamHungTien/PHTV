@@ -53,17 +53,17 @@ enum ClipboardItemHotkeyError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .invalidShortcut:
-            return "Hãy nhấn một phím kèm ít nhất một phím bổ trợ."
+            return L("Hãy nhấn một phím kèm ít nhất một phím bổ trợ.")
         case .conflictsWithClipboardHistory:
-            return "Phím tắt này đang dùng để mở Lịch sử Clipboard."
+            return L("Phím tắt này đang dùng để mở Lịch sử Clipboard.")
         case .conflictsWithEmojiPicker:
-            return "Phím tắt này đang dùng cho PHTV Picker."
+            return L("Phím tắt này đang dùng cho PHTV Picker.")
         case .conflictsWithItem:
-            return "Phím tắt này đã được gán cho một mục Clipboard khác."
+            return L("Phím tắt này đã được gán cho một mục Clipboard khác.")
         case .pinnedItemRequired:
-            return "Chỉ mục đang ghim mới có thể dùng phím tắt dán ngay."
+            return L("Chỉ mục đang ghim mới có thể dùng phím tắt dán ngay.")
         case .unavailable:
-            return "Phím tắt này đang được hệ thống hoặc ứng dụng khác sử dụng."
+            return L("Phím tắt này đang được hệ thống hoặc ứng dụng khác sử dụng.")
         }
     }
 }
@@ -291,13 +291,13 @@ struct ClipboardHistoryItem: Identifiable, Codable, Equatable, Sendable {
             return trimmed
         }
         if hasImage {
-            return "[Hình ảnh]"
+            return L("[Hình ảnh]")
         }
         let names = displayFileNames
         if !names.isEmpty {
             return names.joined(separator: ", ")
         }
-        return "[Trống]"
+        return L("[Trống]")
     }
 
     var previewImage: NSImage? {

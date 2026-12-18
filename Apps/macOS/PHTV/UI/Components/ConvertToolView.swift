@@ -28,7 +28,7 @@ enum ConvertCodeTable: Int, CaseIterable, Identifiable {
         case .unicode: return "Unicode"
         case .tcvn3: return "TCVN3 (ABC)"
         case .vniWindows: return "VNI Windows"
-        case .unicodeCompound: return "Unicode tổ hợp"
+        case .unicodeCompound: return L("Unicode tổ hợp")
         case .cp1258: return "CP 1258"
         }
     }
@@ -38,17 +38,17 @@ enum ConvertCodeTable: Int, CaseIterable, Identifiable {
         case .unicode: return "Unicode"
         case .tcvn3: return "TCVN3"
         case .vniWindows: return "VNI"
-        case .unicodeCompound: return "Tổ hợp"
+        case .unicodeCompound: return L("Tổ hợp")
         case .cp1258: return "CP1258"
         }
     }
 
     var description: String {
         switch self {
-        case .unicode: return "Chuẩn quốc tế"
-        case .tcvn3: return "Tiêu chuẩn cũ"
-        case .vniWindows: return "Bảng mã VNI"
-        case .unicodeCompound: return "Dạng tổ hợp"
+        case .unicode: return L("Chuẩn quốc tế")
+        case .tcvn3: return L("Tiêu chuẩn cũ")
+        case .vniWindows: return L("Bảng mã VNI")
+        case .unicodeCompound: return L("Dạng tổ hợp")
         case .cp1258: return "Code Page 1258"
         }
     }
@@ -60,6 +60,7 @@ enum ConvertInputMode: String, CaseIterable, Identifiable {
     case clipboard = "Chuyển Clipboard"
 
     var id: String { rawValue }
+    var title: String { L(rawValue) }
 }
 
 struct ConvertToolView: View {
@@ -98,6 +99,7 @@ struct ConvertToolView: View {
         case capsEachWord = "Hoa mỗi từ"
 
         var id: String { rawValue }
+        var title: String { L(rawValue) }
     }
 
     private var caseTransformation: CaseTransformationMode {
@@ -156,7 +158,7 @@ struct ConvertToolView: View {
                 set: { inputMode = $0; showResult = false }
             )) {
                 ForEach(ConvertInputMode.allCases) { mode in
-                    Text(mode.rawValue).tag(mode)
+                    Text(mode.title).tag(mode)
                 }
             }
             .pickerStyle(.segmented)
@@ -259,11 +261,11 @@ struct ConvertToolView: View {
                 .foregroundStyle(Color.accentColor)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("Chuyển đổi bảng mã")
+                Text(L("Chuyển đổi bảng mã"))
                     .font(.headline)
                     .foregroundStyle(.primary)
 
-                Text("Văn bản và Clipboard")
+                Text(L("Văn bản và Clipboard"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -271,7 +273,7 @@ struct ConvertToolView: View {
             Spacer()
 
             GlassCloseButton(action: { dismiss() }, size: 32)
-                .help("Đóng (Esc)")
+                .help(L("Đóng (Esc)"))
         }
         .padding(.horizontal, 20)
         .padding(.top, 12)
@@ -285,7 +287,7 @@ struct ConvertToolView: View {
                 // Source Picker
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
-                        Text("Từ bảng mã")
+                        Text(L("Từ bảng mã"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         
@@ -300,13 +302,13 @@ struct ConvertToolView: View {
                                     } else {
                                         Image(systemName: "sparkles")
                                     }
-                                    Text("Nhận diện")
+                                    Text(L("Nhận diện"))
                                         .font(.system(size: 10, weight: .semibold))
                                 }
                             }
                             .adaptiveBorderedButtonStyle()
                             .controlSize(.small)
-                            .help("Nhận diện bảng mã trên thiết bị")
+                            .help(L("Nhận diện bảng mã trên thiết bị"))
                             .disabled(inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isDetectingAI)
                         }
                     }
@@ -337,12 +339,12 @@ struct ConvertToolView: View {
                 }
                 .adaptiveBorderedButtonStyle()
                 .buttonBorderShape(.circle)
-                .help("Đổi chiều chuyển mã")
+                .help(L("Đổi chiều chuyển mã"))
                 .padding(.top, 14)
                 
                 // Target Picker
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Sang bảng mã")
+                    Text(L("Sang bảng mã"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     
@@ -362,7 +364,7 @@ struct ConvertToolView: View {
 
             // Quick Presets
             HStack(spacing: 8) {
-                Text("Nhanh:")
+                Text(L("Nhanh:"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
 
@@ -405,17 +407,17 @@ struct ConvertToolView: View {
                     }
                     
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Bảng tạm hệ thống")
+                        Text(L("Bảng tạm hệ thống"))
                             .font(.subheadline)
                             .fontWeight(.semibold)
                             .foregroundStyle(.primary)
                         
                         if isClipboardEmpty {
-                            Text("Clipboard hiện tại đang trống hoặc không có chữ")
+                            Text(L("Clipboard hiện tại đang trống hoặc không có chữ"))
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         } else {
-                            Text("Chứa \(clipboardContent.count) ký tự (khoảng \(clipboardContent.split(separator: " ").count) từ)")
+                            Text(L("Chứa %@ ký tự (khoảng %@ từ)", "\(clipboardContent.count)", "\(clipboardContent.split(separator: " ").count)"))
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
@@ -425,7 +427,7 @@ struct ConvertToolView: View {
                     
                     // Refresh Button
                     Button(action: loadClipboardContent) {
-                        Label("Làm mới", systemImage: "arrow.clockwise")
+                        Label(L("Làm mới"), systemImage: "arrow.clockwise")
                             .font(.caption)
                     }
                     .buttonStyle(.plain)
@@ -438,7 +440,7 @@ struct ConvertToolView: View {
                 
                 // Preview box
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Nội dung xem trước:")
+                    Text(L("Nội dung xem trước:"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                     
@@ -447,7 +449,7 @@ struct ConvertToolView: View {
                             Image(systemName: "doc.text.magnifyingglass")
                                 .font(.system(size: 20))
                                 .foregroundStyle(.tertiary)
-                            Text("Không có dữ liệu văn bản. Hãy sao chép văn bản cần chuyển mã trước.")
+                            Text(L("Không có dữ liệu văn bản. Hãy sao chép văn bản cần chuyển mã trước."))
                                 .font(.caption2)
                                 .foregroundStyle(.tertiary)
                                 .multilineTextAlignment(.center)
@@ -480,7 +482,7 @@ struct ConvertToolView: View {
             HStack(spacing: 20) {
                 // Dropdown for Case transformation
                 HStack(spacing: 6) {
-                    Text("Kiểu chữ")
+                    Text(L("Kiểu chữ"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     
@@ -489,7 +491,7 @@ struct ConvertToolView: View {
                         set: { caseTransformation = $0; showResult = false }
                     )) {
                         ForEach(CaseTransformationMode.allCases) { mode in
-                            Text(mode.rawValue).tag(mode)
+                            Text(mode.title).tag(mode)
                         }
                     }
                     .labelsHidden()
@@ -498,7 +500,7 @@ struct ConvertToolView: View {
                 }
                 
                 // Checkbox for Accents Removal
-                Toggle("Bỏ dấu", isOn: Binding(
+                Toggle(L("Bỏ dấu"), isOn: Binding(
                     get: { removeMark },
                     set: { removeMark = $0; showResult = false }
                 ))
@@ -534,7 +536,7 @@ struct ConvertToolView: View {
                 // Left Column (Source Editor)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Label("Văn bản gốc", systemImage: "doc.text")
+                        Label(L("Văn bản gốc"), systemImage: "doc.text")
                             .font(.subheadline)
                             .fontWeight(.semibold)
                             .foregroundStyle(.secondary)
@@ -543,14 +545,14 @@ struct ConvertToolView: View {
                         
                         Button(action: pasteClipboardToInput) {
                             Image(systemName: "doc.on.clipboard")
-                                .help("Dán từ clipboard")
+                                .help(L("Dán từ clipboard"))
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(Color.accentColor)
                         
                         Button(action: { inputText = ""; convertedContent = ""; showResult = false }) {
                             Image(systemName: "trash")
-                                .help("Xóa văn bản")
+                                .help(L("Xóa văn bản"))
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(.red)
@@ -569,7 +571,7 @@ struct ConvertToolView: View {
                             )
                         
                         if inputText.isEmpty {
-                            Text("Nhập hoặc dán văn bản")
+                            Text(L("Nhập hoặc dán văn bản"))
                                 .font(.body)
                                 .foregroundStyle(.tertiary)
                                 .padding(.horizontal, 10)
@@ -580,7 +582,7 @@ struct ConvertToolView: View {
                     
                     HStack {
                         Spacer()
-                        Text("\(inputText.count) ký tự")
+                        Text(L("%@ ký tự", "\(inputText.count)"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -589,7 +591,7 @@ struct ConvertToolView: View {
                 // Right Column (Target/Output View)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Label("Văn bản sau chuyển", systemImage: "doc.plaintext")
+                        Label(L("Văn bản sau chuyển"), systemImage: "doc.plaintext")
                             .font(.subheadline)
                             .fontWeight(.semibold)
                             .foregroundStyle(.secondary)
@@ -606,7 +608,7 @@ struct ConvertToolView: View {
                         }) {
                             HStack(spacing: 4) {
                                 Image(systemName: showCopiedMessage ? "checkmark.circle.fill" : "doc.on.doc")
-                                Text(showCopiedMessage ? "Đã sao chép" : "Sao chép")
+                                Text(showCopiedMessage ? L("Đã sao chép") : L("Sao chép"))
                                     .font(.caption)
                             }
                         }
@@ -628,7 +630,7 @@ struct ConvertToolView: View {
                             .opacity(0.9)
                         
                         if convertedContent.isEmpty {
-                            Text("Kết quả")
+                            Text(L("Kết quả"))
                                 .font(.body)
                                 .foregroundStyle(.tertiary)
                                 .padding(.horizontal, 10)
@@ -639,7 +641,7 @@ struct ConvertToolView: View {
                     
                     HStack {
                         Spacer()
-                        Text("\(convertedContent.count) ký tự")
+                        Text(L("%@ ký tự", "\(convertedContent.count)"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -650,7 +652,7 @@ struct ConvertToolView: View {
             HStack(spacing: 20) {
                 // Dropdown for Case transformation
                 HStack(spacing: 6) {
-                    Text("Kiểu chữ")
+                    Text(L("Kiểu chữ"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     
@@ -659,7 +661,7 @@ struct ConvertToolView: View {
                         set: { caseTransformation = $0; if liveConvert { performLiveConversion() } }
                     )) {
                         ForEach(CaseTransformationMode.allCases) { mode in
-                            Text(mode.rawValue).tag(mode)
+                            Text(mode.title).tag(mode)
                         }
                     }
                     .labelsHidden()
@@ -668,7 +670,7 @@ struct ConvertToolView: View {
                 }
                 
                 // Checkbox for Accents Removal
-                Toggle("Bỏ dấu", isOn: Binding(
+                Toggle(L("Bỏ dấu"), isOn: Binding(
                     get: { removeMark },
                     set: { removeMark = $0; if liveConvert { performLiveConversion() } }
                 ))
@@ -677,7 +679,7 @@ struct ConvertToolView: View {
                 Spacer()
                 
                 // Toggle for Live convert
-                Toggle("Chuyển trực tiếp", isOn: $liveConvert)
+                Toggle(L("Chuyển trực tiếp"), isOn: $liveConvert)
                 .toggleStyle(.switch)
                 .controlSize(.small)
             }
@@ -688,7 +690,7 @@ struct ConvertToolView: View {
     // MARK: - Footer View
     private var footerView: some View {
         HStack {
-            Button("Đóng") {
+            Button(L("Đóng")) {
                 dismiss()
             }
             .keyboardShortcut(.escape)
@@ -704,7 +706,7 @@ struct ConvertToolView: View {
                     .frame(maxWidth: 320, alignment: .trailing)
             } else if !isConverting && inputMode == .manual {
                 if !inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, sourceCodeTable == targetCodeTable {
-                    Text("Bảng mã nguồn và đích phải khác nhau")
+                    Text(L("Bảng mã nguồn và đích phải khác nhau"))
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
@@ -722,7 +724,7 @@ struct ConvertToolView: View {
                         .controlSize(.small)
                         .frame(width: 16, height: 16)
                 } else {
-                    Label(inputMode == .clipboard ? "Chuyển đổi Clipboard" : "Chuyển đổi", systemImage: "arrow.triangle.2.circlepath")
+                    Label(inputMode == .clipboard ? L("Chuyển đổi Clipboard") : L("Chuyển đổi"), systemImage: "arrow.triangle.2.circlepath")
                 }
             }
             .keyboardShortcut(.return)
@@ -793,7 +795,7 @@ struct ConvertToolView: View {
         convertedContent = result
         isSuccess = true
         showResult = true
-        resultMessage = "Đã tự động chuyển đổi \(inputText.count) ký tự"
+        resultMessage = L("Đã tự động chuyển đổi %@ ký tự", "\(inputText.count)")
     }
 
     private func performManualConversion() {
@@ -839,14 +841,14 @@ struct ConvertToolView: View {
             if !result.isEmpty && result != inputText {
                 isSuccess = true
                 convertedContent = result
-                resultMessage = "Đã chuyển đổi \(inputText.count) ký tự từ \(sourceCode.displayName) sang \(targetCode.displayName)"
+                resultMessage = L("Đã chuyển đổi %@ ký tự từ %@ sang %@", "\(inputText.count)", "\(sourceCode.displayName)", "\(targetCode.displayName)")
                 NSSound.beep()
             } else if result == inputText {
                 isSuccess = false
-                resultMessage = "Văn bản không thay đổi hoặc không chứa ký tự tiếng Việt."
+                resultMessage = L("Văn bản không thay đổi hoặc không chứa ký tự tiếng Việt.")
             } else {
                 isSuccess = false
-                resultMessage = "Không thể chuyển đổi."
+                resultMessage = L("Không thể chuyển đổi.")
             }
         }
     }
@@ -897,14 +899,14 @@ struct ConvertToolView: View {
             if success && !newContent.isEmpty && newContent != textToConvert {
                 isSuccess = true
                 clipboardContent = newContent
-                resultMessage = "Đã chuyển đổi thành công clipboard (\(newContent.count) ký tự)"
+                resultMessage = L("Đã chuyển đổi thành công clipboard (%@ ký tự)", "\(newContent.count)")
                 NSSound.beep()
             } else if newContent == textToConvert {
                 isSuccess = false
-                resultMessage = "Không đổi hoặc không chứa ký tự tiếng Việt cần chuyển."
+                resultMessage = L("Không đổi hoặc không chứa ký tự tiếng Việt cần chuyển.")
             } else {
                 isSuccess = false
-                resultMessage = "Lỗi khi chuyển đổi clipboard."
+                resultMessage = L("Lỗi khi chuyển đổi clipboard.")
             }
         }
     }
@@ -913,7 +915,7 @@ struct ConvertToolView: View {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setString(convertedContent, forType: .string)
-        resultMessage = "Đã copy kết quả vào clipboard!"
+        resultMessage = L("Đã copy kết quả vào clipboard!")
     }
     
     // MARK: - macOS 27 On-Device AI Detection Logic
@@ -959,13 +961,13 @@ struct ConvertToolView: View {
                     } else {
                         isSuccess = false
                         showResult = true
-                        resultMessage = "AI phản hồi không xác định: \(response.content)"
+                        resultMessage = L("AI phản hồi không xác định: %@", "\(response.content)")
                     }
                 } catch {
                     isDetectingAI = false
                     isSuccess = false
                     showResult = true
-                    resultMessage = "Lỗi AI nhận diện: \(error.localizedDescription)"
+                    resultMessage = L("Lỗi AI nhận diện: %@", "\(error.localizedDescription)")
                 }
             } else {
                 isDetectingAI = false
@@ -979,7 +981,7 @@ struct ConvertToolView: View {
     private func showAIDetectionSuccess(detected: ConvertCodeTable) {
         isSuccess = true
         showResult = true
-        resultMessage = "AI nhận diện thành công bảng mã nguồn: \(detected.displayName)"
+        resultMessage = L("AI nhận diện thành công bảng mã nguồn: %@", "\(detected.displayName)")
         NSSound.beep()
         if liveConvert {
             performLiveConversion()

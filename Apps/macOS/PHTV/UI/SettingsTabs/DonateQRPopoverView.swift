@@ -7,7 +7,7 @@ struct DonateQRPopoverView: View {
     var body: some View {
         VStack(spacing: 18) {
             HStack(alignment: .center, spacing: 12) {
-                Text("Ủng hộ PHTV")
+                Text(L("Ủng hộ PHTV"))
                     .font(.headline)
 
                 Spacer(minLength: 0)
@@ -23,32 +23,32 @@ struct DonateQRPopoverView: View {
                 .buttonBorderShape(.circle)
                 .controlSize(.regular)
                 .keyboardShortcut(.cancelAction)
-                .help("Đóng")
-                .accessibilityLabel("Đóng mã QR ủng hộ")
+                .help(L("Đóng"))
+                .accessibilityLabel(L("Đóng mã QR ủng hộ"))
             }
 
             Link(destination: PHTVCommunityLinks.youtube) {
-                Label("Đăng ký kênh YouTube", systemImage: "play.rectangle")
+                Label(L("Đăng ký kênh YouTube"), systemImage: "play.rectangle")
                     .frame(maxWidth: .infinity)
             }
             .adaptiveBorderedButtonStyle()
             .controlSize(.large)
-            .help("Theo dõi kênh YouTube của Phạm Hùng Tiến để ủng hộ PHTV")
+            .help(L("Theo dõi kênh YouTube của Phạm Hùng Tiến để ủng hộ PHTV"))
 
             qrCode
 
-            Text("Quét bằng ngân hàng hoặc MoMo")
+            Text(L("Quét bằng ngân hàng hoặc MoMo"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
 
             Link(destination: URL(string: "https://www.paypal.com/paypalme/phamhungtien1404")!) {
-                Label("Ủng hộ qua PayPal", systemImage: "arrow.up.right")
+                Label(L("Ủng hộ qua PayPal"), systemImage: "arrow.up.right")
                     .frame(maxWidth: .infinity)
             }
             .adaptiveBorderedButtonStyle()
             .controlSize(.large)
-            .help("Mở trang PayPal của Phạm Hùng Tiến trong trình duyệt")
+            .help(L("Mở trang PayPal của Phạm Hùng Tiến trong trình duyệt"))
         }
         .padding(20)
         .frame(width: 336)
@@ -68,12 +68,12 @@ struct DonateQRPopoverView: View {
                     RoundedRectangle(cornerRadius: 12)
                         .strokeBorder(.primary.opacity(0.08), lineWidth: 1)
                 }
-                .accessibilityLabel("Mã VietQR ủng hộ PHTV qua TPBank")
+                .accessibilityLabel(L("Mã VietQR ủng hộ PHTV qua TPBank"))
         } else {
             ContentUnavailableView(
-                "Không tìm thấy mã QR",
+                L("Không tìm thấy mã QR"),
                 systemImage: "qrcode",
-                description: Text("Vui lòng đóng và mở lại cửa sổ này.")
+                description: Text(L("Vui lòng đóng và mở lại cửa sổ này."))
             )
             .frame(height: 288)
         }

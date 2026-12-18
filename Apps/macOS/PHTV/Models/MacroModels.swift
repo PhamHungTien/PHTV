@@ -62,40 +62,40 @@ enum SnippetType: String, Codable, CaseIterable {
 
     var displayName: String {
         switch self {
-        case .static: return "Văn bản tĩnh"
-        case .date: return "Ngày hiện tại"
-        case .time: return "Giờ hiện tại"
-        case .datetime: return "Ngày và giờ"
+        case .static: return L("Văn bản tĩnh")
+        case .date: return L("Ngày hiện tại")
+        case .time: return L("Giờ hiện tại")
+        case .datetime: return L("Ngày và giờ")
         case .clipboard: return "Clipboard"
-        case .random: return "Ngẫu nhiên"
-        case .counter: return "Bộ đếm"
+        case .random: return L("Ngẫu nhiên")
+        case .counter: return L("Bộ đếm")
         case .systemTextReplacement: return "Text Replacement macOS"
         }
     }
 
     var placeholder: String {
         switch self {
-        case .static: return "Nội dung mở rộng..."
+        case .static: return L("Nội dung mở rộng...")
         case .date: return "dd/MM/yyyy"
         case .time: return "HH:mm:ss"
         case .datetime: return "dd/MM/yyyy HH:mm"
-        case .clipboard: return "(Sẽ dán nội dung từ clipboard)"
-        case .random: return "giá trị 1, giá trị 2, giá trị 3"
+        case .clipboard: return L("(Sẽ dán nội dung từ clipboard)")
+        case .random: return L("giá trị 1, giá trị 2, giá trị 3")
         case .counter: return "prefix"
-        case .systemTextReplacement: return "Nội dung từ macOS Text Replacements"
+        case .systemTextReplacement: return L("Nội dung từ macOS Text Replacements")
         }
     }
 
     var helpText: String {
         switch self {
-        case .static: return "Văn bản cố định sẽ được thay thế"
-        case .date: return "Định dạng: d=ngày, M=tháng, y=năm. VD: dd/MM/yyyy"
-        case .time: return "Định dạng: H=giờ, m=phút, s=giây. VD: HH:mm:ss"
-        case .datetime: return "Kết hợp ngày và giờ. VD: dd/MM/yyyy HH:mm"
-        case .clipboard: return "Dán nội dung hiện tại từ clipboard"
-        case .random: return "Chọn ngẫu nhiên từ danh sách, phân cách bằng dấu phẩy"
-        case .counter: return "Số tự động tăng. VD: prefix → prefix1, prefix2..."
-        case .systemTextReplacement: return "Mục này được nhập tự động từ Text Replacements của macOS"
+        case .static: return L("Văn bản cố định sẽ được thay thế")
+        case .date: return L("Định dạng: d=ngày, M=tháng, y=năm. VD: dd/MM/yyyy")
+        case .time: return L("Định dạng: H=giờ, m=phút, s=giây. VD: HH:mm:ss")
+        case .datetime: return L("Kết hợp ngày và giờ. VD: dd/MM/yyyy HH:mm")
+        case .clipboard: return L("Dán nội dung hiện tại từ clipboard")
+        case .random: return L("Chọn ngẫu nhiên từ danh sách, phân cách bằng dấu phẩy")
+        case .counter: return L("Số tự động tăng. VD: prefix → prefix1, prefix2...")
+        case .systemTextReplacement: return L("Mục này được nhập tự động từ Text Replacements của macOS")
         }
     }
 }

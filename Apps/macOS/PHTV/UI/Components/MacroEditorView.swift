@@ -50,17 +50,17 @@ struct MacroEditorView: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack {
-                Text(isEditMode ? "Chỉnh sửa gõ tắt" : "Thêm gõ tắt mới")
+                Text(isEditMode ? L("Chỉnh sửa gõ tắt") : L("Thêm gõ tắt mới"))
                     .font(.headline)
                 Spacer()
-                Button("Đóng") {
+                Button(L("Đóng")) {
                     isPresented = false
                 }
             }
 
             Form {
-                Section("Tên gõ tắt") {
-                    TextField("Ví dụ: tvn (Việt Nam)", text: $macroName)
+                Section(L("Tên gõ tắt")) {
+                    TextField(L("Ví dụ: tvn (Việt Nam)"), text: $macroName)
                         .settingsTextField()
                         .textFieldStyle(.roundedBorder)
                         .onChange(of: macroName) { _, _ in
@@ -97,14 +97,14 @@ struct MacroEditorView: View {
                         HStack {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundStyle(.orange)
-                            Text("Cảnh báo xung đột")
+                            Text(L("Cảnh báo xung đột"))
                         }
                         .font(.caption)
                     }
                 }
 
-                Section("Loại nội dung") {
-                    Picker("Loại", selection: $snippetType) {
+                Section(L("Loại nội dung")) {
+                    Picker(L("Loại"), selection: $snippetType) {
                         ForEach(SnippetType.allCases, id: \.self) { type in
                             Text(type.displayName).tag(type)
                         }
@@ -117,9 +117,9 @@ struct MacroEditorView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Section(snippetType == .static ? "Nội dung" : (snippetType == .clipboard ? "Ghi chú" : "Định dạng")) {
+                Section(snippetType == .static ? L("Nội dung") : (snippetType == .clipboard ? L("Ghi chú") : L("Định dạng"))) {
                     if snippetType == .clipboard {
-                        Text("Nội dung từ clipboard sẽ được dán tự động")
+                        Text(L("Nội dung từ clipboard sẽ được dán tự động"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -140,10 +140,10 @@ struct MacroEditorView: View {
                                     )
                                     .allowsHitTesting(false)
                             }
-                            .accessibilityLabel(snippetType == .static ? "Nội dung gõ tắt" : "Định dạng gõ tắt")
+                            .accessibilityLabel(snippetType == .static ? L("Nội dung gõ tắt") : L("Định dạng gõ tắt"))
 
                         if snippetType != .static {
-                            Text("Gợi ý: \(snippetType.placeholder)")
+                            Text(L("Gợi ý: %@", "\(snippetType.placeholder)"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -152,7 +152,7 @@ struct MacroEditorView: View {
 
                 // Category picker - only show if there are custom categories
                 if !categories.isEmpty {
-                    Section("Danh mục") {
+                    Section(L("Danh mục")) {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 8) {
                                 // "None" option - uncategorized
@@ -164,7 +164,7 @@ struct MacroEditorView: View {
                                     HStack(spacing: 6) {
                                         Image(systemName: "tag.slash")
                                             .font(.system(size: 12))
-                                        Text("Không có")
+                                        Text(L("Không có"))
                                             .font(.subheadline)
                                     }
                                 }
@@ -199,10 +199,10 @@ struct MacroEditorView: View {
 
             HStack {
                 Spacer()
-                Button("Hủy", role: .cancel) {
+                Button(L("Hủy"), role: .cancel) {
                     isPresented = false
                 }
-                Button("Lưu") {
+                Button(L("Lưu")) {
                     saveMacro()
                 }
                 .adaptiveProminentButtonStyle()
@@ -213,7 +213,7 @@ struct MacroEditorView: View {
         }
         .padding()
         .frame(minWidth: 400, minHeight: categories.isEmpty ? 300 : 360)
-        .alert("Lỗi", isPresented: $showError) {
+        .alert(L("Lỗi"), isPresented: $showError) {
             Button("OK") {}
         } message: {
             Text(errorMessage)
@@ -227,7 +227,7 @@ struct MacroEditorView: View {
     private func saveMacro() {
         // Validate input
         guard !macroName.trimmingCharacters(in: .whitespaces).isEmpty else {
-            errorMessage = "Vui lòng nhập tên gõ tắt"
+            errorMessage = L("Vui lòng nhập tên gõ tắt")
             showError = true
             return
         }
@@ -235,7 +235,7 @@ struct MacroEditorView: View {
         // For clipboard type, content is not required
         if snippetType != .clipboard {
             guard !macroCode.trimmingCharacters(in: .whitespaces).isEmpty else {
-                errorMessage = "Vui lòng nhập nội dung"
+                errorMessage = L("Vui lòng nhập nội dung")
                 showError = true
                 return
             }
@@ -254,7 +254,7 @@ struct MacroEditorView: View {
 
         if isEditMode {
             guard let editingMacro else {
-                errorMessage = "Không tìm thấy gõ tắt để chỉnh sửa"
+                errorMessage = L("Không tìm thấy gõ tắt để chỉnh sửa")
                 showError = true
                 return
             }
@@ -266,7 +266,7 @@ struct MacroEditorView: View {
             })
 
             guard let index = matchById ?? matchByName else {
-                errorMessage = "Không tìm thấy gõ tắt để chỉnh sửa"
+                errorMessage = L("Không tìm thấy gõ tắt để chỉnh sửa")
                 showError = true
                 return
             }
@@ -277,7 +277,7 @@ struct MacroEditorView: View {
                    $0.id != editingMacro.id &&
                    $0.shortcut.lowercased() == trimmedName.lowercased()
                }) {
-                errorMessage = "Gõ tắt '\(trimmedName)' đã tồn tại"
+                errorMessage = L("Gõ tắt '%@' đã tồn tại", "\(trimmedName)")
                 showError = true
                 return
             }
@@ -293,7 +293,7 @@ struct MacroEditorView: View {
         } else {
             // ADD MODE: Check if macro already exists
             if macros.contains(where: { $0.shortcut.lowercased() == trimmedName.lowercased() }) {
-                errorMessage = "Gõ tắt '\(trimmedName)' đã tồn tại"
+                errorMessage = L("Gõ tắt '%@' đã tồn tại", "\(trimmedName)")
                 showError = true
                 return
             }
@@ -336,7 +336,7 @@ struct MacroEditorView: View {
             // Close the editor promptly
             isPresented = false
         } else {
-            errorMessage = "Không thể lưu gõ tắt"
+            errorMessage = L("Không thể lưu gõ tắt")
             showError = true
             PHTVLogger.shared.error("[MacroEditor] Failed to encode macros")
         }
@@ -383,11 +383,11 @@ struct MacroEditorView: View {
     private func conflictMessage(_ conflict: (MacroItem, ConflictType)) -> String {
         switch conflict.1 {
         case .exactDuplicate:
-            return "Trùng lặp hoàn toàn"
+            return L("Trùng lặp hoàn toàn")
         case .thisIsPrefix:
-            return "Gõ tắt này là tiền tố của '\(conflict.0.shortcut)'"
+            return L("Gõ tắt này là tiền tố của '%@'", "\(conflict.0.shortcut)")
         case .otherIsPrefix:
-            return "'\(conflict.0.shortcut)' là tiền tố của gõ tắt này"
+            return L("'%@' là tiền tố của gõ tắt này", "\(conflict.0.shortcut)")
         }
     }
 }

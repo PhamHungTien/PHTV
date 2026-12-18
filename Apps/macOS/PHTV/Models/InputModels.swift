@@ -86,45 +86,45 @@ enum AutoRestoreEnglishMode: Int, CaseIterable, Identifiable, Sendable {
     nonisolated var displayName: String {
         switch self {
         case .nonVietnamese:
-            return "Khôi phục nếu không phải là tiếng Việt"
+            return L("Khôi phục nếu không phải là tiếng Việt")
         case .englishOnly:
-            return "Khôi phục nếu là tiếng Anh"
+            return L("Khôi phục nếu là tiếng Anh")
         }
     }
 
     nonisolated var controlTitle: String {
         switch self {
         case .nonVietnamese:
-            return "Không phải tiếng Việt"
+            return L("Không phải tiếng Việt")
         case .englishOnly:
-            return "Chỉ tiếng Anh (khuyến nghị)"
+            return L("Chỉ tiếng Anh (khuyến nghị)")
         }
     }
 
     nonisolated var descriptionText: String {
         switch self {
         case .nonVietnamese:
-            return "Phù hợp cho tên riêng và thuật ngữ. Từ Việt có trong từ điển sẽ không bị khôi phục."
+            return L("Phù hợp cho tên riêng và thuật ngữ. Từ Việt có trong từ điển sẽ không bị khôi phục.")
         case .englishOnly:
-            return "Khôi phục từ được nhận diện là tiếng Anh (hoặc có trong từ điển)."
+            return L("Khôi phục từ được nhận diện là tiếng Anh (hoặc có trong từ điển).")
         }
     }
 
     nonisolated var selectionSubtitle: String {
         switch self {
         case .nonVietnamese:
-            return "Giữ từ Việt, khôi phục từ còn lại."
+            return L("Giữ từ Việt, khôi phục từ còn lại.")
         case .englishOnly:
-            return "Khôi phục từ tiếng Anh hoặc có trong từ điển."
+            return L("Khôi phục từ tiếng Anh hoặc có trong từ điển.")
         }
     }
 
     nonisolated var reportLabel: String {
         switch self {
         case .nonVietnamese:
-            return "Không phải tiếng Việt"
+            return L("Không phải tiếng Việt")
         case .englishOnly:
-            return "Chỉ tiếng Anh"
+            return L("Chỉ tiếng Anh")
         }
     }
 

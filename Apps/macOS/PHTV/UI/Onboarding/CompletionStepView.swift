@@ -10,11 +10,11 @@ struct CompletionStepView: View {
                 .font(.system(size: 64, weight: .regular))
                 .foregroundStyle(Color.accentColor)
                 .accessibilityHidden(true)
-            Text(appState.isTypingPermissionReady ? "Sẵn sàng gõ tiếng Việt" : "Đã lưu thiết lập")
+            Text(appState.isTypingPermissionReady ? L("Sẵn sàng gõ tiếng Việt") : L("Đã lưu thiết lập"))
                 .font(.system(size: 26, weight: .bold))
             Text(appState.isTypingPermissionReady
-                 ? "Chuyển Việt/Anh từ thanh menu. Mở Cài đặt bất cứ khi nào bạn cần."
-                 : "Cấp quyền nhập liệu trong Cài đặt để bắt đầu dùng bộ gõ.")
+                 ? L("Chuyển Việt/Anh từ thanh menu. Mở Cài đặt bất cứ khi nào bạn cần.")
+                 : L("Cấp quyền nhập liệu trong Cài đặt để bắt đầu dùng bộ gõ."))
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

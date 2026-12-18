@@ -124,7 +124,7 @@ struct ClipboardHistoryView: View {
                                     Image(systemName: "xmark")
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel("Đóng thông báo lỗi dán")
+                                .accessibilityLabel(L("Đóng thông báo lỗi dán"))
                             }
                         }
                         .padding(10)
@@ -214,11 +214,11 @@ struct ClipboardHistoryView: View {
                     }
                     .adaptiveBorderedButtonStyle()
                     .buttonBorderShape(.circle)
-                    .help("Xoá tất cả (mục đã ghim được giữ lại)")
+                    .help(L("Xoá tất cả (mục đã ghim được giữ lại)"))
                 }
 
                 GlassCloseButton(action: onClose, size: 28)
-                    .help("Đóng (ESC)")
+                    .help(L("Đóng (ESC)"))
             }
         }
         .padding(.horizontal, 16)
@@ -232,7 +232,7 @@ struct ClipboardHistoryView: View {
 
     @ViewBuilder
     private var sectionPicker: some View {
-        Picker("Nội dung Clipboard", selection: Binding(
+        Picker(L("Nội dung Clipboard"), selection: Binding(
             get: { manager.selectedSection },
             set: { manager.selectedSection = $0 }
         )) {
@@ -244,7 +244,7 @@ struct ClipboardHistoryView: View {
         .pickerStyle(.segmented)
         .disabled(savedLibraryIsEditing)
         .frame(width: 158)
-        .help("⌘1 Lịch sử • ⌘2 Mục đã lưu")
+        .help(L("⌘1 Lịch sử • ⌘2 Mục đã lưu"))
     }
 
     // MARK: - Search Bar
@@ -257,7 +257,7 @@ struct ClipboardHistoryView: View {
                 .font(.system(size: 12))
 
             ClipboardPanelSearchField(
-                placeholder: "Tìm kiếm...",
+                placeholder: L("Tìm kiếm..."),
                 text: $searchText,
                 isFocused: $isSearchFieldFocused,
                 onCommand: handleSearchCommand
@@ -284,9 +284,9 @@ struct ClipboardHistoryView: View {
                     ForEach(filteredItems) { item in
                         if !pinnedItems.isEmpty {
                             if item.id == pinnedItems.first?.id {
-                                sectionHeader("Đã ghim", systemImage: "pin.fill")
+                                sectionHeader(L("Đã ghim"), systemImage: "pin.fill")
                             } else if item.id == recentItems.first?.id {
-                                sectionHeader("Gần đây", systemImage: "clock")
+                                sectionHeader(L("Gần đây"), systemImage: "clock")
                             }
                         }
 
@@ -381,14 +381,14 @@ struct ClipboardHistoryView: View {
                 .font(.system(size: 38, weight: .regular))
                 .foregroundStyle(.secondary.opacity(0.45))
 
-            Text(searchText.isEmpty ? "Chưa có nội dung nào" : "Không tìm thấy")
+            Text(searchText.isEmpty ? L("Chưa có nội dung nào") : L("Không tìm thấy"))
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(.secondary)
 
             Text(
                 searchText.isEmpty
-                ? "Nội dung bạn sao chép sẽ xuất hiện ở đây"
-                : "Thử từ khoá khác"
+                ? L("Nội dung bạn sao chép sẽ xuất hiện ở đây")
+                : L("Thử từ khoá khác")
             )
             .font(.system(size: 13))
             .foregroundStyle(.tertiary)
@@ -607,23 +607,23 @@ private struct ClipboardItemRow: View {
         .id(item.id)
         .contextMenu {
             if let onSave {
-                Button("Lưu để dùng lại", systemImage: "bookmark") {
+                Button(L("Lưu để dùng lại"), systemImage: "bookmark") {
                     onSave()
                 }
             }
-            Button(item.isPinned ? "Bỏ ghim" : "Ghim", systemImage: item.isPinned ? "pin.slash" : "pin") {
+            Button(item.isPinned ? L("Bỏ ghim") : "Ghim", systemImage: item.isPinned ? "pin.slash" : "pin") {
                 onTogglePin()
             }
             if let onConfigureHotkey {
                 Button(
-                    item.hotkey == nil ? "Gán phím tắt dán ngay…" : "Sửa phím tắt dán ngay…",
+                    item.hotkey == nil ? L("Gán phím tắt dán ngay…") : L("Sửa phím tắt dán ngay…"),
                     systemImage: "keyboard"
                 ) {
                     onConfigureHotkey()
                 }
             }
             Divider()
-            Button("Xoá", systemImage: "trash", role: .destructive) {
+            Button(L("Xoá"), systemImage: "trash", role: .destructive) {
                 onDelete()
             }
         }
@@ -651,7 +651,7 @@ private struct ClipboardItemRow: View {
                             .imageScale(.small)
                     }
                     .buttonStyle(.plain)
-                    .help(item.hotkey == nil ? "Gán phím tắt để dán ngay" : "Sửa phím tắt dán ngay")
+                    .help(item.hotkey == nil ? L("Gán phím tắt để dán ngay") : L("Sửa phím tắt dán ngay"))
                 }
 
                 if let onSave {
@@ -661,7 +661,7 @@ private struct ClipboardItemRow: View {
                             .imageScale(.small)
                     }
                     .buttonStyle(.plain)
-                    .help("Lưu để dùng lại")
+                    .help(L("Lưu để dùng lại"))
                 }
 
                 Button(action: onTogglePin) {
@@ -670,7 +670,7 @@ private struct ClipboardItemRow: View {
                         .imageScale(.small)
                 }
                 .buttonStyle(.plain)
-                .help(item.isPinned ? "Bỏ ghim" : "Ghim — giữ vĩnh viễn cho đến khi xoá (⌘P)")
+                .help(item.isPinned ? L("Bỏ ghim") : L("Ghim — giữ vĩnh viễn cho đến khi xoá (⌘P)"))
 
                 Button(action: onDelete) {
                     Image(systemName: "xmark.circle.fill")
@@ -678,7 +678,7 @@ private struct ClipboardItemRow: View {
                         .imageScale(.small)
                 }
                 .buttonStyle(.plain)
-                .help("Xoá")
+                .help(L("Xoá"))
             }
             .transition(.opacity)
         } else if item.isPinned {
@@ -733,10 +733,10 @@ private struct ClipboardItemRow: View {
 
     private var timeAgoText: String {
         let interval = Date().timeIntervalSince(item.timestamp)
-        if interval < 60 { return "Vừa xong" }
-        if interval < 3600 { return "\(Int(interval / 60)) phút trước" }
-        if interval < 86400 { return "\(Int(interval / 3600)) giờ trước" }
-        return "\(Int(interval / 86400)) ngày trước"
+        if interval < 60 { return L("Vừa xong") }
+        if interval < 3600 { return L("%@ phút trước", "\(Int(interval / 60))") }
+        if interval < 86400 { return L("%@ giờ trước", "\(Int(interval / 3600))") }
+        return L("%@ ngày trước", "\(Int(interval / 86400))")
     }
 
     private var metadataText: String {

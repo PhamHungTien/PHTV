@@ -41,13 +41,13 @@ private let phtvNotificationShowAboutTab = NotificationName.showAboutTab
             // Legacy behavior: show success alert only when this flag is true.
             if UserDefaults.standard.bool(forKey: UserDefaultsKey.convertToolDontAlertWhenCompleted) {
                 PHTVManager.showMessage(nil,
-                                        message: "Chuyển mã thành công!",
-                                        subMsg: "Kết quả đã được lưu trong clipboard.")
+                                        message: L("Chuyển mã thành công!"),
+                                        subMsg: L("Kết quả đã được lưu trong clipboard."))
             }
         } else {
             PHTVManager.showMessage(nil,
-                                    message: "Không có dữ liệu trong clipboard!",
-                                    subMsg: "Hãy sao chép một đoạn text để chuyển đổi!")
+                                    message: L("Không có dữ liệu trong clipboard!"),
+                                    subMsg: L("Hãy sao chép một đoạn text để chuyển đổi!"))
         }
     }
 

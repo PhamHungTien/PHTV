@@ -70,7 +70,7 @@ func phtvShouldTreatTCCEntryAsCorrupt(
             "Unicode",
             "TCVN3 (ABC)",
             "VNI Windows",
-            "Unicode tổ hợp",
+            L("Unicode tổ hợp"),
             "Vietnamese Locale CP 1258"
         ]
     }

@@ -19,17 +19,17 @@ struct ClipboardHotkeyConfigView: View {
     private var retentionFootnote: String {
         switch appState.clipboardHistoryRetention {
         case .forever:
-            return "Lịch sử chỉ bị giới hạn bởi số mục tối đa ở trên. Mục đã ghim được giữ vĩnh viễn và không tính vào giới hạn."
+            return L("Lịch sử chỉ bị giới hạn bởi số mục tối đa ở trên. Mục đã ghim được giữ vĩnh viễn và không tính vào giới hạn.")
         default:
             let window = appState.clipboardHistoryRetention.displayName.lowercased()
-            return "Mục được sao chép quá \(window) sẽ tự động bị xóa. Mục đã ghim được giữ vĩnh viễn cho đến khi bạn bỏ ghim hoặc xoá."
+            return L("Mục được sao chép quá %@ sẽ tự động bị xóa. Mục đã ghim được giữ vĩnh viễn cho đến khi bạn bỏ ghim hoặc xoá.", "\(window)")
         }
     }
 
     private var keyDisplayText: String {
-        if isRecording { return "Nhấn phím..." }
+        if isRecording { return L("Nhấn phím...") }
         if appState.clipboardHotkeyKeyCode == modifierOnlyKeyCode && appState.clipboardHotkeyModifiers.isEmpty {
-            return "Chưa đặt"
+            return L("Chưa đặt")
         }
         return HotkeyFormatter.switchHotkeyString(
             control: appState.clipboardHotkeyModifiers.contains(.control),
@@ -56,8 +56,8 @@ struct ClipboardHotkeyConfigView: View {
             SettingsToggleRow(
                 icon: "doc.on.clipboard.fill",
                 iconColor: .accentColor,
-                title: "Bật lịch sử Clipboard",
-                subtitle: "Lưu lại nội dung đã sao chép và mở nhanh bằng phím tắt",
+                title: L("Bật lịch sử Clipboard"),
+                subtitle: L("Lưu lại nội dung đã sao chép và mở nhanh bằng phím tắt"),
                 isOn: bindable.enableClipboardHistory
             )
 
@@ -67,7 +67,7 @@ struct ClipboardHotkeyConfigView: View {
                 // Key Selection - Compact inline row
                 SettingsRowLayout {
                     HStack(spacing: 4) {
-                        Text("Phím tắt")
+                        Text(L("Phím tắt"))
                             .font(.body)
                             .foregroundStyle(.primary)
                     }
@@ -123,7 +123,7 @@ struct ClipboardHotkeyConfigView: View {
                 // Max items slider
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text("Số mục tối đa")
+                        Text(L("Số mục tối đa"))
                             .font(.subheadline)
                             .fontWeight(.semibold)
                             .foregroundStyle(.primary)
@@ -162,16 +162,16 @@ struct ClipboardHotkeyConfigView: View {
                 SettingsToggleRow(
                     icon: "lock.shield",
                     iconColor: .accentColor,
-                    title: "Bỏ qua nội dung nhạy cảm",
+                    title: L("Bỏ qua nội dung nhạy cảm"),
                     subtitle: "",
                     isOn: bindable.skipSensitiveClipboardContent
                 )
-                .help("Khi tắt, lưu cả nội dung nhạy cảm, tạm thời và nội dung từ trình quản lý mật khẩu.")
+                .help(L("Khi tắt, lưu cả nội dung nhạy cảm, tạm thời và nội dung từ trình quản lý mật khẩu."))
 
                 Divider()
 
                 SettingsPickerRow(
-                    title: "Tự động xóa mục cũ hơn",
+                    title: L("Tự động xóa mục cũ hơn"),
                     selection: bindable.clipboardHistoryRetention,
                     selectedTitle: appState.clipboardHistoryRetention.displayName
                 ) {

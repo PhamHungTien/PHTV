@@ -26,13 +26,13 @@ struct TypingSettingsView: View {
 
                 // Input Configuration
                 SettingsCard(
-                    title: "Thiết lập bộ gõ",
-                    subtitle: "Chọn phương pháp gõ và bảng mã phù hợp",
+                    title: L("Thiết lập bộ gõ"),
+                    subtitle: L("Chọn phương pháp gõ và bảng mã phù hợp"),
                     icon: "keyboard.fill"
                 ) {
                     VStack(spacing: 0) {
                         SettingsPickerRow(
-                            title: "Phương pháp gõ",
+                            title: L("Phương pháp gõ"),
                             selection: bindable.inputMethod,
                             selectedTitle: appState.inputMethod.displayName
                         ) {
@@ -44,7 +44,7 @@ struct TypingSettingsView: View {
                         SettingsDivider()
 
                         SettingsPickerRow(
-                            title: "Bảng mã",
+                            title: L("Bảng mã"),
                             selection: bindable.codeTable,
                             selectedTitle: appState.codeTable.displayName
                         ) {
@@ -57,16 +57,16 @@ struct TypingSettingsView: View {
 
                 // Enhancement Features
                 SettingsCard(
-                    title: "Tối ưu gõ",
-                    subtitle: "Tăng tốc và cải thiện trải nghiệm",
+                    title: L("Tối ưu gõ"),
+                    subtitle: L("Tăng tốc và cải thiện trải nghiệm"),
                     icon: "wand.and.stars"
                 ) {
                     VStack(spacing: 0) {
                         SettingsToggleRow(
                             icon: "textformat.abc.dottedunderline",
                             iconColor: .accentColor,
-                            title: "Kiểm tra chính tả",
-                            subtitle: "Tự động sửa lỗi khi gõ sai cấu trúc tiếng Việt",
+                            title: L("Kiểm tra chính tả"),
+                            subtitle: L("Tự động sửa lỗi khi gõ sai cấu trúc tiếng Việt"),
                             isOn: bindable.checkSpelling
                         )
 
@@ -75,8 +75,8 @@ struct TypingSettingsView: View {
                         SettingsToggleRow(
                             icon: "a.circle.fill",
                             iconColor: .accentColor,
-                            title: "Chính tả mới (oà, uý)",
-                            subtitle: "Ưu tiên dấu trên chữ (oà, uý) thay vì òa, úy",
+                            title: L("Chính tả mới (oà, uý)"),
+                            subtitle: L("Ưu tiên dấu trên chữ (oà, uý) thay vì òa, úy"),
                             isOn: bindable.useModernOrthography
                         )
 
@@ -85,8 +85,8 @@ struct TypingSettingsView: View {
                         SettingsToggleRow(
                             icon: "textformat.abc",
                             iconColor: .accentColor,
-                            title: "Viết hoa đầu câu",
-                            subtitle: "Tự động viết hoa sau dấu kết thúc câu",
+                            title: L("Viết hoa đầu câu"),
+                            subtitle: L("Tự động viết hoa sau dấu kết thúc câu"),
                             isOn: bindable.upperCaseFirstChar
                         )
 
@@ -105,20 +105,20 @@ struct TypingSettingsView: View {
                         SettingsToggleRow(
                             icon: "circle.fill",
                             iconColor: .accentColor,
-                            title: "Thêm dấu chấm khi gõ 2 lần phím cách",
-                            subtitle: "Tự thay hai phím cách bằng dấu chấm (thiết lập hệ thống macOS)",
+                            title: L("Thêm dấu chấm khi gõ 2 lần phím cách"),
+                            subtitle: L("Tự thay hai phím cách bằng dấu chấm (thiết lập hệ thống macOS)"),
                             isOn: bindable.doubleSpacePeriodEnabled
                         )
 
                         SettingsDivider()
 
                         SettingsRowLayout {
-                            Text("Tự động khôi phục từ")
+                            Text(L("Tự động khôi phục từ"))
                                 .font(.body)
                                 .layoutPriority(1)
 
                             HStack(spacing: 8) {
-                                Picker("Chế độ khôi phục", selection: bindable.autoRestoreEnglishWordMode) {
+                                Picker(L("Chế độ khôi phục"), selection: bindable.autoRestoreEnglishWordMode) {
                                     ForEach(AutoRestoreEnglishMode.allCases) { mode in
                                         Text(mode.controlTitle).tag(mode)
                                     }
@@ -127,7 +127,7 @@ struct TypingSettingsView: View {
                                 .controlSize(.small)
                                 .disabled(!appState.autoRestoreEnglishWord)
 
-                                Toggle("Tự động khôi phục từ", isOn: bindable.autoRestoreEnglishWord)
+                                Toggle(L("Tự động khôi phục từ"), isOn: bindable.autoRestoreEnglishWord)
                                     .labelsHidden()
                                     .toggleStyle(.switch)
                                     .controlSize(.small)
@@ -142,8 +142,8 @@ struct TypingSettingsView: View {
                         SettingsToggleRow(
                             icon: "hare.fill",
                             iconColor: .accentColor,
-                            title: "Gõ nhanh Telex",
-                            subtitle: "Tăng tốc: cc→ch, gg→gi, kk→kh, nn→ng…",
+                            title: L("Gõ nhanh Telex"),
+                            subtitle: L("Tăng tốc: cc→ch, gg→gi, kk→kh, nn→ng…"),
                             isOn: bindable.quickTelex
                         )
                     }
@@ -151,16 +151,16 @@ struct TypingSettingsView: View {
 
                 // Advanced Consonants
                 SettingsCard(
-                    title: "Phụ âm nhanh",
-                    subtitle: "Gõ tắt phụ âm đầu và cuối",
+                    title: L("Phụ âm nhanh"),
+                    subtitle: L("Gõ tắt phụ âm đầu và cuối"),
                     icon: "character.textbox"
                 ) {
                     VStack(spacing: 0) {
                         SettingsToggleRow(
                             icon: "character.cursor.ibeam",
                             iconColor: .accentColor,
-                            title: "Phụ âm tùy chỉnh",
-                            subtitle: "Bổ sung phụ âm đầu gồm một hoặc hai chữ cái",
+                            title: L("Phụ âm tùy chỉnh"),
+                            subtitle: L("Bổ sung phụ âm đầu gồm một hoặc hai chữ cái"),
                             isOn: bindable.allowConsonantZFWJ
                         )
                         PHTVCustomConsonantsEditor(entries: bindable.customConsonants)
@@ -173,8 +173,8 @@ struct TypingSettingsView: View {
                         SettingsToggleRow(
                             icon: "arrow.right.circle.fill",
                             iconColor: .accentColor,
-                            title: "Phụ âm đầu nhanh",
-                            subtitle: "Gõ tắt: f→ph, j→gi, w→qu…",
+                            title: L("Phụ âm đầu nhanh"),
+                            subtitle: L("Gõ tắt: f→ph, j→gi, w→qu…"),
                             isOn: bindable.quickStartConsonant
                         )
 
@@ -183,8 +183,8 @@ struct TypingSettingsView: View {
                         SettingsToggleRow(
                             icon: "arrow.left.circle.fill",
                             iconColor: .accentColor,
-                            title: "Phụ âm cuối nhanh",
-                            subtitle: "Gõ tắt: g→ng, h→nh, k→ch…",
+                            title: L("Phụ âm cuối nhanh"),
+                            subtitle: L("Gõ tắt: g→ng, h→nh, k→ch…"),
                             isOn: bindable.quickEndConsonant
                         )
                     }
@@ -214,9 +214,9 @@ struct UpperCaseExcludedAppsSection: View {
             // Header with add button
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Ứng dụng không viết hoa")
+                    Text(L("Ứng dụng không viết hoa"))
                         .font(.headline)
-                    Text("Tắt viết hoa đầu câu trong các ứng dụng này — chọn áp dụng cho cả hai ngôn ngữ hoặc chỉ tiếng Anh / chỉ tiếng Việt")
+                    Text(L("Tắt viết hoa đầu câu trong các ứng dụng này — chọn áp dụng cho cả hai ngôn ngữ hoặc chỉ tiếng Anh / chỉ tiếng Việt"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -226,20 +226,20 @@ struct UpperCaseExcludedAppsSection: View {
 
                 Menu {
                     Button(action: { showingRunningApps = true }) {
-                        Label("Chọn từ ứng dụng đang chạy", systemImage: "apps.iphone")
+                        Label(L("Chọn từ ứng dụng đang chạy"), systemImage: "apps.iphone")
                     }
 
                     Button(action: { showingFilePicker = true }) {
-                        Label("Chọn từ thư mục Applications", systemImage: "folder")
+                        Label(L("Chọn từ thư mục Applications"), systemImage: "folder")
                     }
 
                     Divider()
 
                     Button(action: { showingBundleIdInput = true }) {
-                        Label("Nhập Bundle ID thủ công", systemImage: "keyboard")
+                        Label(L("Nhập Bundle ID thủ công"), systemImage: "keyboard")
                     }
                 } label: {
-                    Label("Thêm", systemImage: "plus.circle.fill")
+                    Label(L("Thêm"), systemImage: "plus.circle.fill")
                         .font(.system(size: 13, weight: .medium))
                 }
                 .menuStyle(.borderlessButton)
@@ -321,12 +321,12 @@ private struct UpperCaseEmptyAppsView: View {
                 .foregroundStyle(.tertiary)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("Chưa có ứng dụng nào")
+                Text(L("Chưa có ứng dụng nào"))
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.secondary)
 
                 HStack(spacing: 6) {
-                    Button("Đang chạy") {
+                    Button(L("Đang chạy")) {
                         onPickRunningApps()
                     }
                     .buttonStyle(.plain)
@@ -430,7 +430,7 @@ private struct UpperCaseExcludedAppRow: View {
             .labelsHidden()
             .pickerStyle(.menu)
             .fixedSize()
-            .help("Chọn khi nào tắt viết hoa đầu câu trong ứng dụng này")
+            .help(L("Chọn khi nào tắt viết hoa đầu câu trong ứng dụng này"))
 
             // Remove Button
             Button(action: onRemove) {
@@ -472,12 +472,12 @@ struct UpperCaseRunningAppsPickerView: View {
         VStack(spacing: 0) {
             // Header
             HStack {
-                Text("Chọn ứng dụng")
+                Text(L("Chọn ứng dụng"))
                     .font(.headline)
 
                 Spacer()
 
-                Button("Huỷ") {
+                Button(L("Huỷ")) {
                     dismiss()
                 }
                 .buttonStyle(.plain)
@@ -489,7 +489,7 @@ struct UpperCaseRunningAppsPickerView: View {
             HStack {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
-                TextField("Tìm kiếm...", text: $searchText)
+                TextField(L("Tìm kiếm..."), text: $searchText)
                     .settingsTextField()
                     .textFieldStyle(.roundedBorder)
             }
@@ -524,13 +524,13 @@ struct UpperCaseRunningAppsPickerView: View {
 
             // Footer
             HStack {
-                Text("\(selectedApps.count) ứng dụng được chọn")
+                Text(L("%@ ứng dụng được chọn", "\(selectedApps.count)"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
                 Spacer()
 
-                Button("Thêm") {
+                Button(L("Thêm")) {
                     let appsToAdd = runningApps.filter { selectedApps.contains($0.bundleIdentifier) }
                     onSelect(appsToAdd)
                     dismiss()

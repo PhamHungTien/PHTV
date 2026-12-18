@@ -35,17 +35,17 @@ struct ClipboardItemHotkeyEditor: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button("Huỷ", action: onCancel)
+                Button(L("Huỷ"), action: onCancel)
                     .keyboardShortcut(.cancelAction)
 
                 Spacer()
 
-                Text("Phím tắt dán ngay")
+                Text(L("Phím tắt dán ngay"))
                     .font(.system(size: 14, weight: .semibold))
 
                 Spacer()
 
-                Button("Lưu", action: save)
+                Button(L("Lưu"), action: save)
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut("s", modifiers: .command)
             }
@@ -59,7 +59,7 @@ struct ClipboardItemHotkeyEditor: View {
                     Text(itemTitle)
                         .font(.system(size: 14, weight: .medium))
                         .lineLimit(1)
-                    Text("Khi bấm tổ hợp này, PHTV sẽ dán mục vào ứng dụng đang mở.")
+                    Text(L("Khi bấm tổ hợp này, PHTV sẽ dán mục vào ứng dụng đang mở."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -69,9 +69,9 @@ struct ClipboardItemHotkeyEditor: View {
 
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Phím tắt")
+                        Text(L("Phím tắt"))
                             .font(.subheadline.weight(.medium))
-                        Text("Nhấn tổ hợp có ⌘, ⌥, ⌃ hoặc ⇧")
+                        Text(L("Nhấn tổ hợp có ⌘, ⌥, ⌃ hoặc ⇧"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -88,12 +88,12 @@ struct ClipboardItemHotkeyEditor: View {
                                     .foregroundStyle(.secondary)
                             }
                             .buttonStyle(.plain)
-                            .help("Gỡ phím tắt")
+                            .help(L("Gỡ phím tắt"))
                         }
 
                         Button { isRecording = true } label: {
                             SettingsShortcutRecorderLabel(
-                                text: isRecording ? "Nhấn phím..." : hotkey?.displayText ?? "Chưa đặt",
+                                text: isRecording ? L("Nhấn phím...") : hotkey?.displayText ?? L("Chưa đặt"),
                                 isRecording: isRecording
                             )
                         }
@@ -121,11 +121,11 @@ struct ClipboardItemHotkeyEditor: View {
                         .font(.caption)
                         .foregroundStyle(.red)
                 } else if hotkey != nil {
-                    Label("Phím tắt này chỉ hoạt động khi PHTV đang chạy.", systemImage: "checkmark.circle.fill")
+                    Label(L("Phím tắt này chỉ hoạt động khi PHTV đang chạy."), systemImage: "checkmark.circle.fill")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
-                    Text("Để trống nếu không muốn gán phím tắt cho mục này.")
+                    Text(L("Để trống nếu không muốn gán phím tắt cho mục này."))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

@@ -30,9 +30,9 @@ enum UpperCaseExcludeScope: Int, Codable, CaseIterable, Identifiable, Sendable {
 
     nonisolated var displayName: String {
         switch self {
-        case .both: return "Cả hai"
-        case .englishOnly: return "Chỉ khi gõ tiếng Anh"
-        case .vietnameseOnly: return "Chỉ khi gõ tiếng Việt"
+        case .both: return L("Cả hai")
+        case .englishOnly: return L("Chỉ khi gõ tiếng Anh")
+        case .vietnameseOnly: return L("Chỉ khi gõ tiếng Việt")
         }
     }
 }
@@ -76,8 +76,8 @@ enum EnglishAppBehavior: Int, Codable, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .switchToEnglish: return "Tự chuyển"
-        case .lockEnglish: return "Khóa tiếng Anh"
+        case .switchToEnglish: return L("Tự chuyển")
+        case .lockEnglish: return L("Khóa tiếng Anh")
         }
     }
 
@@ -91,9 +91,9 @@ enum EnglishAppBehavior: Int, Codable, CaseIterable, Identifiable {
     var helpText: String {
         switch self {
         case .switchToEnglish:
-            return "Chuyển sang tiếng Anh khi mở ứng dụng, nhưng vẫn cho phép bật lại tiếng Việt."
+            return L("Chuyển sang tiếng Anh khi mở ứng dụng, nhưng vẫn cho phép bật lại tiếng Việt.")
         case .lockEnglish:
-            return "Luôn giữ tiếng Anh và chặn mọi cách bật tiếng Việt trong ứng dụng."
+            return L("Luôn giữ tiếng Anh và chặn mọi cách bật tiếng Việt trong ứng dụng.")
         }
     }
 }

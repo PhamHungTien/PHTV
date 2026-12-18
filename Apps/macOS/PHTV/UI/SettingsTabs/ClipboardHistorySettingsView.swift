@@ -15,36 +15,36 @@ struct ClipboardHistorySettingsView: View {
         ScrollView {
             LazyVStack(spacing: SettingsLayout.sectionSpacing) {
                 SettingsCard(
-                    title: "Lịch sử Clipboard",
+                    title: L("Lịch sử Clipboard"),
                     icon: "doc.on.clipboard.fill"
                 ) {
                     ClipboardHotkeyConfigView()
                 }
 
                 SettingsCard(
-                    title: "Mục đã lưu",
-                    subtitle: "Nội dung cố định được sắp xếp theo nhóm và không bị xoá cùng lịch sử.",
+                    title: L("Mục đã lưu"),
+                    subtitle: L("Nội dung cố định được sắp xếp theo nhóm và không bị xoá cùng lịch sử."),
                     icon: "bookmark.fill",
                     displaysSubtitle: false
                 ) {
                     VStack(alignment: .leading, spacing: 10) {
                         SettingsRowLayout {
                             HStack(spacing: 10) {
-                                Label("\(manager.savedLibrary.items.count) mục", systemImage: "bookmark")
+                                Label(L("%@ mục", "\(manager.savedLibrary.items.count)"), systemImage: "bookmark")
                                     .foregroundStyle(.secondary)
-                                Label("\(manager.savedLibrary.groups.count) nhóm", systemImage: "folder")
+                                Label(L("%@ nhóm", "\(manager.savedLibrary.groups.count)"), systemImage: "folder")
                                     .foregroundStyle(.secondary)
 
                             }
 
-                            Button("Mở Mục đã lưu") {
+                            Button(L("Mở Mục đã lưu")) {
                                 manager.show(section: .saved)
                             }
                             .adaptiveProminentButtonStyle()
                         }
 
                         Label(
-                            "Lưu cục bộ, không mã hoá.",
+                            L("Lưu cục bộ, không mã hoá."),
                             systemImage: "lock.open.trianglebadge.exclamationmark"
                         )
                         .font(.caption)

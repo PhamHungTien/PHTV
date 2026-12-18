@@ -17,8 +17,8 @@ struct SendKeyStepByStepAppsView: View {
             if appState.sendKeyStepByStepApps.isEmpty {
                 AppSelectionEmptyStateView(
                     iconName: "keyboard.badge.ellipsis",
-                    title: "Chưa có quy tắc ứng dụng",
-                    subtitle: "Thêm ứng dụng cần tự động bật chế độ này",
+                    title: L("Chưa có quy tắc ứng dụng"),
+                    subtitle: L("Thêm ứng dụng cần tự động bật chế độ này"),
                     showsQuickActions: false,
                     onPickRunningApps: {},
                     onPickFromApplications: {}

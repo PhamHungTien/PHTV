@@ -40,6 +40,7 @@ struct SystemSettingsView: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: SettingsLayout.sectionSpacing) {
+                languageSection
                 interfaceSection
                 menuBarSection
                 dockSection
@@ -67,21 +68,21 @@ struct SystemSettingsView: View {
         .task {
             await observeConvertToolNotification(named: NotificationName.openConvertToolSheet)
         }
-        .alert("Khôi phục mặc định?", isPresented: $showingResetAlert) {
-            Button("Hủy", role: .cancel) {}
-            Button("Khôi phục", role: .destructive) {
+        .alert(L("Khôi phục mặc định?"), isPresented: $showingResetAlert) {
+            Button(L("Hủy"), role: .cancel) {}
+            Button(L("Khôi phục"), role: .destructive) {
                 resetToDefaults()
             }
         } message: {
-            Text("Tất cả cài đặt sẽ được đưa về mặc định. Hành động này không thể hoàn tác.")
+            Text(L("Tất cả cài đặt sẽ được đưa về mặc định. Hành động này không thể hoàn tác."))
         }
-        .alert("Gỡ cài đặt PHTV?", isPresented: $showingUninstallAlert) {
-            Button("Hủy", role: .cancel) {}
-            Button("Gỡ cài đặt", role: .destructive) {
+        .alert(L("Gỡ cài đặt PHTV?"), isPresented: $showingUninstallAlert) {
+            Button(L("Hủy"), role: .cancel) {}
+            Button(L("Gỡ cài đặt"), role: .destructive) {
                 uninstallPHTV()
             }
         } message: {
-            Text("PHTV sẽ tắt, xoá ứng dụng cùng toàn bộ cài đặt, dữ liệu cục bộ, cache, log và dữ liệu tạm liên quan. Hành động này không thể hoàn tác.")
+            Text(L("PHTV sẽ tắt, xoá ứng dụng cùng toàn bộ cài đặt, dữ liệu cục bộ, cache, log và dữ liệu tạm liên quan. Hành động này không thể hoàn tác."))
         }
         .fileExporter(
             isPresented: $showingExportSheet,
@@ -91,10 +92,10 @@ struct SystemSettingsView: View {
         ) { result in
             if case .failure(let error) = result {
                 if (error as? CocoaError)?.code == .userCancelled { return }
-                errorMessage = "Không thể xuất file: \(error.localizedDescription)"
+                errorMessage = L("Không thể xuất file: %@", "\(error.localizedDescription)")
                 showError = true
             } else {
-                successMessage = "Đã xuất dữ liệu thành công!" + externalFilesWarning(exportBackup)
+                successMessage = L("Đã xuất dữ liệu thành công!") + externalFilesWarning(exportBackup)
                 showSuccess = true
             }
         }
@@ -105,26 +106,26 @@ struct SystemSettingsView: View {
         ) { result in
             handleImport(result)
         }
-        .alert("Nhập cài đặt?", isPresented: $showingImportConfirm) {
-            Button("Hủy", role: .cancel) {
+        .alert(L("Nhập cài đặt?"), isPresented: $showingImportConfirm) {
+            Button(L("Hủy"), role: .cancel) {
                 importData = nil
             }
-            Button("Nhập") {
+            Button(L("Nhập")) {
                 if let backup = importData {
                     applyBackup(backup)
                 }
             }
         } message: {
             if let backup = importData {
-                Text("Bản sao lưu từ \(backup.exportDate)\n• \(backup.macros?.count ?? 0) gõ tắt\n• \(backup.clipboardHistory?.count ?? 0) mục lịch sử Clipboard\n• \(backup.clipboardLibrary?.items.count ?? 0) mục đã lưu\n\nCác phần có trong file sẽ thay thế dữ liệu tương ứng. File cũ không xóa phần bị thiếu.")
+                Text(L("Bản sao lưu từ %@\n• %@ gõ tắt\n• %@ mục lịch sử Clipboard\n• %@ mục đã lưu\n\nCác phần có trong file sẽ thay thế dữ liệu tương ứng. File cũ không xóa phần bị thiếu.", "\(backup.exportDate)", "\(backup.macros?.count ?? 0)", "\(backup.clipboardHistory?.count ?? 0)", "\(backup.clipboardLibrary?.items.count ?? 0)"))
             }
         }
-        .alert("Lỗi", isPresented: $showError) {
+        .alert(L("Lỗi"), isPresented: $showError) {
             Button("OK") {}
         } message: {
             Text(errorMessage)
         }
-        .alert("Thành công", isPresented: $showSuccess) {
+        .alert(L("Thành công"), isPresented: $showSuccess) {
             Button("OK") {}
         } message: {
             Text(successMessage)
@@ -147,16 +148,16 @@ struct SystemSettingsView: View {
 
     private var startupSection: some View {
         SettingsCard(
-            title: "Khởi động",
-            subtitle: "Tùy chọn tự mở khi đăng nhập",
+            title: L("Khởi động"),
+            subtitle: L("Tùy chọn tự mở khi đăng nhập"),
             icon: "power.circle.fill"
         ) {
             VStack(spacing: 0) {
                 SettingsToggleRow(
                     icon: "play.fill",
                     iconColor: .accentColor,
-                    title: "Mở cùng hệ thống",
-                    subtitle: "Tự động mở PHTV khi đăng nhập macOS",
+                    title: L("Mở cùng hệ thống"),
+                    subtitle: L("Tự động mở PHTV khi đăng nhập macOS"),
                     isOn: bindable.runOnStartup
                 )
 
@@ -165,18 +166,40 @@ struct SystemSettingsView: View {
         }
     }
 
+    private var languageSection: some View {
+        SettingsCard(
+            // Named in both languages so it can be found whichever one is showing.
+            title: "Ngôn ngữ · Language",
+            subtitle: L("Ngôn ngữ của cửa sổ và menu PHTV"),
+            icon: "globe"
+        ) {
+            SettingsPickerRow(
+                title: L("Ngôn ngữ giao diện"),
+                subtitle: L("Chỉ đổi chữ trên giao diện PHTV, không đổi cách gõ tiếng Việt"),
+                selection: Binding(
+                    get: { PHTVLanguageModel.shared.language },
+                    set: { PHTVLanguageModel.shared.select($0) }
+                )
+            ) {
+                ForEach(PHTVInterfaceLanguage.allCases) { language in
+                    Text(language.nativeName).tag(language)
+                }
+            }
+        }
+    }
+
     private var interfaceSection: some View {
         SettingsCard(
-            title: "Giao diện",
-            subtitle: "Tùy chỉnh hiển thị cửa sổ",
+            title: L("Giao diện"),
+            subtitle: L("Tùy chỉnh hiển thị cửa sổ"),
             icon: "rectangle.on.rectangle"
         ) {
             VStack(spacing: 0) {
                 SettingsToggleRow(
                     icon: "pin.fill",
                     iconColor: .accentColor,
-                    title: "Cài đặt luôn ở trên",
-                    subtitle: "Giữ cửa sổ Cài đặt nằm trên các ứng dụng khác",
+                    title: L("Cài đặt luôn ở trên"),
+                    subtitle: L("Giữ cửa sổ Cài đặt nằm trên các ứng dụng khác"),
                     isOn: bindable.settingsWindowAlwaysOnTop
                 )
             }
@@ -185,16 +208,16 @@ struct SystemSettingsView: View {
 
     private var menuBarSection: some View {
         SettingsCard(
-            title: "Thanh menu",
-            subtitle: "Tùy chỉnh biểu tượng trên menu bar",
+            title: L("Thanh menu"),
+            subtitle: L("Tùy chỉnh biểu tượng trên menu bar"),
             icon: "menubar.rectangle"
         ) {
             VStack(spacing: 0) {
                 SettingsToggleRow(
                     icon: "flag.fill",
                     iconColor: .accentColor,
-                    title: "Hiển thị biểu tượng chữ V",
-                    subtitle: "Dùng icon chữ V khi đang ở chế độ Tiếng Việt",
+                    title: L("Hiển thị biểu tượng chữ V"),
+                    subtitle: L("Dùng icon chữ V khi đang ở chế độ Tiếng Việt"),
                     isOn: bindable.useVietnameseMenubarIcon
                 )
 
@@ -203,8 +226,8 @@ struct SystemSettingsView: View {
                 SettingsSliderRow(
                     icon: "arrow.up.left.and.arrow.down.right",
                     iconColor: .accentColor,
-                    title: "Kích thước icon",
-                    subtitle: "Điều chỉnh kích thước icon trên menu bar",
+                    title: L("Kích thước icon"),
+                    subtitle: L("Điều chỉnh kích thước icon trên menu bar"),
                     minValue: menuBarIconSizeBounds.lowerBound,
                     maxValue: menuBarIconSizeBounds.upperBound,
                     step: 0.1,
@@ -218,15 +241,15 @@ struct SystemSettingsView: View {
     private var dockSection: some View {
         SettingsCard(
             title: "Dock",
-            subtitle: "Tùy chọn hiển thị trên Dock",
+            subtitle: L("Tùy chọn hiển thị trên Dock"),
             icon: "dock.rectangle"
         ) {
             VStack(spacing: 0) {
                 SettingsToggleRow(
                     icon: "app.fill",
                     iconColor: .accentColor,
-                    title: "Hiện icon trên Dock",
-                    subtitle: "Hiển thị PHTV trên Dock khi mở Cài đặt",
+                    title: L("Hiện icon trên Dock"),
+                    subtitle: L("Hiển thị PHTV trên Dock khi mở Cài đặt"),
                     isOn: bindable.showIconOnDock
                 )
             }
@@ -235,14 +258,14 @@ struct SystemSettingsView: View {
 
     private var updateSection: some View {
         SettingsCard(
-            title: "Cập nhật",
-            subtitle: "Thiết lập kiểm tra cập nhật",
+            title: L("Cập nhật"),
+            subtitle: L("Thiết lập kiểm tra cập nhật"),
             icon: "arrow.down.circle.fill"
         ) {
             VStack(spacing: 0) {
                 SettingsPickerRow(
-                    title: "Tần suất kiểm tra cập nhật",
-                    subtitle: "Tự động kiểm tra bản cập nhật mới",
+                    title: L("Tần suất kiểm tra cập nhật"),
+                    subtitle: L("Tự động kiểm tra bản cập nhật mới"),
                     selection: bindable.updateCheckFrequency,
                     selectedTitle: appState.updateCheckFrequency.displayName
                 ) {
@@ -256,8 +279,8 @@ struct SystemSettingsView: View {
                 SettingsToggleRow(
                     icon: "arrow.down.to.line.circle.fill",
                     iconColor: .accentColor,
-                    title: "Tự động tải và cài đặt",
-                    subtitle: "Tự động áp dụng các bản cập nhật mới nhất",
+                    title: L("Tự động tải và cài đặt"),
+                    subtitle: L("Tự động áp dụng các bản cập nhật mới nhất"),
                     isOn: bindable.autoInstallUpdates
                 )
 
@@ -266,8 +289,8 @@ struct SystemSettingsView: View {
                 SettingsButtonRow(
                     icon: "arrow.clockwise.circle.fill",
                     iconColor: .accentColor,
-                    title: "Kiểm tra ngay",
-                    subtitle: "Tìm phiên bản mới ngay bây giờ",
+                    title: L("Kiểm tra ngay"),
+                    subtitle: L("Tìm phiên bản mới ngay bây giờ"),
                     action: checkForUpdates
                 )
             }
@@ -276,16 +299,16 @@ struct SystemSettingsView: View {
 
     private var toolsSection: some View {
         SettingsCard(
-            title: "Tiện ích",
-            subtitle: "Các công cụ đi kèm",
+            title: L("Tiện ích"),
+            subtitle: L("Các công cụ đi kèm"),
             icon: "wrench.and.screwdriver.fill"
         ) {
             VStack(spacing: 0) {
                 SettingsButtonRow(
                     icon: "doc.on.clipboard.fill",
                     iconColor: .accentColor,
-                    title: "Chuyển đổi bảng mã",
-                    subtitle: "Chuyển văn bản giữa Unicode, TCVN3, VNI…",
+                    title: L("Chuyển đổi bảng mã"),
+                    subtitle: L("Chuyển văn bản giữa Unicode, TCVN3, VNI…"),
                     action: {
                         showingConvertTool = true
                     }
@@ -296,16 +319,16 @@ struct SystemSettingsView: View {
 
     private var dataManagementSection: some View {
         SettingsCard(
-            title: "Dữ liệu & sao lưu",
-            subtitle: "Sao lưu, khôi phục và đặt lại",
+            title: L("Dữ liệu & sao lưu"),
+            subtitle: L("Sao lưu, khôi phục và đặt lại"),
             icon: "externaldrive.fill"
         ) {
             VStack(spacing: 0) {
                 SettingsButtonRow(
                     icon: "book.fill",
                     iconColor: .accentColor,
-                    title: "Xem lại hướng dẫn",
-                    subtitle: "Mở lại phần giới thiệu PHTV",
+                    title: L("Xem lại hướng dẫn"),
+                    subtitle: L("Mở lại phần giới thiệu PHTV"),
                     action: {
                         showOnboarding = true
                     }
@@ -316,8 +339,8 @@ struct SystemSettingsView: View {
                 SettingsButtonRow(
                     icon: "square.and.arrow.up.fill",
                     iconColor: .accentColor,
-                    title: "Xuất cấu hình",
-                    subtitle: "Sao lưu cài đặt, gõ tắt và dữ liệu Clipboard",
+                    title: L("Xuất cấu hình"),
+                    subtitle: L("Sao lưu cài đặt, gõ tắt và dữ liệu Clipboard"),
                     action: {
                         do {
                             appState.flushPendingSettingsForWindowClose()
@@ -337,8 +360,8 @@ struct SystemSettingsView: View {
                 SettingsButtonRow(
                     icon: "square.and.arrow.down.fill",
                     iconColor: .accentColor,
-                    title: "Nhập cấu hình",
-                    subtitle: "Khôi phục cài đặt từ file sao lưu",
+                    title: L("Nhập cấu hình"),
+                    subtitle: L("Khôi phục cài đặt từ file sao lưu"),
                     action: {
                         showingImportSheet = true
                     }
@@ -349,8 +372,8 @@ struct SystemSettingsView: View {
                 SettingsButtonRow(
                     icon: "arrow.counterclockwise.circle.fill",
                     iconColor: .red,
-                    title: "Khôi phục mặc định",
-                    subtitle: "Đưa toàn bộ cài đặt về mặc định",
+                    title: L("Khôi phục mặc định"),
+                    subtitle: L("Đưa toàn bộ cài đặt về mặc định"),
                     isDestructive: true,
                     action: {
                         showingResetAlert = true
@@ -362,8 +385,8 @@ struct SystemSettingsView: View {
                 SettingsButtonRow(
                     icon: "trash.fill",
                     iconColor: .red,
-                    title: "Gỡ cài đặt PHTV",
-                    subtitle: "Xoá ứng dụng, cài đặt, cache, log và dữ liệu cục bộ",
+                    title: L("Gỡ cài đặt PHTV"),
+                    subtitle: L("Xoá ứng dụng, cài đặt, cache, log và dữ liệu cục bộ"),
                     isDestructive: true,
                     isLoading: isUninstalling,
                     action: {
@@ -397,20 +420,20 @@ struct SystemSettingsView: View {
                 importData = backup
                 showingImportConfirm = true
             } catch {
-                errorMessage = "File không hợp lệ: \(error.localizedDescription)"
+                errorMessage = L("File không hợp lệ: %@", "\(error.localizedDescription)")
                 showError = true
             }
 
         case .failure(let error):
             if (error as? CocoaError)?.code == .userCancelled { return }
-            errorMessage = "Không thể mở file: \(error.localizedDescription)"
+            errorMessage = L("Không thể mở file: %@", "\(error.localizedDescription)")
             showError = true
         }
     }
 
     private func externalFilesWarning(_ backup: SettingsBackup) -> String {
         guard backup.externalFileReferenceCount > 0 else { return "" }
-        return "\nCó \(backup.externalFileReferenceCount) tham chiếu tới file bên ngoài chưa được PHTV lưu bản sao; cần giữ hoặc chuyển các file gốc riêng."
+        return L("\nCó %@ tham chiếu tới file bên ngoài chưa được PHTV lưu bản sao; cần giữ hoặc chuyển các file gốc riêng.", "\(backup.externalFileReferenceCount)")
     }
 
     private func applyBackup(_ backup: SettingsBackup) {
@@ -443,10 +466,10 @@ struct SystemSettingsView: View {
                 }
                 else if SMAppService.mainApp.status != .notRegistered { try SMAppService.mainApp.unregister() }
                 if SMAppService.mainApp.status == .requiresApproval {
-                    systemWarning = "\nHãy cho phép khởi động cùng macOS trong Login Items."
+                    systemWarning = L("\nHãy cho phép khởi động cùng macOS trong Login Items.")
                 }
             } catch {
-                systemWarning = "\nDữ liệu đã nhập, nhưng chưa áp dụng được Login Items: \(error.localizedDescription)"
+                systemWarning = L("\nDữ liệu đã nhập, nhưng chưa áp dụng được Login Items: %@", "\(error.localizedDescription)")
             }
         }
         PHTVSmartSwitchRuntimeService.loadFromPersistedData()
@@ -458,7 +481,7 @@ struct SystemSettingsView: View {
         }
         ClipboardItemHotkeyManager.shared.refreshRegistrations()
         if !ClipboardItemHotkeyManager.shared.unavailableHotkeys.isEmpty {
-            systemWarning += "\nMột số phím tắt Clipboard đang trùng hoặc không khả dụng trên máy này; hãy kiểm tra lại trong Clipboard."
+            systemWarning += L("\nMột số phím tắt Clipboard đang trùng hoặc không khả dụng trên máy này; hãy kiểm tra lại trong Clipboard.")
         }
 
         // Notify all components
@@ -476,7 +499,7 @@ struct SystemSettingsView: View {
         NotificationCenter.default.post(name: NotificationName.emojiHotkeySettingsChanged, object: nil)
 
         importData = nil
-        successMessage = "Đã nhập dữ liệu thành công!" + systemWarning + externalFilesWarning(backup)
+        successMessage = L("Đã nhập dữ liệu thành công!") + systemWarning + externalFilesWarning(backup)
         showSuccess = true
     }
 
@@ -610,7 +633,7 @@ struct SettingsBackupDocument: FileDocument {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try SettingsBackupSchema.validate(backup)
         let data = try encoder.encode(backup)
-        guard data.count <= 512 * 1024 * 1024 else { throw BackupError.invalid("file vượt 512 MB") }
+        guard data.count <= 512 * 1024 * 1024 else { throw BackupError.invalid(L("file vượt 512 MB")) }
         return FileWrapper(regularFileWithContents: data)
     }
 }

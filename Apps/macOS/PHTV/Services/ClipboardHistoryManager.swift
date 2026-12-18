@@ -328,7 +328,7 @@ final class ClipboardHistoryManager {
 
     func validateBackupReadiness() throws {
         if let warning = storageWarning ?? savedLibraryReadWarning {
-            throw BackupError.invalid("Clipboard chưa lưu/đọc đầy đủ: \(warning)")
+            throw BackupError.invalid(L("Clipboard chưa lưu/đọc đầy đủ: %@", "\(warning)"))
         }
     }
 
@@ -378,7 +378,7 @@ final class ClipboardHistoryManager {
             storageWarning = historyStore.recoveryWarning
             return true
         } catch {
-            storageWarning = "Chưa lưu được thay đổi lịch sử Clipboard. Dữ liệu đã lưu trước đó và cache vẫn được giữ."
+            storageWarning = L("Chưa lưu được thay đổi lịch sử Clipboard. Dữ liệu đã lưu trước đó và cache vẫn được giữ.")
             NSLog("[ClipboardHistory] Failed to save history: %@", error.localizedDescription)
             return false
         }

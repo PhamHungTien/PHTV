@@ -57,7 +57,7 @@ indirect enum AnyCodableValue: Codable, Sendable {
             if CFGetTypeID(number) == CFBooleanGetTypeID() {
                 self = .boolean(number.boolValue)
             } else if ["f", "d"].contains(String(cString: number.objCType)) {
-                guard number.doubleValue.isFinite else { throw BackupError.invalid("số không hữu hạn") }
+                guard number.doubleValue.isFinite else { throw BackupError.invalid(L("số không hữu hạn")) }
                 self = .double(number.doubleValue)
             } else {
                 self = .integer(number.intValue)
@@ -69,7 +69,7 @@ indirect enum AnyCodableValue: Codable, Sendable {
         } else if let dictionary = value as? [String: Any] {
             self = .dictionary(try dictionary.mapValues { try Self($0) })
         } else {
-            throw BackupError.invalid("kiểu dữ liệu không được hỗ trợ")
+            throw BackupError.invalid(L("kiểu dữ liệu không được hỗ trợ"))
         }
     }
 

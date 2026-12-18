@@ -18,6 +18,9 @@ struct SettingsItem: Identifiable {
     let keywords: [String]
 
     static let allItems: [SettingsItem] = [
+        SettingsItem(
+            title: "Ngôn ngữ giao diện", iconName: "globe", tab: .system,
+            keywords: ["language", "english", "tiếng anh", "tiếng việt", "vietnamese", "ngôn ngữ", "interface", "giao diện"]),
         // ═══════════════════════════════════════════
         // MARK: - Bộ gõ (Typing)
         // ═══════════════════════════════════════════
@@ -277,7 +280,11 @@ struct SettingsItem: Identifiable {
     ]
 
     private static let searchIndex: [(item: SettingsItem, text: String)] = allItems.map { item in
-        (item, normalized(([item.title, item.tab.title] + item.keywords).joined(separator: " ")))
+        // Both languages, so a search works whichever one the interface uses.
+        let names = [item.title, item.tab.rawValue].flatMap {
+            [$0, PHTVLocalization.translate($0, to: .english)]
+        }
+        return (item, normalized((names + item.keywords).joined(separator: " ")))
     }
 
     static func search(_ query: String) -> [SettingsItem] {
@@ -310,7 +317,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     case about = "Thông tin"
 
     nonisolated var id: String { rawValue }
-    nonisolated var title: String { rawValue }
+    nonisolated var title: String { L(rawValue) }
 
     nonisolated var iconName: String {
         switch self {
@@ -336,7 +343,7 @@ enum SettingsTabSection: String, CaseIterable, Identifiable {
     case support = "Hỗ trợ"
 
     nonisolated var id: String { rawValue }
-    nonisolated var title: String { rawValue }
+    nonisolated var title: String { L(rawValue) }
 
     nonisolated var tabs: [SettingsTab] {
         switch self {

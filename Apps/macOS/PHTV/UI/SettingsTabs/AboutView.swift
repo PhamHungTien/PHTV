@@ -22,8 +22,8 @@ struct AboutView: View {
         ScrollView {
             LazyVStack(spacing: SettingsLayout.sectionSpacing) {
                 SettingsCard(
-                    title: "Ứng dụng",
-                    subtitle: "Bộ gõ tiếng Việt dành cho macOS",
+                    title: L("Ứng dụng"),
+                    subtitle: L("Bộ gõ tiếng Việt dành cho macOS"),
                     icon: "app"
                 ) {
                     HStack(alignment: .center, spacing: 14) {
@@ -35,11 +35,11 @@ struct AboutView: View {
                                 .font(.title2)
                                 .fontWeight(.semibold)
 
-                            Text("Bộ gõ tiếng Việt cho macOS")
+                            Text(L("Bộ gõ tiếng Việt cho macOS"))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
 
-                            Text("Phiên bản \(versionString)")
+                            Text(L("Phiên bản %@", "\(versionString)"))
                                 .font(.caption)
                                 .foregroundStyle(.tertiary)
                                 .textSelection(.enabled)
@@ -50,14 +50,14 @@ struct AboutView: View {
                 }
 
                 SettingsCard(
-                    title: "Thông tin",
-                    subtitle: "Thông tin phát triển và nền tảng",
+                    title: L("Thông tin"),
+                    subtitle: L("Thông tin phát triển và nền tảng"),
                     icon: "info.circle"
                 ) {
                     VStack(spacing: 0) {
                         AboutContactRow(
-                            title: "Phát triển bởi",
-                            label: "Phạm Hùng Tiến",
+                            title: L("Phát triển bởi"),
+                            label: L("Phạm Hùng Tiến"),
                             destination: URL(string: "https://www.facebook.com/phamhungtien1404")!
                         )
                         SettingsDivider()
@@ -76,15 +76,15 @@ struct AboutView: View {
                 }
 
                 SettingsCard(
-                    title: "Hỗ trợ phát triển",
-                    subtitle: "Ủng hộ để PHTV tiếp tục được cải thiện",
+                    title: L("Hỗ trợ phát triển"),
+                    subtitle: L("Ủng hộ để PHTV tiếp tục được cải thiện"),
                     icon: "heart"
                 ) {
                     SettingsButtonRow(
                         icon: "qrcode",
                         iconColor: .accentColor,
-                        title: "Hiển thị QR ủng hộ",
-                        subtitle: "Mở mã QR ủng hộ phát triển PHTV"
+                        title: L("Hiển thị QR ủng hộ"),
+                        subtitle: L("Mở mã QR ủng hộ phát triển PHTV")
                     ) {
                         showDonateQR.toggle()
                     }
@@ -97,7 +97,7 @@ struct AboutView: View {
 
                 // Footer
                 VStack(spacing: 6) {
-                    Text("© \(copyrightYear) Phạm Hùng Tiến")
+                    Text(L("© %@ Phạm Hùng Tiến", "\(copyrightYear)"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
 

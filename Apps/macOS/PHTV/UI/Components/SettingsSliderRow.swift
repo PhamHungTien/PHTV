@@ -54,8 +54,8 @@ struct SettingsSliderRow: View {
         SettingsSliderRow(
             icon: "speaker.wave.2",
             iconColor: .blue,
-            title: "Âm lượng beep",
-            subtitle: "Điều chỉnh mức âm lượng tiếng beep",
+            title: L("Âm lượng beep"),
+            subtitle: L("Điều chỉnh mức âm lượng tiếng beep"),
             minValue: 0.0,
             maxValue: 1.0,
             step: 0.1,
@@ -69,8 +69,8 @@ struct SettingsSliderRow: View {
         SettingsSliderRow(
             icon: "arrow.up.left.and.arrow.down.right",
             iconColor: .blue,
-            title: "Kích thước icon",
-            subtitle: "Điều chỉnh kích thước icon trên menu bar",
+            title: L("Kích thước icon"),
+            subtitle: L("Điều chỉnh kích thước icon trên menu bar"),
             minValue: 8.0,
             maxValue: 24.0,
             step: 1.0,

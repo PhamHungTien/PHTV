@@ -73,17 +73,22 @@ struct SettingsView: View {
     }
 
     private var settingsSplitView: some View {
-        NavigationSplitView {
+        // Read here so the window title below follows the interface language.
+        let _ = PHTVLanguageModel.shared.language
+        return NavigationSplitView {
             sidebarView
         } detail: {
             detailView
                 .environment(appState)
-                .navigationTitle(selectedTab.title)
                 // Tab selection replaces content immediately; the system owns sidebar animation.
                 .animation(nil, value: selectedTab)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .conditionalSearchable(text: $searchText, prompt: "Tìm nhanh cài đặt…")
+        // A new language rebuilds the split view; the selected tab lives above it.
+        .phtvLanguageScoped()
+        // Set outside the rebuilt part, so a new language updates the existing title.
+        .navigationTitle(selectedTab.title)
+        .conditionalSearchable(text: $searchText, prompt: L("Tìm nhanh cài đặt…"))
         .settingsSearchToolbarBehavior()
         // Let the split view resize its columns inside the freely resizable window.
         .navigationSplitViewStyle(.balanced)
@@ -109,10 +114,10 @@ struct SettingsView: View {
                         Image(systemName: "magnifyingglass")
                             .font(.system(size: 36))
                             .foregroundStyle(.tertiary)
-                        Text("Không có kết quả cho \"\(searchText)\"")
+                        Text(L("Không có kết quả cho \"%@\"", "\(searchText)"))
                             .font(.headline)
                             .foregroundStyle(.secondary)
-                        Text("Hãy thử từ khóa khác")
+                        Text(L("Hãy thử từ khóa khác"))
                             .font(.subheadline)
                             .foregroundStyle(.tertiary)
                     }
@@ -203,7 +208,7 @@ struct SearchResultRow: View {
                     .frame(width: 20)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.title)
+                    Text(L(item.title))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.primary)
                     Text(item.tab.title)

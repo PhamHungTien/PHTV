@@ -22,10 +22,10 @@ private enum BugSeverity: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .low: return "Nhẹ"
-        case .normal: return "Bình thường"
-        case .high: return "Nghiêm trọng"
-        case .critical: return "Khẩn cấp"
+        case .low: return L("Nhẹ")
+        case .normal: return L("Bình thường")
+        case .high: return L("Nghiêm trọng")
+        case .critical: return L("Khẩn cấp")
         }
     }
 
@@ -53,14 +53,14 @@ private enum BugArea: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .typing: return "Gõ tiếng Việt"
+        case .typing: return L("Gõ tiếng Việt")
         case .hotkey: return "Hotkey"
         case .menuBar: return "Menu bar"
-        case .settings: return "Cài đặt"
+        case .settings: return L("Cài đặt")
         case .picker: return "Emoji/Picker"
         case .macro: return "Macro"
-        case .compatibility: return "Tương thích app"
-        case .other: return "Khác"
+        case .compatibility: return L("Tương thích app")
+        case .other: return L("Khác")
         }
     }
 }
@@ -110,17 +110,17 @@ struct BugReportView: View {
             .settingsPageFrame()
         }
         .settingsBackground()
-        .alert("Đã sao chép", isPresented: $showCopiedAlert) {
+        .alert(L("Đã sao chép"), isPresented: $showCopiedAlert) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Nội dung báo lỗi đã được sao chép.")
+            Text(L("Nội dung báo lỗi đã được sao chép."))
         }
-        .alert("Đã lưu báo cáo", isPresented: $showSavedAlert) {
+        .alert(L("Đã lưu báo cáo"), isPresented: $showSavedAlert) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(savedLocation.isEmpty ? "Đã lưu báo cáo." : "Đã lưu tại: \(savedLocation)")
+            Text(savedLocation.isEmpty ? L("Đã lưu báo cáo.") : L("Đã lưu tại: %@", "\(savedLocation)"))
         }
-        .alert("Không thể lưu báo cáo", isPresented: $showSaveErrorAlert) {
+        .alert(L("Không thể lưu báo cáo"), isPresented: $showSaveErrorAlert) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(saveErrorMessage)
@@ -139,7 +139,7 @@ struct BugReportView: View {
                 if (error as? CocoaError)?.code == .userCancelled {
                     return
                 }
-                saveErrorMessage = "Không thể lưu file: \(error.localizedDescription)"
+                saveErrorMessage = L("Không thể lưu file: %@", "\(error.localizedDescription)")
                 showSaveErrorAlert = true
             }
         }
@@ -162,68 +162,68 @@ struct BugReportView: View {
     // MARK: - Bug Info Section
     private var bugInfoSection: some View {
         SettingsCard(
-            title: "Sự cố",
+            title: L("Sự cố"),
             subtitle: nil,
             icon: "ladybug.fill"
         ) {
             VStack(alignment: .leading, spacing: 10) {
-                TextField("Tiêu đề vấn đề (vd: Không gõ được tiếng Việt trong Safari)", text: $bugTitle)
+                TextField(L("Tiêu đề vấn đề (vd: Không gõ được tiếng Việt trong Safari)"), text: $bugTitle)
                     .textFieldStyle(.roundedBorder)
 
                 bugTextEditor(
                     text: $bugDescription,
-                    placeholder: "Mô tả ngắn gọn vấn đề và thời điểm xảy ra...",
+                    placeholder: L("Mô tả ngắn gọn vấn đề và thời điểm xảy ra..."),
                     minHeight: 70
                 )
 
                 TextField(
-                    "Ứng dụng hoặc trang web gặp lỗi (vd: Firefox — notion.so)",
+                    L("Ứng dụng hoặc trang web gặp lỗi (vd: Firefox — notion.so)"),
                     text: $affectedApp
                 )
                 .textFieldStyle(.roundedBorder)
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("Các bước tái hiện")
+                    Text(L("Các bước tái hiện"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     bugTextEditor(
                         text: $reproductionSteps,
-                        placeholder: "1. Mở… 2. Gõ… 3. Nhấn…",
+                        placeholder: L("1. Mở… 2. Gõ… 3. Nhấn…"),
                         minHeight: 70
                     )
                 }
 
                 HStack(alignment: .top, spacing: 10) {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("Kết quả thực tế")
+                        Text(L("Kết quả thực tế"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         bugTextEditor(
                             text: $actualResult,
-                            placeholder: "Nội dung đang xảy ra",
+                            placeholder: L("Nội dung đang xảy ra"),
                             minHeight: 64
                         )
                     }
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("Kết quả mong đợi")
+                        Text(L("Kết quả mong đợi"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         bugTextEditor(
                             text: $expectedResult,
-                            placeholder: "Nội dung đúng mong muốn",
+                            placeholder: L("Nội dung đúng mong muốn"),
                             minHeight: 64
                         )
                     }
                 }
 
                 HStack(alignment: .top, spacing: 10) {
-                    compactPicker(title: "Mức độ", selection: $bugSeverity) {
+                    compactPicker(title: L("Mức độ"), selection: $bugSeverity) {
                         ForEach(BugSeverity.allCases) { severity in
                             Text(severity.displayName).tag(severity)
                         }
                     }
 
-                    compactPicker(title: "Khu vực", selection: $bugArea) {
+                    compactPicker(title: L("Khu vực"), selection: $bugArea) {
                         ForEach(BugArea.allCases) { area in
                             Text(area.displayName).tag(area)
                         }
@@ -231,7 +231,7 @@ struct BugReportView: View {
 
                     compactTextField(
                         title: "Email",
-                        placeholder: "Email liên hệ (tùy chọn)",
+                        placeholder: L("Email liên hệ (tùy chọn)"),
                         text: $contactEmail
                     )
                 }
@@ -243,7 +243,7 @@ struct BugReportView: View {
     // MARK: - Debug Options Section
     private var debugOptionsSection: some View {
         SettingsCard(
-            title: "Đính kèm",
+            title: L("Đính kèm"),
             subtitle: nil,
             icon: "doc.text.fill"
         ) {
@@ -251,8 +251,8 @@ struct BugReportView: View {
                 SettingsToggleRow(
                     icon: "cpu.fill",
                     iconColor: .accentColor,
-                    title: "Thông tin hệ thống",
-                    subtitle: "Phiên bản PHTV, macOS, chip và bàn phím",
+                    title: L("Thông tin hệ thống"),
+                    subtitle: L("Phiên bản PHTV, macOS, chip và bàn phím"),
                     isOn: bindable.includeSystemInfo
                 )
 
@@ -261,8 +261,8 @@ struct BugReportView: View {
                 SettingsToggleRow(
                     icon: "doc.text.fill",
                     iconColor: .accentColor,
-                    title: "Nhật ký (tùy chọn)",
-                    subtitle: appState.includeLogs ? "Đang thu thập log 60 phút gần nhất" : "Chỉ tải khi cần để tiết kiệm RAM",
+                    title: L("Nhật ký (tùy chọn)"),
+                    subtitle: appState.includeLogs ? L("Đang thu thập log 60 phút gần nhất") : L("Chỉ tải khi cần để tiết kiệm RAM"),
                     isOn: bindable.includeLogs
                 )
 
@@ -295,7 +295,7 @@ struct BugReportView: View {
                         .adaptiveBorderedButtonStyle()
                         .controlSize(.small)
                         .disabled(isLoadingLogs)
-                        .help("Làm mới log")
+                        .help(L("Làm mới log"))
 
                         Button {
                             withAnimation(.easeInOut(duration: 0.2)) {
@@ -305,7 +305,7 @@ struct BugReportView: View {
                                 Task { await loadLogsIfNeeded() }
                             }
                         } label: {
-                            Label(showLogPreview ? "Ẩn" : "Xem", systemImage: showLogPreview ? "chevron.up" : "chevron.down")
+                            Label(showLogPreview ? L("Ẩn") : "Xem", systemImage: showLogPreview ? "chevron.up" : "chevron.down")
                         }
                         .adaptiveBorderedButtonStyle()
                         .controlSize(.small)
@@ -326,8 +326,8 @@ struct BugReportView: View {
                 SettingsToggleRow(
                     icon: "bolt.fill",
                     iconColor: .accentColor,
-                    title: "Crash logs gần đây",
-                    subtitle: "Đọc nguyên nhân và stack trace trong các tệp .ips/.crash của 7 ngày gần đây",
+                    title: L("Crash logs gần đây"),
+                    subtitle: L("Đọc nguyên nhân và stack trace trong các tệp .ips/.crash của 7 ngày gần đây"),
                     isOn: bindable.includeCrashLogs
                 )
             }
@@ -337,7 +337,7 @@ struct BugReportView: View {
     // MARK: - Actions Section
     private var actionsSection: some View {
         SettingsCard(
-            title: "Gửi",
+            title: L("Gửi"),
             subtitle: nil,
             icon: "paperplane.fill"
         ) {
@@ -346,7 +346,7 @@ struct BugReportView: View {
                     Button {
                         Task { await openGitHubIssueAsync() }
                     } label: {
-                        actionLabel("Mở GitHub", systemImage: "link")
+                        actionLabel(L("Mở GitHub"), systemImage: "link")
                     }
                     .adaptiveProminentButtonStyle()
                     .tint(.accentColor)
@@ -355,7 +355,7 @@ struct BugReportView: View {
                     Button {
                         Task { await copyBugReportToClipboardAsync() }
                     } label: {
-                        actionLabel("Sao chép", systemImage: "doc.on.doc")
+                        actionLabel(L("Sao chép"), systemImage: "doc.on.doc")
                     }
                     .adaptiveBorderedButtonStyle()
                     .disabled(isSending)
@@ -374,7 +374,7 @@ struct BugReportView: View {
                     if isSending {
                         ProgressView()
                             .controlSize(.small)
-                        Text("Đang chuẩn bị báo cáo...")
+                        Text(L("Đang chuẩn bị báo cáo..."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -384,7 +384,7 @@ struct BugReportView: View {
                     Button {
                         Task { await saveReportToFileAsync() }
                     } label: {
-                        Label("Lưu", systemImage: "square.and.arrow.down")
+                        Label(L("Lưu"), systemImage: "square.and.arrow.down")
                             .font(.caption.weight(.semibold))
                     }
                     .buttonStyle(.plain)
@@ -394,7 +394,7 @@ struct BugReportView: View {
                     Button {
                         applyTemplateIfNeeded()
                     } label: {
-                        Label("Mẫu", systemImage: "wand.and.stars")
+                        Label(L("Mẫu"), systemImage: "wand.and.stars")
                             .font(.caption.weight(.semibold))
                     }
                     .buttonStyle(.plain)
@@ -404,7 +404,7 @@ struct BugReportView: View {
                     Button(role: .destructive) {
                         clearForm()
                     } label: {
-                        Label("Xoá", systemImage: "trash")
+                        Label(L("Xoá"), systemImage: "trash")
                             .font(.caption.weight(.semibold))
                     }
                     .buttonStyle(.plain)
@@ -486,9 +486,9 @@ struct BugReportView: View {
 
     private var logStatusText: String {
         if isLoadingLogs {
-            return "Đang tải log..."
+            return L("Đang tải log...")
         }
-        return hasLoadedLogsOnce ? "Đã tải log" : "Sẵn sàng tải log"
+        return hasLoadedLogsOnce ? L("Đã tải log") : L("Sẵn sàng tải log")
     }
 
     // MARK: - Helper Functions
@@ -1025,7 +1025,7 @@ struct BugReportView: View {
             // Preserve the report even when no compatible mail client exists.
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(fullReport, forType: .string)
-            saveErrorMessage = "Không thể mở trình soạn email có file đính kèm: \(error.localizedDescription). Báo cáo đầy đủ đã được sao chép vào clipboard."
+            saveErrorMessage = L("Không thể mở trình soạn email có file đính kèm: %@. Báo cáo đầy đủ đã được sao chép vào clipboard.", "\(error.localizedDescription)")
             showSaveErrorAlert = true
         }
     }
@@ -1086,10 +1086,10 @@ struct BugReportView: View {
 
     private func applyTemplateIfNeeded() {
         if bugDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            bugDescription = "Mô tả ngắn gọn vấn đề và thời điểm xảy ra."
+            bugDescription = L("Mô tả ngắn gọn vấn đề và thời điểm xảy ra.")
         }
         if reproductionSteps.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            reproductionSteps = "1. Mở ứng dụng hoặc trang web\n2. Thực hiện thao tác\n3. Quan sát lỗi"
+            reproductionSteps = L("1. Mở ứng dụng hoặc trang web\n2. Thực hiện thao tác\n3. Quan sát lỗi")
         }
     }
 
@@ -1107,7 +1107,7 @@ struct BugReportView: View {
 
     private var logPreviewText: String {
         if logBuffer.isEmpty {
-            return "Chưa có log để xem trước."
+            return L("Chưa có log để xem trước.")
         }
         let lines = logBuffer.split(separator: "\n", omittingEmptySubsequences: false)
         let tail = lines.suffix(80)

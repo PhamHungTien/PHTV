@@ -23,11 +23,11 @@ enum ClipboardHistoryRetention: Int, CaseIterable, Identifiable, Sendable {
 
     nonisolated var displayName: String {
         switch self {
-        case .forever: return "Không giới hạn"
-        case .threeDays: return "3 ngày"
-        case .oneWeek: return "1 tuần"
-        case .oneMonth: return "1 tháng"
-        case .threeMonths: return "3 tháng"
+        case .forever: return L("Không giới hạn")
+        case .threeDays: return L("3 ngày")
+        case .oneWeek: return L("1 tuần")
+        case .oneMonth: return L("1 tháng")
+        case .threeMonths: return L("3 tháng")
         }
     }
 

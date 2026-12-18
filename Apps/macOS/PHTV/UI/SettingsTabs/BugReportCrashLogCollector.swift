@@ -64,10 +64,10 @@ enum BugReportCrashLogCollector {
 
         guard !phtvCrashes.isEmpty else { return "" }
 
-        var sections = ["Tìm thấy \(phtvCrashes.count) crash log PHTV trong 7 ngày gần đây."]
+        var sections = [L("Tìm thấy %@ crash log PHTV trong 7 ngày gần đây.", "\(phtvCrashes.count)")]
         for (index, crash) in phtvCrashes.prefix(detail.crashLimit).enumerated() {
             guard let content = try? String(contentsOf: crash.url, encoding: .utf8) else {
-                sections.append("Crash \(index + 1): \(crash.url.lastPathComponent)\nKhông thể đọc nội dung tệp.")
+                sections.append(L("Crash %@: %@\nKhông thể đọc nội dung tệp.", "\(index + 1)", "\(crash.url.lastPathComponent)"))
                 continue
             }
             sections.append(
@@ -82,12 +82,12 @@ enum BugReportCrashLogCollector {
 
         if phtvCrashes.count > detail.crashLimit {
             let remaining = phtvCrashes.count - detail.crashLimit
-            sections.append("Còn \(remaining) crash log khác chưa hiển thị để giữ báo cáo gọn.")
+            sections.append(L("Còn %@ crash log khác chưa hiển thị để giữ báo cáo gọn.", "\(remaining)"))
         }
 
         sections.append(
-            "Dữ liệu nhạy cảm như tên người dùng, đường dẫn home, UUID thiết bị, "
-                + "thanh ghi và địa chỉ bộ nhớ đã được lược bỏ."
+            L("Dữ liệu nhạy cảm như tên người dùng, đường dẫn home, UUID thiết bị, ")
+                + L("thanh ghi và địa chỉ bộ nhớ đã được lược bỏ.")
         )
         return limited(sections.joined(separator: "\n\n"), to: detail.characterLimit)
     }
@@ -175,11 +175,11 @@ private extension BugReportCrashLogCollector {
             ?? joinedNonEmpty([string(os["train"]), string(os["build"])], separator: " ")
 
         var lines = ["Crash \(ordinal): \(sanitize(filename))"]
-        appendFact("Thời điểm", value: string(metadata["timestamp"]) ?? string(report["captureTime"]), to: &lines)
+        appendFact(L("Thời điểm"), value: string(metadata["timestamp"]) ?? string(report["captureTime"]), to: &lines)
         appendFact("PHTV", value: versionDescription.nilIfEmpty, to: &lines)
         appendFact("macOS", value: osDescription, to: &lines)
         appendFact(
-            "Phần cứng",
+            L("Phần cứng"),
             value: joinedNonEmpty(
                 [string(report["modelCode"]), string(report["cpuType"])],
                 separator: ", "
@@ -187,7 +187,7 @@ private extension BugReportCrashLogCollector {
             to: &lines
         )
         appendFact(
-            "Ngoại lệ",
+            L("Ngoại lệ"),
             value: joinedNonEmpty(
                 [string(exception["type"]), string(exception["signal"])],
                 separator: " / "
@@ -199,7 +199,7 @@ private extension BugReportCrashLogCollector {
             [string(termination["namespace"]), string(termination["code"]).map { "code \($0)" }, string(termination["indicator"])],
             separator: ", "
         )
-        appendFact("Kết thúc", value: terminationDescription, to: &lines)
+        appendFact(L("Kết thúc"), value: terminationDescription, to: &lines)
 
         let images = report["usedImages"] as? [JSONDictionary] ?? []
         let lastExceptionFrames = report["lastExceptionBacktrace"] as? [JSONDictionary] ?? []
@@ -212,7 +212,7 @@ private extension BugReportCrashLogCollector {
                 [faultingIndex.map { "#\($0)" }, string(faultingThread["name"]), string(faultingThread["queue"])],
                 separator: " — "
             )
-            appendFact("Luồng gây crash", value: threadLabel, to: &lines)
+            appendFact(L("Luồng gây crash"), value: threadLabel, to: &lines)
         }
 
         if !lastExceptionFrames.isEmpty {
@@ -289,7 +289,7 @@ private extension BugReportCrashLogCollector {
                 if lines.count >= detail.frameLimit + usefulPrefixes.count + 2 { break }
             }
         } else {
-            lines.append("Không tìm thấy stack trace trong định dạng crash report này.")
+            lines.append(L("Không tìm thấy stack trace trong định dạng crash report này."))
         }
 
         return sanitize(lines.joined(separator: "\n"))
@@ -344,7 +344,7 @@ private extension BugReportCrashLogCollector {
     static func limited(_ text: String, to characterLimit: Int) -> String {
         guard text.count > characterLimit else { return text }
         return String(text.prefix(characterLimit))
-            + "\n… Báo cáo crash đã được rút gọn; hãy lưu báo cáo ra tệp để xem bản đầy đủ."
+            + L("\n… Báo cáo crash đã được rút gọn; hãy lưu báo cáo ra tệp để xem bản đầy đủ.")
     }
 }
 

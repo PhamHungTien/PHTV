@@ -41,8 +41,8 @@ struct KeyboardCleaningSettingsView: View {
 
     private var cleaningSection: some View {
         SettingsCard(
-            title: "Lau bàn phím",
-            subtitle: "Tạm chặn phím khi vệ sinh bàn phím",
+            title: L("Lau bàn phím"),
+            subtitle: L("Tạm chặn phím khi vệ sinh bàn phím"),
             icon: "keyboard.badge.eye"
         ) {
             VStack(alignment: .leading, spacing: 14) {
@@ -57,7 +57,7 @@ struct KeyboardCleaningSettingsView: View {
                     .frame(width: 72, height: 72)
 
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(snapshot.isActive ? "Đang chặn bàn phím" : "Sẵn sàng lau bàn phím")
+                        Text(snapshot.isActive ? L("Đang chặn bàn phím") : L("Sẵn sàng lau bàn phím"))
                             .font(.title3)
                             .fontWeight(.semibold)
 
@@ -75,7 +75,7 @@ struct KeyboardCleaningSettingsView: View {
                         ProgressView(value: snapshot.progress, total: 1)
                             .progressViewStyle(.linear)
 
-                        Text("\(snapshot.remainingSeconds) giây còn lại")
+                        Text(L("%@ giây còn lại", "\(snapshot.remainingSeconds)"))
                             .font(.system(.caption, design: .monospaced))
                             .foregroundStyle(.secondary)
                     }
@@ -85,7 +85,7 @@ struct KeyboardCleaningSettingsView: View {
                     Button {
                         startCleaning()
                     } label: {
-                        Label("Bắt đầu", systemImage: "play.fill")
+                        Label(L("Bắt đầu"), systemImage: "play.fill")
                     }
                     .adaptiveProminentButtonStyle()
                     .disabled(!canStartCleaning)
@@ -93,7 +93,7 @@ struct KeyboardCleaningSettingsView: View {
                     Button {
                         stopCleaning()
                     } label: {
-                        Label("Dừng", systemImage: "stop.fill")
+                        Label(L("Dừng"), systemImage: "stop.fill")
                     }
                     .adaptiveBorderedButtonStyle()
                     .disabled(!snapshot.isActive)
@@ -105,37 +105,37 @@ struct KeyboardCleaningSettingsView: View {
 
     private var durationTitle: String {
         switch durationSeconds {
-        case 30: return "30 giây"
-        case 60: return "1 phút"
-        case 120: return "2 phút"
-        case 300: return "5 phút"
-        default: return "\(Int(durationSeconds)) giây"
+        case 30: return L("30 giây")
+        case 60: return L("1 phút")
+        case 120: return L("2 phút")
+        case 300: return L("5 phút")
+        default: return L("%@ giây", "\(Int(durationSeconds))")
         }
     }
 
     private var durationSection: some View {
         SettingsCard(
-            title: "Thời gian",
-            subtitle: "Chọn thời lượng chặn phím",
+            title: L("Thời gian"),
+            subtitle: L("Chọn thời lượng chặn phím"),
             icon: "timer"
         ) {
             SettingsPickerRow(
-                title: "Thời lượng",
+                title: L("Thời lượng"),
                 selection: $durationSeconds,
                 selectedTitle: durationTitle
             ) {
-                Text("30 giây").tag(30.0)
-                Text("1 phút").tag(60.0)
-                Text("2 phút").tag(120.0)
-                Text("5 phút").tag(300.0)
+                Text(L("30 giây")).tag(30.0)
+                Text(L("1 phút")).tag(60.0)
+                Text(L("2 phút")).tag(120.0)
+                Text(L("5 phút")).tag(300.0)
             }
         }
     }
 
     private var permissionSection: some View {
         SettingsCard(
-            title: "Quyền nhập liệu",
-            subtitle: "Trạng thái quyền cần cho chế độ lau bàn phím",
+            title: L("Quyền nhập liệu"),
+            subtitle: L("Trạng thái quyền cần cho chế độ lau bàn phím"),
             icon: "checkmark.shield"
         ) {
             VStack(alignment: .leading, spacing: 10) {
@@ -154,7 +154,7 @@ struct KeyboardCleaningSettingsView: View {
                     Button {
                         AppDelegate.current()?.continuePermissionGuidanceIfNeeded(forceOpenSystemSettings: true)
                     } label: {
-                        Label("Cấp quyền nhập liệu", systemImage: "arrow.up.forward.app")
+                        Label(L("Cấp quyền nhập liệu"), systemImage: "arrow.up.forward.app")
                     }
                     .adaptiveBorderedButtonStyle()
                 }
@@ -165,24 +165,24 @@ struct KeyboardCleaningSettingsView: View {
 
     private var statusText: String {
         if snapshot.isActive {
-            return "Phím bấm sẽ bị bỏ qua. Chuột và trackpad vẫn dùng để dừng chế độ này."
+            return L("Phím bấm sẽ bị bỏ qua. Chuột và trackpad vẫn dùng để dừng chế độ này.")
         }
         if appState.systemState.isTypingPermissionReady {
-            return "Bấm Bắt đầu rồi lau bàn phím. Chế độ sẽ tự tắt khi hết thời gian."
+            return L("Bấm Bắt đầu rồi lau bàn phím. Chế độ sẽ tự tắt khi hết thời gian.")
         }
-        return "Cần quyền \(PHTVAccessibilityPermissionNaming.displayName) và event tap sẵn sàng để chặn phím an toàn."
+        return L("Cần quyền %@ và event tap sẵn sàng để chặn phím an toàn.", "\(PHTVAccessibilityPermissionNaming.displayName)")
     }
 
     private var permissionText: String {
         switch appState.systemState.typingRuntimeHealth.phase {
         case .ready:
-            return "Đã sẵn sàng"
+            return L("Đã sẵn sàng")
         case .accessibilityRequired:
-            return "Cần cấp \(PHTVAccessibilityPermissionNaming.displayName)"
+            return L("Cần cấp %@", "\(PHTVAccessibilityPermissionNaming.displayName)")
         case .waitingForEventTap:
-            return "Đã cấp quyền, đang khởi tạo bộ lắng nghe phím"
+            return L("Đã cấp quyền, đang khởi tạo bộ lắng nghe phím")
         case .relaunchPending:
-            return "Đang khởi động lại để nhận quyền mới"
+            return L("Đang khởi động lại để nhận quyền mới")
         }
     }
 

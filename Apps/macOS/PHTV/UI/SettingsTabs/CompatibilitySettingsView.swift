@@ -18,15 +18,15 @@ struct CompatibilitySettingsView: View {
             LazyVStack(spacing: SettingsLayout.sectionSpacing) {
                 // Keyboard Layout Compatibility
                 SettingsCard(
-                    title: "Bàn phím",
-                    subtitle: "Hỗ trợ bố cục đặc biệt",
+                    title: L("Bàn phím"),
+                    subtitle: L("Hỗ trợ bố cục đặc biệt"),
                     icon: "keyboard.fill"
                 ) {
                     SettingsToggleRow(
                         icon: "keyboard.fill",
                         iconColor: .accentColor,
-                        title: "Tương thích bố cục bàn phím",
-                        subtitle: "Hỗ trợ Dvorak, Colemak và các bố cục đặc biệt",
+                        title: L("Tương thích bố cục bàn phím"),
+                        subtitle: L("Hỗ trợ Dvorak, Colemak và các bố cục đặc biệt"),
                         isOn: bindable.performLayoutCompat
                     )
                 }

@@ -68,7 +68,7 @@ struct EmojiCategoriesView: View {
                     .font(.system(size: 13))
                     .foregroundColor(.secondary.opacity(0.7))
                 EmojiPickerSearchField(
-                    placeholder: "Tìm emoji...",
+                    placeholder: L("Tìm emoji..."),
                     text: $searchText,
                     isFocused: $isSearchFocused,
                     onMoveToGrid: moveFocusIntoEmojiGrid
@@ -153,7 +153,7 @@ struct EmojiCategoriesView: View {
                             Image(systemName: "magnifyingglass")
                                 .font(.system(size: 32))
                                 .foregroundColor(.secondary.opacity(0.5))
-                            Text("Không tìm thấy emoji")
+                            Text(L("Không tìm thấy emoji"))
                                 .font(.system(size: 13))
                                 .foregroundColor(.secondary)
                         }

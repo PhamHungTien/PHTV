@@ -8,30 +8,30 @@ struct PHTVCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
-            Button("Giới thiệu PHTV") {
+            Button(L("Giới thiệu PHTV")) {
                 SettingsWindowOpener.requestOpenWindow(tab: .about)
             }
         }
 
         CommandGroup(replacing: .appSettings) {
-            Button("Cài đặt PHTV...") { openWindow(id: "settings-main") }
+            Button(L("Cài đặt PHTV...")) { openWindow(id: "settings-main") }
                 .keyboardShortcut(",", modifiers: .command)
         }
 
         CommandGroup(replacing: .appTermination) {
-            Button("Thoát hoàn toàn PHTV") { NSApp.terminate(nil) }
+            Button(L("Thoát hoàn toàn PHTV")) { NSApp.terminate(nil) }
                 .keyboardShortcut("q", modifiers: .command)
-                .help("Dừng bộ gõ và gỡ biểu tượng khỏi thanh menu. Dùng ⌘W để chỉ đóng Cài đặt.")
+                .help(L("Dừng bộ gõ và gỡ biểu tượng khỏi thanh menu. Dùng ⌘W để chỉ đóng Cài đặt."))
         }
 
         CommandGroup(after: .appSettings) {
-            Button("Kiểm tra cập nhật...") {
+            Button(L("Kiểm tra cập nhật...")) {
                 NotificationCenter.default.post(name: NotificationName.sparkleManualCheck, object: nil)
             }
         }
 
         CommandGroup(after: .sidebar) {
-            Menu("Các mục cài đặt") {
+            Menu(L("Các mục cài đặt")) {
                 ForEach(SettingsTabSection.allCases) { section in
                     Section(section.title) {
                         ForEach(section.tabs) { tab in
@@ -44,8 +44,8 @@ struct PHTVCommands: Commands {
             }
         }
 
-        CommandMenu("Bộ gõ") {
-            Toggle("Gõ tiếng Việt", isOn: Binding(
+        CommandMenu(L("Bộ gõ")) {
+            Toggle(L("Gõ tiếng Việt"), isOn: Binding(
                 get: { appState.isEnabled },
                 set: { enabled in
                     guard !enabled || !PHTVManager.isEnglishLanguageLocked() else { return }
@@ -54,38 +54,38 @@ struct PHTVCommands: Commands {
                 }
             ))
             Divider()
-            Picker("Phương pháp gõ", selection: $appState.inputMethod) {
+            Picker(L("Phương pháp gõ"), selection: $appState.inputMethod) {
                 ForEach(InputMethod.allCases) { method in
                     Text(method.displayName).tag(method)
                 }
             }
-            Picker("Bảng mã", selection: $appState.codeTable) {
+            Picker(L("Bảng mã"), selection: $appState.codeTable) {
                 ForEach(CodeTable.allCases) { table in
                     Text(table.displayName).tag(table)
                 }
             }
             Divider()
-            Toggle("Kiểm tra chính tả", isOn: $appState.checkSpelling)
-            Toggle("Gõ nhanh Telex", isOn: $appState.quickTelex)
-            Toggle("Bật gõ tắt", isOn: $appState.useMacro)
+            Toggle(L("Kiểm tra chính tả"), isOn: $appState.checkSpelling)
+            Toggle(L("Gõ nhanh Telex"), isOn: $appState.quickTelex)
+            Toggle(L("Bật gõ tắt"), isOn: $appState.useMacro)
         }
 
-        CommandMenu("Công cụ") {
-            Button("Mở PHTV Picker") { EmojiHotkeyBridge.openEmojiPicker() }
-            Button("Mở Clipboard") { ClipboardHistoryManager.shared.show() }
+        CommandMenu(L("Công cụ")) {
+            Button(L("Mở PHTV Picker")) { EmojiHotkeyBridge.openEmojiPicker() }
+            Button(L("Mở Clipboard")) { ClipboardHistoryManager.shared.show() }
             Divider()
-            Button("Chuyển đổi bảng mã...") { SettingsWindowOpener.requestConvertTool() }
-            Button("Quản lý gõ tắt...") { SettingsWindowOpener.requestOpenWindow(tab: .macro) }
-            Button("Lau bàn phím...") { SettingsWindowOpener.requestOpenWindow(tab: .keyboardCleaning) }
+            Button(L("Chuyển đổi bảng mã...")) { SettingsWindowOpener.requestConvertTool() }
+            Button(L("Quản lý gõ tắt...")) { SettingsWindowOpener.requestOpenWindow(tab: .macro) }
+            Button(L("Lau bàn phím...")) { SettingsWindowOpener.requestOpenWindow(tab: .keyboardCleaning) }
             if PHTVKeyboardCleaningService.isCleaningActive() {
-                Button("Dừng lau bàn phím") { PHTVKeyboardCleaningService.stopCleaning() }
+                Button(L("Dừng lau bàn phím")) { PHTVKeyboardCleaningService.stopCleaning() }
             }
         }
 
         CommandGroup(replacing: .help) {
-            Link("Hướng dẫn sử dụng PHTV", destination: URL(string: "https://phamhungtien.com/PHTV/")!)
-            Button("Báo lỗi...") { SettingsWindowOpener.requestOpenWindow(tab: .bugReport) }
-            Button("Ủng hộ PHTV...") { SettingsWindowOpener.requestDonatePopover() }
+            Link(L("Hướng dẫn sử dụng PHTV"), destination: URL(string: "https://phamhungtien.com/PHTV/")!)
+            Button(L("Báo lỗi...")) { SettingsWindowOpener.requestOpenWindow(tab: .bugReport) }
+            Button(L("Ủng hộ PHTV...")) { SettingsWindowOpener.requestDonatePopover() }
         }
     }
 }

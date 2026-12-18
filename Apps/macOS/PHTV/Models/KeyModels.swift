@@ -88,14 +88,14 @@ enum SingleModifierKey: Int, CaseIterable, Identifiable, Sendable {
 
     nonisolated var displayName: String {
         switch self {
-        case .leftControl: return "Control Trái"
-        case .rightControl: return "Control Phải"
-        case .leftOption: return "Option Trái"
-        case .rightOption: return "Option Phải"
-        case .leftShift: return "Shift Trái"
-        case .rightShift: return "Shift Phải"
-        case .leftCommand: return "Command Trái"
-        case .rightCommand: return "Command Phải"
+        case .leftControl: return L("Control Trái")
+        case .rightControl: return L("Control Phải")
+        case .leftOption: return L("Option Trái")
+        case .rightOption: return L("Option Phải")
+        case .leftShift: return L("Shift Trái")
+        case .rightShift: return L("Shift Phải")
+        case .leftCommand: return L("Command Trái")
+        case .rightCommand: return L("Command Phải")
         case .fn: return "Fn"
         }
     }

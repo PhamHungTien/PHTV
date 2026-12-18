@@ -26,6 +26,6 @@ enum PHTVAccessibilityPermissionNaming {
         if version.majorVersion > 27 || (version.majorVersion == 27 && version.minorVersion >= 3) {
             return "System & App Protection Override"
         }
-        return version.majorVersion == 27 ? "Device Control and Data Access" : "Trợ năng"
+        return version.majorVersion == 27 ? "Device Control and Data Access" : L("Trợ năng")
     }
 }

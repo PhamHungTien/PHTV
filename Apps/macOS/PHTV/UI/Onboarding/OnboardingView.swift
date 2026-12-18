@@ -34,14 +34,14 @@ struct OnboardingView: View {
 
     // Steps definition
     private let totalSteps = 6
-    private let stepTitles = [
-        "Chào mừng",
-        "Cấu hình hệ thống",
-        "Kiểu gõ",
-        "Tính năng",
-        "Quyền truy cập",
-        "Hoàn tất"
-    ]
+    private var stepTitles: [String] { [
+        L("Chào mừng"),
+        L("Cấu hình hệ thống"),
+        L("Kiểu gõ"),
+        L("Tính năng"),
+        L("Quyền truy cập"),
+        L("Hoàn tất")
+    ] }
 
     private var maxStep: Int {
         totalSteps - 1
@@ -53,7 +53,7 @@ struct OnboardingView: View {
 
     private var stepLabel: String {
         let index = min(safeStep, stepTitles.count - 1)
-        return "Bước \(safeStep + 1)/\(totalSteps) · \(stepTitles[index])"
+        return L("Bước %@/%@ · %@", "\(safeStep + 1)", "\(totalSteps)", "\(stepTitles[index])")
     }
 
     private var stepTransition: AnyTransition {
@@ -99,15 +99,19 @@ struct OnboardingView: View {
 
             footer
         }
+        // The current step lives above this point, so a new language keeps it.
+        .phtvLanguageScoped()
         .frame(width: OnboardingStyle.cardWidth, height: OnboardingStyle.cardHeight)
     }
 
     private var header: some View {
         HStack(spacing: 12) {
-            Text("Thiết lập PHTV")
+            Text(L("Thiết lập PHTV"))
                 .font(.headline)
 
             Spacer()
+
+            PHTVLanguageMenu()
 
             VStack(alignment: .trailing, spacing: 5) {
                 Text(stepLabel)
@@ -125,8 +129,8 @@ struct OnboardingView: View {
             .adaptiveBorderedButtonStyle()
             .buttonBorderShape(.circle)
             .keyboardShortcut(.cancelAction)
-            .help("Đóng thiết lập nhanh")
-            .accessibilityLabel("Đóng thiết lập nhanh")
+            .help(L("Đóng thiết lập nhanh"))
+            .accessibilityLabel(L("Đóng thiết lập nhanh"))
         }
         .padding(.horizontal, 18)
         .padding(.top, 14)
@@ -139,7 +143,7 @@ struct OnboardingView: View {
 
             HStack {
                 if safeStep > 0 {
-                    Button("Quay lại") {
+                    Button(L("Quay lại")) {
                         goToPreviousStep()
                     }
                     .keyboardShortcut("[", modifiers: .command)
@@ -151,7 +155,7 @@ struct OnboardingView: View {
 
                 Spacer()
 
-                Button(safeStep == maxStep ? "Bắt đầu sử dụng" : (safeStep == 0 ? "Bắt đầu" : "Tiếp tục")) {
+                Button(safeStep == maxStep ? L("Bắt đầu sử dụng") : (safeStep == 0 ? L("Bắt đầu") : L("Tiếp tục"))) {
                     if safeStep == maxStep {
                         hasCompletedOnboarding = true
                         onDismiss()
@@ -222,8 +226,8 @@ struct OnboardingProgressBar: View {
         ProgressView(value: Double(currentStep + 1), total: Double(totalSteps))
             .progressViewStyle(.linear)
             .frame(width: 140)
-            .accessibilityLabel("Tiến trình thiết lập")
-            .accessibilityValue("Bước \(currentStep + 1) trên \(totalSteps)")
+            .accessibilityLabel(L("Tiến trình thiết lập"))
+            .accessibilityValue(L("Bước %@ trên %@", "\(currentStep + 1)", "\(totalSteps)"))
     }
 
 }
@@ -433,10 +437,10 @@ struct WelcomeStepView: View {
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 80, height: 80)
 
-                Text("Chào mừng đến với PHTV")
+                Text(L("Chào mừng đến với PHTV"))
                     .font(.system(size: 26, weight: .bold))
 
-                Text("Chọn kiểu gõ và cấp quyền để bắt đầu.")
+                Text(L("Chọn kiểu gõ và cấp quyền để bắt đầu."))
                     .font(.system(size: 14, weight: .medium))
                     .multilineTextAlignment(.center)
                     .foregroundColor(.secondary)
@@ -455,15 +459,15 @@ struct SystemSettingsStepView: View {
     var body: some View {
         VStack(spacing: 18) {
             OnboardingStepHeader(
-                title: "Cấu hình hệ thống",
-                subtitle: "Điều chỉnh các mục này nếu bạn gặp xung đột khi gõ",
+                title: L("Cấu hình hệ thống"),
+                subtitle: L("Điều chỉnh các mục này nếu bạn gặp xung đột khi gõ"),
                 icon: "gearshape.2.fill"
             )
 
             HStack(alignment: .top, spacing: 18) {
                 OnboardingChecklistCard(
-                    title: "Tắt các mục sau",
-                    subtitle: "Bàn phím > Văn bản",
+                    title: L("Tắt các mục sau"),
+                    subtitle: L("Bàn phím > Văn bản"),
                     items: [
                         "Correct spelling automatically",
                         "Capitalize words automatically",
@@ -515,7 +519,7 @@ struct SystemSettingsStepView: View {
                         .frame(minWidth: 800, minHeight: 600)
                     }
 
-                    Text("Nhấn để phóng to")
+                    Text(L("Nhấn để phóng to"))
                         .font(.system(size: 12))
                         .foregroundColor(.secondary)
                 }
@@ -523,7 +527,7 @@ struct SystemSettingsStepView: View {
             }
             .padding(.horizontal, OnboardingStyle.contentHorizontalPadding)
 
-            Button("Mở Cài đặt Bàn phím") {
+            Button(L("Mở Cài đặt Bàn phím")) {
                 if let url = URL(string: "x-apple.systempreferences:com.apple.preference.keyboard") {
                     openURL(url)
                 }
@@ -549,15 +553,15 @@ struct AccessibilityStepView: View {
 
         VStack(spacing: 14) {
             OnboardingStepHeader(
-                title: "Cấp quyền nhập liệu",
-                subtitle: "PHTV cần quyền \(permissionName) để bắt phím ổn định",
+                title: L("Cấp quyền nhập liệu"),
+                subtitle: L("PHTV cần quyền %@ để bắt phím ổn định", "\(permissionName)"),
                 icon: "hand.raised.fill"
             )
 
             VStack(spacing: 12) {
                 OnboardingPermissionStateRow(
                     title: permissionName,
-                    detail: "Cho phép PHTV thao tác với ô nhập liệu và xử lý bàn phím.",
+                    detail: L("Cho phép PHTV thao tác với ô nhập liệu và xử lý bàn phím."),
                     granted: runtimeHealth.hasAccessibilityPermission
                 )
 
@@ -574,7 +578,7 @@ struct AccessibilityStepView: View {
                 }
 
                 if runtimeHealth.phase == .accessibilityRequired {
-                    Text("Bạn có thể tiếp tục và cấp quyền sau trong Cài đặt.")
+                    Text(L("Bạn có thể tiếp tục và cấp quyền sau trong Cài đặt."))
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)
@@ -602,49 +606,49 @@ struct AccessibilityStepView: View {
         case .ready:
             OnboardingStatusCard(
                 icon: "checkmark.seal.fill",
-                title: "PHTV đã sẵn sàng",
-                description: "Quyền đã được cấp và bộ gõ đã sẵn sàng hoạt động.",
+                title: L("PHTV đã sẵn sàng"),
+                description: L("Quyền đã được cấp và bộ gõ đã sẵn sàng hoạt động."),
                 tint: .green
             )
         case .accessibilityRequired:
             guidancePanel(
-                title: "Cấp quyền \(permissionName)",
+                title: L("Cấp quyền %@", "\(permissionName)"),
                 rows: [
-                    "Nhấn nút bên dưới để PHTV làm mới mục quyền cũ rồi mở Cài đặt Hệ thống.",
-                    "Trong Quyền riêng tư & Bảo mật > \(permissionName), bật PHTV.",
-                    "Sau khi macOS nhận quyền, PHTV sẽ tự khởi tạo bộ gõ."
+                    L("Nhấn nút bên dưới để PHTV làm mới mục quyền cũ rồi mở Cài đặt Hệ thống."),
+                    L("Trong Quyền riêng tư & Bảo mật > %@, bật PHTV.", "\(permissionName)"),
+                    L("Sau khi macOS nhận quyền, PHTV sẽ tự khởi tạo bộ gõ.")
                 ]
             )
         case .relaunchPending:
             OnboardingStatusCard(
                 icon: "arrow.clockwise.circle.fill",
-                title: "PHTV đang tự khởi động lại",
-                description: "macOS đã nhận quyền. PHTV đang chờ mở lại để bộ gõ hoạt động ổn định.",
+                title: L("PHTV đang tự khởi động lại"),
+                description: L("macOS đã nhận quyền. PHTV đang chờ mở lại để bộ gõ hoạt động ổn định."),
                 tint: .blue
             )
 
             guidancePanel(
-                title: "Trong lúc chờ",
+                title: L("Trong lúc chờ"),
                 rows: [
-                    "Giữ nguyên cửa sổ cài đặt trong vài giây để macOS hoàn tất áp dụng quyền.",
-                    "PHTV sẽ tự mở lại. Nếu chưa thấy, hãy mở lại PHTV một lần.",
-                    "Khi PHTV mở lại, trạng thái sẽ tự chuyển sang sẵn sàng."
+                    L("Giữ nguyên cửa sổ cài đặt trong vài giây để macOS hoàn tất áp dụng quyền."),
+                    L("PHTV sẽ tự mở lại. Nếu chưa thấy, hãy mở lại PHTV một lần."),
+                    L("Khi PHTV mở lại, trạng thái sẽ tự chuyển sang sẵn sàng.")
                 ]
             )
         case .waitingForEventTap:
             OnboardingStatusCard(
                 icon: "clock.badge.exclamationmark.fill",
-                title: "Đang hoàn tất khởi tạo",
-                description: "Quyền đã được cấp, nhưng PHTV vẫn đang chờ bộ gõ hoạt động.",
+                title: L("Đang hoàn tất khởi tạo"),
+                description: L("Quyền đã được cấp, nhưng PHTV vẫn đang chờ bộ gõ hoạt động."),
                 tint: .yellow
             )
 
             guidancePanel(
-                title: "Nếu chưa hoạt động",
+                title: L("Nếu chưa hoạt động"),
                 rows: [
-                    "Nhấn Thử lại ngay để PHTV tự kiểm tra và khởi tạo lại bộ gõ.",
-                    "Nếu vừa cấp quyền, hãy chờ vài giây để macOS áp dụng thay đổi.",
-                    "Nếu vẫn chưa gõ được, hãy đóng rồi mở lại PHTV một lần."
+                    L("Nhấn Thử lại ngay để PHTV tự kiểm tra và khởi tạo lại bộ gõ."),
+                    L("Nếu vừa cấp quyền, hãy chờ vài giây để macOS áp dụng thay đổi."),
+                    L("Nếu vẫn chưa gõ được, hãy đóng rồi mở lại PHTV một lần.")
                 ]
             )
         }
@@ -673,9 +677,9 @@ struct AccessibilityStepView: View {
     private func permissionActionTitle(for phase: PHTVTypingRuntimePhase) -> String? {
         switch phase {
         case .accessibilityRequired:
-            return "Mở \(PHTVAccessibilityPermissionNaming.displayName)"
+            return L("Mở %@", "\(PHTVAccessibilityPermissionNaming.displayName)")
         case .waitingForEventTap:
-            return "Thử lại ngay"
+            return L("Thử lại ngay")
         case .ready, .relaunchPending:
             return nil
         }

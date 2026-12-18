@@ -21,7 +21,7 @@ struct AppSelectionAddMenu: View {
     let onSelect: (AppSelectionPickerDestination) -> Void
 
     init(
-        title: String = "Thêm",
+        title: String = L("Thêm"),
         onSelect: @escaping (AppSelectionPickerDestination) -> Void
     ) {
         self.title = title
@@ -33,13 +33,13 @@ struct AppSelectionAddMenu: View {
             Button {
                 onSelect(.runningApps)
             } label: {
-                Label("Ứng dụng đang chạy", systemImage: "macwindow")
+                Label(L("Ứng dụng đang chạy"), systemImage: "macwindow")
             }
 
             Button {
                 onSelect(.applicationsFolder)
             } label: {
-                Label("Chọn trong Applications…", systemImage: "folder")
+                Label(L("Chọn trong Applications…"), systemImage: "folder")
             }
 
             Divider()
@@ -47,7 +47,7 @@ struct AppSelectionAddMenu: View {
             Button {
                 onSelect(.bundleIdentifier)
             } label: {
-                Label("Nhập Bundle ID…", systemImage: "number")
+                Label(L("Nhập Bundle ID…"), systemImage: "number")
             }
         } label: {
             Label(title, systemImage: "plus")
@@ -55,7 +55,7 @@ struct AppSelectionAddMenu: View {
         .menuStyle(.borderlessButton)
         .controlSize(.small)
         .fixedSize()
-        .accessibilityLabel("\(title) ứng dụng")
+        .accessibilityLabel(L("%@ ứng dụng", "\(title)"))
     }
 }
 
@@ -68,8 +68,8 @@ struct AlwaysEnglishAppsView: View {
             if appState.excludedApps.isEmpty {
                 AppSelectionEmptyStateView(
                     iconName: "e.circle",
-                    title: "Chưa có quy tắc ứng dụng",
-                    subtitle: "Thêm ứng dụng rồi chọn Tự chuyển hoặc Khóa tiếng Anh",
+                    title: L("Chưa có quy tắc ứng dụng"),
+                    subtitle: L("Thêm ứng dụng rồi chọn Tự chuyển hoặc Khóa tiếng Anh"),
                     showsQuickActions: false,
                     onPickRunningApps: {},
                     onPickFromApplications: {}
@@ -100,7 +100,7 @@ struct AlwaysEnglishAppsView: View {
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
 
-            Text("“Tự chuyển” vẫn cho phép bật tiếng Việt; “Khóa tiếng Anh” chặn bật tiếng Việt.")
+            Text(L("“Tự chuyển” vẫn cho phép bật tiếng Việt; “Khóa tiếng Anh” chặn bật tiếng Việt."))
                 .font(.system(size: 11))
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -188,7 +188,7 @@ private struct EnglishAppRuleRow: View {
             .fixedSize()
             .frame(width: 132, alignment: .trailing)
             .help(app.englishBehavior.helpText)
-            .accessibilityLabel("Cách dùng tiếng Anh trong \(app.name)")
+            .accessibilityLabel(L("Cách dùng tiếng Anh trong %@", "\(app.name)"))
             .accessibilityValue(app.englishBehavior.displayName)
 
             Button(action: onRemove) {
@@ -198,8 +198,8 @@ private struct EnglishAppRuleRow: View {
             }
             .buttonStyle(.plain)
             .opacity(isHovered ? 1 : 0.65)
-            .help("Xóa \(app.name) khỏi danh sách")
-            .accessibilityLabel("Xóa \(app.name)")
+            .help(L("Xóa %@ khỏi danh sách", "\(app.name)"))
+            .accessibilityLabel(L("Xóa %@", "\(app.name)"))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -221,7 +221,7 @@ private struct EnglishAppRuleRow: View {
 
             Divider()
 
-            Button("Xóa khỏi danh sách", role: .destructive, action: onRemove)
+            Button(L("Xóa khỏi danh sách"), role: .destructive, action: onRemove)
         }
     }
 }
@@ -270,7 +270,7 @@ struct AppSelectionEmptyStateView: View {
 
                 if showsQuickActions {
                     HStack(spacing: 6) {
-                        Button("Đang chạy") {
+                        Button(L("Đang chạy")) {
                             onPickRunningApps()
                         }
                         .buttonStyle(.plain)
@@ -356,15 +356,15 @@ struct AppSelectionRow<Item: AppSelectionEntry>: View {
             }
             .buttonStyle(.plain)
             .opacity(isHovered ? 1 : 0.65)
-            .help("Xóa \(app.name) khỏi danh sách")
-            .accessibilityLabel("Xóa \(app.name)")
+            .help(L("Xóa %@ khỏi danh sách", "\(app.name)"))
+            .accessibilityLabel(L("Xóa %@", "\(app.name)"))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(isHovered ? Color.primary.opacity(0.05) : Color.clear)
         .onHover { isHovered = $0 }
         .contextMenu {
-            Button("Xóa khỏi danh sách", role: .destructive, action: onRemove)
+            Button(L("Xóa khỏi danh sách"), role: .destructive, action: onRemove)
         }
     }
 }
@@ -410,12 +410,12 @@ struct AppSelectionRunningAppsPickerView<Item: AppSelectionEntry>: View {
         VStack(spacing: 0) {
             // Header
             HStack {
-                Text("Chọn ứng dụng")
+                Text(L("Chọn ứng dụng"))
                     .font(.headline)
                 
                 Spacer()
                 
-                Button("Huỷ") {
+                Button(L("Huỷ")) {
                     dismiss()
                 }
                 .buttonStyle(.plain)
@@ -427,7 +427,7 @@ struct AppSelectionRunningAppsPickerView<Item: AppSelectionEntry>: View {
             HStack {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
-                TextField("Tìm kiếm...", text: $searchText)
+                TextField(L("Tìm kiếm..."), text: $searchText)
                     .settingsTextField()
                     .textFieldStyle(.roundedBorder)
             }
@@ -462,13 +462,13 @@ struct AppSelectionRunningAppsPickerView<Item: AppSelectionEntry>: View {
             
             // Footer
             HStack {
-                Text("\(selectedApps.count) ứng dụng được chọn")
+                Text(L("%@ ứng dụng được chọn", "\(selectedApps.count)"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 
                 Spacer()
                 
-                Button("Thêm") {
+                Button(L("Thêm")) {
                     let appsToAdd = runningApps.filter { selectedApps.contains($0.bundleIdentifier) }
                     onSelect(appsToAdd)
                     dismiss()
@@ -571,12 +571,12 @@ struct ManualBundleIdInputView: View {
         VStack(spacing: 0) {
             // Header
             HStack {
-                Text("Nhập Bundle ID")
+                Text(L("Nhập Bundle ID"))
                     .font(.headline)
 
                 Spacer()
 
-                Button("Huỷ") {
+                Button(L("Huỷ")) {
                     dismiss()
                 }
                 .buttonStyle(.plain)
@@ -585,7 +585,7 @@ struct ManualBundleIdInputView: View {
             .padding()
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Bundle ID của ứng dụng")
+                Text(L("Bundle ID của ứng dụng"))
                     .font(.subheadline)
                     .fontWeight(.medium)
 
@@ -593,11 +593,11 @@ struct ManualBundleIdInputView: View {
                     .settingsTextField()
                     .textFieldStyle(.roundedBorder)
 
-                Text("Mẹo: Mở Terminal và chạy lệnh sau để tìm Bundle ID:")
+                Text(L("Mẹo: Mở Terminal và chạy lệnh sau để tìm Bundle ID:"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                Text("osascript -e 'id of app \"Tên App\"'")
+                Text(L("osascript -e 'id of app \"Tên App\"'"))
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(.secondary)
                     .padding(6)
@@ -612,7 +612,7 @@ struct ManualBundleIdInputView: View {
             HStack {
                 Spacer()
 
-                Button("Thêm") {
+                Button(L("Thêm")) {
                     let trimmed = bundleId.trimmingCharacters(in: .whitespacesAndNewlines)
                     if !trimmed.isEmpty {
                         onSubmit(trimmed)
