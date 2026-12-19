@@ -25,9 +25,9 @@ enum PHTVUninstallError: LocalizedError {
         case .invalidAppBundle:
             return L("Không thể xác định app bundle PHTV để gỡ cài đặt an toàn.")
         case .scriptCreationFailed(let error):
-            return L("Không thể chuẩn bị trình gỡ cài đặt: %@", "\(error.localizedDescription)")
+            return L("Không thể chuẩn bị trình gỡ cài đặt: \(error.localizedDescription)")
         case .scriptLaunchFailed(let error):
-            return L("Không thể chạy trình gỡ cài đặt: %@", "\(error.localizedDescription)")
+            return L("Không thể chạy trình gỡ cài đặt: \(error.localizedDescription)")
         }
     }
 }

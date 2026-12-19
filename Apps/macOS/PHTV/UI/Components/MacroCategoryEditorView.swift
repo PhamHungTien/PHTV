@@ -220,7 +220,7 @@ struct MacroCategoryEditorView: View {
 
         if isDuplicate {
             showError = true
-            errorMessage = L("Danh mục '%@' đã tồn tại", "\(trimmedName)")
+            errorMessage = L("Danh mục '\(trimmedName)' đã tồn tại")
             return
         }
 

@@ -33,25 +33,25 @@ enum SettingsBackupSchema {
                 switch value {
                 case .boolean: continue
                 case .integer(let v) where v == 0 || v == 1: continue
-                default: throw BackupError.invalid(L("sai kiểu dữ liệu: %@", "\(key)"))
+                default: throw BackupError.invalid(L("sai kiểu dữ liệu: \(key)"))
                 }
             }
-            guard let fallback = registry[key] else { throw BackupError.invalid(L("khóa cài đặt không hỗ trợ: %@", "\(key)")) }
+            guard let fallback = registry[key] else { throw BackupError.invalid(L("khóa cài đặt không hỗ trợ: \(key)")) }
             let example = try AnyCodableValue(fallback)
             switch (example, value) {
             case (.boolean, .boolean(let v)): output[key] = v
             case (.boolean, .integer(let v)) where v == 0 || v == 1: output[key] = v != 0
             case (.integer, .integer(let v)):
-                guard integerIsValid(v, key: key) else { throw BackupError.invalid(L("giá trị %@", "\(key)")) }
+                guard integerIsValid(v, key: key) else { throw BackupError.invalid(L("giá trị \(key)")) }
                 output[key] = v
             case (.integer, .double(let v)):
-                guard let n = Int(exactly: v), integerIsValid(n, key: key) else { throw BackupError.invalid(L("giá trị %@", "\(key)")) }
+                guard let n = Int(exactly: v), integerIsValid(n, key: key) else { throw BackupError.invalid(L("giá trị \(key)")) }
                 output[key] = n
             case (.double, .double(let v)):
-                guard doubleIsValid(v, key: key) else { throw BackupError.invalid(L("giá trị %@", "\(key)")) }
+                guard doubleIsValid(v, key: key) else { throw BackupError.invalid(L("giá trị \(key)")) }
                 output[key] = v
             case (.double, .integer(let v)):
-                guard doubleIsValid(Double(v), key: key) else { throw BackupError.invalid(L("giá trị %@", "\(key)")) }
+                guard doubleIsValid(Double(v), key: key) else { throw BackupError.invalid(L("giá trị \(key)")) }
                 output[key] = Double(v)
             case (.string, .string(let v)) where v.count <= 256: output[key] = v
             case (.array, .array(let values)):
@@ -77,7 +77,7 @@ enum SettingsBackupSchema {
                     return false
                 }) else { throw BackupError.invalid(key) }
                 output[key] = values.mapValues(\.value)
-            default: throw BackupError.invalid(L("sai kiểu dữ liệu: %@", "\(key)"))
+            default: throw BackupError.invalid(L("sai kiểu dữ liệu: \(key)"))
             }
         }
         return output
@@ -120,7 +120,7 @@ enum SettingsBackupSchema {
 
     static func validate(_ backup: SettingsBackup) throws {
         guard ["1.0", "2.0", SettingsBackup.currentVersion].contains(backup.version)
-        else { throw BackupError.invalid(L("phiên bản %@", "\(backup.version)")) }
+        else { throw BackupError.invalid(L("phiên bản \(backup.version)")) }
         _ = try normalizedSettings(backup.settings ?? [:])
         if let words = backup.customDictionary {
             guard words.count <= 100000, words.allSatisfy({ entry in

@@ -9,10 +9,34 @@
 import SwiftUI
 import Observation
 
-private enum OnboardingStyle {
+enum OnboardingStyle {
     static let cardWidth: CGFloat = 740
     static let cardHeight: CGFloat = 560
     static let contentHorizontalPadding: CGFloat = 36
+}
+
+/// The first-run setup, kept short as the Human Interface Guidelines ask:
+/// only what PHTV needs before it can type, a chance to try it, and an
+/// optional fix for macOS text features that fight it. Everything else has
+/// sensible defaults in Settings.
+enum OnboardingStep: Int, CaseIterable, Identifiable, Sendable {
+    case welcome
+    case permission
+    case typing
+    case macTextSettings
+    case done
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .welcome: return L("Chào mừng")
+        case .permission: return L("Quyền nhập liệu")
+        case .typing: return L("Kiểu gõ")
+        case .macTextSettings: return L("Tự động sửa của macOS")
+        case .done: return L("Hoàn tất")
+        }
+    }
 }
 
 struct OnboardingView: View {
@@ -20,44 +44,52 @@ struct OnboardingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var onDismiss: () -> Void
     @AppStorage(UserDefaultsKey.onboardingCompleted) private var hasCompletedOnboarding = false
-    @State private var currentStep: Int
+    @State private var steps: [OnboardingStep]
+    @State private var current: OnboardingStep
 
-    /// Index of the "Quyền truy cập" step — permission guidance can open the
-    /// onboarding directly here so users who lost a permission don't have to
-    /// click through the whole tour again.
-    static let permissionStepIndex = 4
+    /// The permission step: permission guidance opens the setup here so
+    /// people who lost the permission don't click through everything again.
+    static let permissionStepIndex = OnboardingStep.permission.rawValue
+
+    /// Where an unfinished first-run setup stopped. PHTV relaunches itself
+    /// once the permission is granted, so the setup picks up after it.
+    static let progressDefaultsKey = "PHTV_OnboardingStep"
 
     init(onDismiss: @escaping () -> Void, initialStep: Int = 0) {
         self.onDismiss = onDismiss
-        self._currentStep = State(initialValue: initialStep)
+        let defaults = UserDefaults.standard
+        let steps = OnboardingStep.allCases.filter {
+            $0 != .macTextSettings || MacTextSubstitutionSettings.current.hasConflicts
+        }
+        var start = OnboardingStep(rawValue: initialStep) ?? .welcome
+        if start == .welcome,
+           !defaults.bool(forKey: UserDefaultsKey.onboardingCompleted),
+           let saved = (defaults.object(forKey: Self.progressDefaultsKey) as? Int).flatMap(OnboardingStep.init(rawValue:)) {
+            start = saved
+            if start == .permission, AXIsProcessTrusted() {
+                start = .typing
+            }
+        }
+        if !steps.contains(start) {
+            start = steps.first { $0.rawValue > start.rawValue } ?? .done
+        }
+        self._steps = State(initialValue: steps)
+        self._current = State(initialValue: start)
     }
 
-    // Steps definition
-    private let totalSteps = 6
-    private var stepTitles: [String] { [
-        L("Chào mừng"),
-        L("Cấu hình hệ thống"),
-        L("Kiểu gõ"),
-        L("Tính năng"),
-        L("Quyền truy cập"),
-        L("Hoàn tất")
-    ] }
-
-    private var maxStep: Int {
-        totalSteps - 1
-    }
-
-    private var safeStep: Int {
-        min(max(currentStep, 0), maxStep)
+    private var position: Int {
+        steps.firstIndex(of: current) ?? 0
     }
 
     private var stepLabel: String {
-        let index = min(safeStep, stepTitles.count - 1)
-        return L("Bước %@/%@ · %@", "\(safeStep + 1)", "\(totalSteps)", "\(stepTitles[index])")
+        L("Bước \(position + 1)/\(steps.count) · \(current.title)")
     }
 
     private var stepTransition: AnyTransition {
-        reduceMotion ? .identity : .opacity
+        reduceMotion ? .opacity : .asymmetric(
+            insertion: .opacity.combined(with: .offset(x: 24)),
+            removal: .opacity.combined(with: .offset(x: -24))
+        )
     }
 
     var body: some View {
@@ -67,30 +99,9 @@ struct OnboardingView: View {
             Divider()
 
             ZStack {
-                switch safeStep {
-                case 0:
-                    WelcomeStepView()
-                        .transition(stepTransition)
-                case 1:
-                    SystemSettingsStepView()
-                        .transition(stepTransition)
-                case 2:
-                    InputMethodStepView()
-                        .transition(stepTransition)
-                case 3:
-                    BasicFeaturesStepView()
-                        .transition(stepTransition)
-                case 4:
-                    AccessibilityStepView(onPermissionsReady: {
-                        advanceAfterPermissionsGranted()
-                    })
+                stepContent
+                    .id(current)
                     .transition(stepTransition)
-                case 5:
-                    CompletionStepView()
-                    .transition(stepTransition)
-                default:
-                    EmptyView()
-                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.horizontal, 4)
@@ -102,26 +113,46 @@ struct OnboardingView: View {
         // The current step lives above this point, so a new language keeps it.
         .phtvLanguageScoped()
         .frame(width: OnboardingStyle.cardWidth, height: OnboardingStyle.cardHeight)
+        .onChange(of: current, initial: true) { _, step in
+            if !hasCompletedOnboarding {
+                UserDefaults.standard.set(step.rawValue, forKey: Self.progressDefaultsKey)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var stepContent: some View {
+        switch current {
+        case .welcome:
+            WelcomeStepView()
+        case .permission:
+            AccessibilityStepView(onPermissionsReady: advanceAfterPermissionsGranted)
+        case .typing:
+            TypingStepView()
+        case .macTextSettings:
+            MacTextSettingsStepView()
+        case .done:
+            CompletionStepView()
+        }
     }
 
     private var header: some View {
         HStack(spacing: 12) {
             Text(L("Thiết lập PHTV"))
                 .font(.headline)
+                .accessibilityAddTraits(.isHeader)
 
             Spacer()
-
-            PHTVLanguageMenu()
 
             VStack(alignment: .trailing, spacing: 5) {
                 Text(stepLabel)
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
 
-                OnboardingProgressBar(currentStep: safeStep, totalSteps: totalSteps)
+                OnboardingProgressBar(currentStep: position, totalSteps: steps.count)
             }
 
-            Button { onDismiss() } label: {
+            Button(action: skip) {
                 Image(systemName: "xmark")
                     .font(.system(size: 11, weight: .semibold))
                     .frame(width: 16, height: 16)
@@ -142,61 +173,80 @@ struct OnboardingView: View {
             Divider()
 
             HStack {
-                if safeStep > 0 {
-                    Button(L("Quay lại")) {
-                        goToPreviousStep()
-                    }
-                    .keyboardShortcut("[", modifiers: .command)
-                    .adaptiveBorderedButtonStyle()
-                    .controlSize(.regular)
+                if current == .welcome {
+                    Button(L("Để sau"), action: skip)
+                        .adaptiveBorderedButtonStyle()
+                        .help(L("Dùng cài đặt sẵn. Mở lại hướng dẫn này trong Cài đặt › Hệ thống."))
                 } else {
-                    Spacer().frame(width: 80)
+                    Button(L("Quay lại"), action: goToPreviousStep)
+                        .keyboardShortcut("[", modifiers: .command)
+                        .adaptiveBorderedButtonStyle()
                 }
 
                 Spacer()
 
-                Button(safeStep == maxStep ? L("Bắt đầu sử dụng") : (safeStep == 0 ? L("Bắt đầu") : L("Tiếp tục"))) {
-                    if safeStep == maxStep {
-                        hasCompletedOnboarding = true
-                        onDismiss()
-                    } else {
-                        goToNextStep()
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.regular)
-                .keyboardShortcut(.defaultAction)
+                Button(primaryTitle, action: primaryAction)
+                    .adaptiveProminentButtonStyle()
+                    .keyboardShortcut(.defaultAction)
             }
+            .controlSize(.large)
             .padding(.horizontal, 18)
-            .frame(height: 56)
+            .frame(height: 60)
+        }
+    }
+
+    private var primaryTitle: String {
+        switch current {
+        case .welcome: return L("Bắt đầu")
+        case .done: return L("Bắt đầu sử dụng")
+        default: return L("Tiếp tục")
+        }
+    }
+
+    private func primaryAction() {
+        if current == .done {
+            finish()
+        } else {
+            goToNextStep()
+        }
+    }
+
+    /// Closing early counts as done, so the setup doesn't come back on every
+    /// launch. A missing permission still brings people to its step.
+    private func skip() {
+        finish()
+    }
+
+    private func finish() {
+        hasCompletedOnboarding = true
+        UserDefaults.standard.removeObject(forKey: Self.progressDefaultsKey)
+        onDismiss()
+    }
+
+    private func move(to step: OnboardingStep) {
+        guard step != current else { return }
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.15) : .snappy(duration: 0.25)) {
+            current = step
         }
     }
 
     private func goToPreviousStep() {
-        let previousStep = max(currentStep - 1, 0)
-        guard previousStep != currentStep else { return }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-            currentStep = previousStep
-        }
+        guard position > 0 else { return }
+        move(to: steps[position - 1])
     }
 
     private func goToNextStep() {
-        let nextStep = min(currentStep + 1, maxStep)
-        guard nextStep != currentStep else { return }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-            currentStep = nextStep
-        }
+        guard position + 1 < steps.count else { return }
+        move(to: steps[position + 1])
     }
 
-    /// Both permissions just got granted while the user was on the permission
-    /// step: give them a moment to see the green confirmation, then move on.
+    /// The permission just got granted on its step: let the green
+    /// confirmation show for a moment, then move on.
     private func advanceAfterPermissionsGranted() {
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1.2))
-            guard currentStep == Self.permissionStepIndex else { return }
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                currentStep = Self.permissionStepIndex + 1
-            }
+            guard current == .permission else { return }
+            goToNextStep()
         }
     }
 }
@@ -227,7 +277,7 @@ struct OnboardingProgressBar: View {
             .progressViewStyle(.linear)
             .frame(width: 140)
             .accessibilityLabel(L("Tiến trình thiết lập"))
-            .accessibilityValue(L("Bước %@ trên %@", "\(currentStep + 1)", "\(totalSteps)"))
+            .accessibilityValue(L("Bước \(currentStep + 1) trên \(totalSteps)"))
     }
 
 }
@@ -244,6 +294,7 @@ struct OnboardingStepHeader: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.system(size: 20, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
 
                 Text(subtitle)
                     .font(.system(size: 13, weight: .medium))
@@ -281,53 +332,6 @@ struct OnboardingIconBadge: View {
 
 // MARK: - Reusable Components
 
-
-struct OnboardingChecklistCard: View {
-    let title: String
-    let subtitle: String
-    let items: [String]
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 13, weight: .semibold))
-
-                Text(subtitle)
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary)
-            }
-
-            ForEach(items, id: \.self) { item in
-                OnboardingChecklistItem(text: item)
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            OnboardingSurface(
-                cornerRadius: 12,
-                fillColor: Color(nsColor: .controlBackgroundColor),
-                strokeColor: Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.08)
-            )
-        )
-    }
-}
-
-struct OnboardingChecklistItem: View {
-    let text: String
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "xmark.circle.fill")
-                .font(.system(size: 12))
-                .foregroundColor(.red)
-            Text(text)
-                .font(.system(size: 11))
-        }
-    }
-}
 
 struct OnboardingStatusCard: View {
     let icon: String
@@ -424,122 +428,6 @@ struct OnboardingPermissionStateRow: View {
     }
 }
 
-// MARK: - Steps
-
-struct WelcomeStepView: View {
-    var body: some View {
-        VStack(spacing: 20) {
-            Spacer(minLength: 4)
-
-            VStack(spacing: 12) {
-                Image(nsImage: NSApp.applicationIconImage ?? NSImage())
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: 80, height: 80)
-
-                Text(L("Chào mừng đến với PHTV"))
-                    .font(.system(size: 26, weight: .bold))
-
-                Text(L("Chọn kiểu gõ và cấp quyền để bắt đầu."))
-                    .font(.system(size: 14, weight: .medium))
-                    .multilineTextAlignment(.center)
-                    .foregroundColor(.secondary)
-                    .padding(.horizontal, 36)
-            }
-
-            Spacer()
-        }
-    }
-}
-
-struct SystemSettingsStepView: View {
-    @Environment(\.openURL) private var openURL
-    @State private var showZoom = false
-
-    var body: some View {
-        VStack(spacing: 18) {
-            OnboardingStepHeader(
-                title: L("Cấu hình hệ thống"),
-                subtitle: L("Điều chỉnh các mục này nếu bạn gặp xung đột khi gõ"),
-                icon: "gearshape.2.fill"
-            )
-
-            HStack(alignment: .top, spacing: 18) {
-                OnboardingChecklistCard(
-                    title: L("Tắt các mục sau"),
-                    subtitle: L("Bàn phím > Văn bản"),
-                    items: [
-                        "Correct spelling automatically",
-                        "Capitalize words automatically",
-                        "Show inline predictive text",
-                        "Add period with double-space",
-                        "Use smart quotes and dashes"
-                    ]
-                )
-
-                VStack(spacing: 10) {
-                    ZStack(alignment: .bottomTrailing) {
-                        Image("onboarding_system_settings")
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(height: 180)
-                            .cornerRadius(12)
-
-                        Image(systemName: "plus.magnifyingglass")
-                            .font(.system(size: 14, weight: .bold))
-                            .padding(6)
-                            .background(Color.black.opacity(0.6))
-                            .foregroundColor(.white)
-                            .clipShape(Circle())
-                            .padding(6)
-                    }
-                    .onTapGesture {
-                        showZoom = true
-                    }
-                    .sheet(isPresented: $showZoom) {
-                        VStack {
-                            HStack {
-                                Spacer()
-                                Button(action: { showZoom = false }) {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .font(.title2)
-                                        .foregroundColor(.secondary)
-                                }
-                                .buttonStyle(.plain)
-                                .padding()
-                                .keyboardShortcut(.escape, modifiers: [])
-                            }
-
-                            Image("onboarding_system_settings")
-                                .resizable()
-                                .aspectRatio(contentMode: .fit)
-                                .padding(.horizontal)
-                                .padding(.bottom)
-                        }
-                        .frame(minWidth: 800, minHeight: 600)
-                    }
-
-                    Text(L("Nhấn để phóng to"))
-                        .font(.system(size: 12))
-                        .foregroundColor(.secondary)
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .padding(.horizontal, OnboardingStyle.contentHorizontalPadding)
-
-            Button(L("Mở Cài đặt Bàn phím")) {
-                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.keyboard") {
-                    openURL(url)
-                }
-            }
-            .adaptiveProminentButtonStyle()
-            .controlSize(.large)
-
-            Spacer()
-        }
-    }
-}
-
 struct AccessibilityStepView: View {
     @Environment(AppState.self) private var appState
     /// Called once when Accessibility and the active tap become ready while
@@ -553,8 +441,8 @@ struct AccessibilityStepView: View {
 
         VStack(spacing: 14) {
             OnboardingStepHeader(
-                title: L("Cấp quyền nhập liệu"),
-                subtitle: L("PHTV cần quyền %@ để bắt phím ổn định", "\(permissionName)"),
+                title: L("Cho phép PHTV nhận phím"),
+                subtitle: L("PHTV cần quyền \(permissionName) để thêm dấu vào chữ bạn gõ, trong mọi ứng dụng."),
                 icon: "hand.raised.fill"
             )
 
@@ -567,6 +455,11 @@ struct AccessibilityStepView: View {
 
                 permissionGuidanceContent(for: runtimeHealth)
 
+                Label(L("Phím bạn gõ chỉ được xử lý trên máy này. PHTV không lưu hay gửi chúng đi đâu."), systemImage: "lock.shield")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
                 if let actionTitle = permissionActionTitle(for: runtimeHealth.phase) {
                     Button(actionTitle) {
                         AppDelegate.current()?.continuePermissionGuidanceIfNeeded(
@@ -578,7 +471,7 @@ struct AccessibilityStepView: View {
                 }
 
                 if runtimeHealth.phase == .accessibilityRequired {
-                    Text(L("Bạn có thể tiếp tục và cấp quyền sau trong Cài đặt."))
+                    Text(L("Bạn có thể tiếp tục và cấp quyền sau. PHTV sẽ nhắc lại khi cần."))
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)
@@ -612,10 +505,10 @@ struct AccessibilityStepView: View {
             )
         case .accessibilityRequired:
             guidancePanel(
-                title: L("Cấp quyền %@", "\(permissionName)"),
+                title: L("Cấp quyền \(permissionName)"),
                 rows: [
                     L("Nhấn nút bên dưới để PHTV làm mới mục quyền cũ rồi mở Cài đặt Hệ thống."),
-                    L("Trong Quyền riêng tư & Bảo mật > %@, bật PHTV.", "\(permissionName)"),
+                    L("Trong Quyền riêng tư & Bảo mật > \(permissionName), bật PHTV."),
                     L("Sau khi macOS nhận quyền, PHTV sẽ tự khởi tạo bộ gõ.")
                 ]
             )
@@ -677,7 +570,7 @@ struct AccessibilityStepView: View {
     private func permissionActionTitle(for phase: PHTVTypingRuntimePhase) -> String? {
         switch phase {
         case .accessibilityRequired:
-            return L("Mở %@", "\(PHTVAccessibilityPermissionNaming.displayName)")
+            return L("Mở \(PHTVAccessibilityPermissionNaming.displayName)")
         case .waitingForEventTap:
             return L("Thử lại ngay")
         case .ready, .relaunchPending:

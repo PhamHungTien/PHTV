@@ -29,7 +29,7 @@ class SwiftUIWindowController: NSWindowController, NSWindowDelegate {
             defer: false
         )
         
-        window.title = L(title)
+        window.title = L(key: title)
         // Views that keep state across a language change (Settings) redraw
         // themselves; rebuilding them from the root would reset that state.
         if redrawsOnLanguageChange {
@@ -79,7 +79,7 @@ class SwiftUIWindowController: NSWindowController, NSWindowDelegate {
         // Leave titles that SwiftUI sets (such as the selected settings tab).
         let fixedTitles = PHTVInterfaceLanguage.allCases.map { PHTVLocalization.translate(titleKey, to: $0) }
         if fixedTitles.contains(window.title) {
-            window.title = L(titleKey)
+            window.title = L(key: titleKey)
         }
     }
     

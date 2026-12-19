@@ -143,7 +143,7 @@ struct MacroEditorView: View {
                             .accessibilityLabel(snippetType == .static ? L("Nội dung gõ tắt") : L("Định dạng gõ tắt"))
 
                         if snippetType != .static {
-                            Text(L("Gợi ý: %@", "\(snippetType.placeholder)"))
+                            Text(L("Gợi ý: \(snippetType.placeholder)"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -277,7 +277,7 @@ struct MacroEditorView: View {
                    $0.id != editingMacro.id &&
                    $0.shortcut.lowercased() == trimmedName.lowercased()
                }) {
-                errorMessage = L("Gõ tắt '%@' đã tồn tại", "\(trimmedName)")
+                errorMessage = L("Gõ tắt '\(trimmedName)' đã tồn tại")
                 showError = true
                 return
             }
@@ -293,7 +293,7 @@ struct MacroEditorView: View {
         } else {
             // ADD MODE: Check if macro already exists
             if macros.contains(where: { $0.shortcut.lowercased() == trimmedName.lowercased() }) {
-                errorMessage = L("Gõ tắt '%@' đã tồn tại", "\(trimmedName)")
+                errorMessage = L("Gõ tắt '\(trimmedName)' đã tồn tại")
                 showError = true
                 return
             }
@@ -385,9 +385,9 @@ struct MacroEditorView: View {
         case .exactDuplicate:
             return L("Trùng lặp hoàn toàn")
         case .thisIsPrefix:
-            return L("Gõ tắt này là tiền tố của '%@'", "\(conflict.0.shortcut)")
+            return L("Gõ tắt này là tiền tố của '\(conflict.0.shortcut)'")
         case .otherIsPrefix:
-            return L("'%@' là tiền tố của gõ tắt này", "\(conflict.0.shortcut)")
+            return L("'\(conflict.0.shortcut)' là tiền tố của gõ tắt này")
         }
     }
 }

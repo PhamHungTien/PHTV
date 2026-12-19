@@ -1,25 +1,58 @@
+//
+//  CompletionStepView.swift
+//  PHTV
+//
+//  Created by Phạm Hùng Tiến on 2026.
+//  Copyright © 2026 Phạm Hùng Tiến. All rights reserved.
+//
+
 import SwiftUI
 
 struct CompletionStepView: View {
     @Environment(AppState.self) private var appState
 
     var body: some View {
+        let isReady = appState.isTypingPermissionReady
+
         VStack(spacing: 18) {
-            Spacer()
-            Image(systemName: appState.isTypingPermissionReady ? "checkmark.circle.fill" : "checkmark.circle")
-                .font(.system(size: 64, weight: .regular))
-                .foregroundStyle(Color.accentColor)
+            Spacer(minLength: 0)
+
+            Image(systemName: isReady ? "checkmark.circle.fill" : "checkmark.circle")
+                .font(.system(size: 60, weight: .regular))
+                .foregroundStyle(isReady ? Color.green : Color.accentColor)
+                .symbolEffect(.bounce, value: isReady)
                 .accessibilityHidden(true)
-            Text(appState.isTypingPermissionReady ? L("Sẵn sàng gõ tiếng Việt") : L("Đã lưu thiết lập"))
-                .font(.system(size: 26, weight: .bold))
-            Text(appState.isTypingPermissionReady
-                 ? L("Chuyển Việt/Anh từ thanh menu. Mở Cài đặt bất cứ khi nào bạn cần.")
-                 : L("Cấp quyền nhập liệu trong Cài đặt để bắt đầu dùng bộ gõ."))
-                .font(.body)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 440)
-            Spacer()
+
+            VStack(spacing: 6) {
+                Text(isReady ? L("Sẵn sàng gõ tiếng Việt") : L("Đã lưu thiết lập"))
+                    .font(.system(size: 26, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
+
+                Text(isReady
+                     ? L("Vài điều nên nhớ khi bắt đầu:")
+                     : L("Cấp quyền nhập liệu là PHTV gõ được ngay. PHTV sẽ nhắc lại khi cần."))
+                    .font(.system(size: 14))
+                    .foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.center)
+
+            VStack(alignment: .leading, spacing: 10) {
+                OnboardingFeatureRow(
+                    icon: "menubar.rectangle",
+                    text: L("Biểu tượng PHTV trên thanh menu cho biết đang gõ tiếng Việt hay tiếng Anh. Bấm vào để mở menu.")
+                )
+                OnboardingFeatureRow(
+                    icon: "keyboard",
+                    text: L("Nhấn \(appState.switchHotkeyDisplay) để đổi Việt/Anh.")
+                )
+                OnboardingFeatureRow(
+                    icon: "book",
+                    text: L("Xem lại hướng dẫn này trong Cài đặt › Hệ thống.")
+                )
+            }
+            .frame(maxWidth: 440, alignment: .leading)
+
+            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
         .padding(24)

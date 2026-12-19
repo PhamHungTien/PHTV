@@ -688,7 +688,7 @@ private struct ClipboardSavedItemRow: View {
             Divider()
             Button(L("Xoá"), systemImage: "trash", role: .destructive) { onDelete() }
         }
-        .help(L("Bấm để dán %@", "\(item.title)"))
+        .help(L("Bấm để dán \(item.title)"))
     }
 
     @ViewBuilder
@@ -907,9 +907,9 @@ private struct ClipboardSavedDeleteConfirmation: View {
     private var message: String {
         switch deletion {
         case .item(let item):
-            return L("“%@” sẽ bị xoá vĩnh viễn.", "\(item.title)")
+            return L("“\(item.title)” sẽ bị xoá vĩnh viễn.")
         case .group(let group):
-            return L("Nhóm “%@” sẽ bị xoá. Các mục trong nhóm sẽ được chuyển về Chưa phân loại.", "\(group.name)")
+            return L("Nhóm “\(group.name)” sẽ bị xoá. Các mục trong nhóm sẽ được chuyển về Chưa phân loại.")
         }
     }
 

@@ -1,0 +1,63 @@
+{
+  "sourceLanguage" : "vi",
+  "strings" : {
+    "NSAccessibilityUsageDescription" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PHTV cần quyền Trợ năng để theo dõi phím gõ và nhập tiếng Việt chính xác trong các ứng dụng."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PHTV needs Accessibility access to read keystrokes and type Vietnamese correctly in other apps."
+          }
+        }
+      }
+    },
+    "NSAppleEventsUsageDescription" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PHTV dùng Apple Events để tương tác với các ứng dụng được hỗ trợ khi cần cải thiện nhập liệu tiếng Việt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PHTV uses Apple Events to work with supported apps when that improves Vietnamese typing."
+          }
+        }
+      }
+    },
+    "NSHumanReadableDescription" : {
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bộ gõ tiếng Việt cho macOS, hỗ trợ Telex và VNI"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vietnamese input method with Telex, VNI support for macOS"
+          }
+        }
+      }
+    },
+    "CFBundleDisplayName" : {
+      "shouldTranslate" : false
+    },
+    "CFBundleName" : {
+      "shouldTranslate" : false
+    },
+    "NSHumanReadableCopyright" : {
+      "shouldTranslate" : false
+    }
+  },
+  "version" : "1.0"
+}

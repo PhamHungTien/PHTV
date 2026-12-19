@@ -28,7 +28,7 @@ struct ReleaseNotesView: View {
                     Text(L("Ghi chú phát hành"))
                         .font(.title2.bold())
 
-                    Text(L("Phiên bản %@", "\(info.version)"))
+                    Text(L("Phiên bản \(info.version)"))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

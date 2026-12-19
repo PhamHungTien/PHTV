@@ -16,7 +16,7 @@ enum BackupError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .invalid(let reason): return L("Bản sao lưu không hợp lệ: %@", "\(reason)")
+        case .invalid(let reason): return L("Bản sao lưu không hợp lệ: \(reason)")
         case .rollbackFailed:
             return L("Chưa khôi phục được dữ liệu cũ. Bản phục hồi được giữ lại; hãy kiểm tra dung lượng và quyền ghi rồi mở lại PHTV.")
         }

@@ -317,7 +317,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     case about = "Thông tin"
 
     nonisolated var id: String { rawValue }
-    nonisolated var title: String { L(rawValue) }
+    nonisolated var title: String { L(key: rawValue) }
 
     nonisolated var iconName: String {
         switch self {
@@ -343,7 +343,7 @@ enum SettingsTabSection: String, CaseIterable, Identifiable {
     case support = "Hỗ trợ"
 
     nonisolated var id: String { rawValue }
-    nonisolated var title: String { L(rawValue) }
+    nonisolated var title: String { L(key: rawValue) }
 
     nonisolated var tabs: [SettingsTab] {
         switch self {

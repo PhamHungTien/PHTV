@@ -22,7 +22,7 @@ struct ClipboardHotkeyConfigView: View {
             return L("Lịch sử chỉ bị giới hạn bởi số mục tối đa ở trên. Mục đã ghim được giữ vĩnh viễn và không tính vào giới hạn.")
         default:
             let window = appState.clipboardHistoryRetention.displayName.lowercased()
-            return L("Mục được sao chép quá %@ sẽ tự động bị xóa. Mục đã ghim được giữ vĩnh viễn cho đến khi bạn bỏ ghim hoặc xoá.", "\(window)")
+            return L("Mục được sao chép quá \(window) sẽ tự động bị xóa. Mục đã ghim được giữ vĩnh viễn cho đến khi bạn bỏ ghim hoặc xoá.")
         }
     }
 

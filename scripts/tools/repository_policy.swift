@@ -168,6 +168,105 @@ where !fileManager.fileExists(atPath: root.appendingPathComponent(relativePath).
     fail("Missing required repository artifact: \(relativePath)")
 }
 
+// Every interface string written as L("…") needs English in the String
+// Catalog, with the same values. Xcode adds new strings to the catalog when
+// it builds; this catches the ones that still lack a translation.
+let catalogURL = root.appendingPathComponent("Apps/macOS/PHTV/Resources/Localization/Localizable.xcstrings")
+let specifierPattern = #"%(?:\d+\$)?(?:lld|llu|ld|lu|d|u|@|lf|f)"#
+let specifierRegex = try! NSRegularExpression(pattern: specifierPattern)
+func specifiers(_ text: String) -> [String] {
+    specifierRegex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
+        Range($0.range, in: text).map {
+            String(text[$0]).replacingOccurrences(of: #"\d+\$"#, with: "", options: .regularExpression)
+        }
+    }.sorted()
+}
+if let data = try? Data(contentsOf: catalogURL),
+   let catalog = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+   let entries = catalog["strings"] as? [String: [String: Any]] {
+    if catalog["sourceLanguage"] as? String != "vi" {
+        fail("Localizable.xcstrings must keep Vietnamese as its source language")
+    }
+    var translated = Set<String>()
+    for (key, entry) in entries {
+        if entry["shouldTranslate"] as? Bool == false { continue }
+        guard let english = (entry["localizations"] as? [String: Any])?["en"] as? [String: Any] else { continue }
+        var values: [String] = []
+        if let unit = english["stringUnit"] as? [String: Any], unit["state"] as? String == "translated",
+           let value = unit["value"] as? String {
+            values.append(value)
+        }
+        if let plural = (english["variations"] as? [String: Any])?["plural"] as? [String: Any] {
+            for case let form as [String: Any] in plural.values {
+                if let value = (form["stringUnit"] as? [String: Any])?["value"] as? String { values.append(value) }
+            }
+        }
+        guard !values.isEmpty else { continue }
+        translated.insert(key)
+        for value in values where !value.contains("%#@") && specifiers(value) != specifiers(key) {
+            fail("Localizable.xcstrings: English for \"\(key)\" has different values: \"\(value)\"")
+        }
+    }
+
+    // Turns a source literal into a pattern for its catalog key: each \(…)
+    // becomes the format specifier Xcode writes for it.
+    func keyPattern(_ literal: String) -> NSRegularExpression? {
+        var pattern = "^"
+        var index = literal.startIndex
+        while index < literal.endIndex {
+            let character = literal[index]
+            if character == "\\" {
+                let next = literal.index(after: index)
+                guard next < literal.endIndex else { break }
+                if literal[next] == "(" {
+                    var depth = 1
+                    var cursor = literal.index(after: next)
+                    while cursor < literal.endIndex, depth > 0 {
+                        if literal[cursor] == "(" { depth += 1 }
+                        if literal[cursor] == ")" { depth -= 1 }
+                        cursor = literal.index(after: cursor)
+                    }
+                    pattern += specifierPattern
+                    index = cursor
+                    continue
+                }
+                switch literal[next] {
+                case "n": pattern += "\n"
+                case "t": pattern += "\t"
+                default: pattern += NSRegularExpression.escapedPattern(for: String(literal[next]))
+                }
+                index = literal.index(after: next)
+                continue
+            }
+            pattern += character == "%" ? "%%?" : NSRegularExpression.escapedPattern(for: String(character))
+            index = literal.index(after: index)
+        }
+        return try? NSRegularExpression(pattern: pattern + "$")
+    }
+
+    let literalRegex = try! NSRegularExpression(pattern: #"(?<![A-Za-z0-9_.])L\("((?:[^"\\\n]|\\.)*)"\)"#)
+    var literalCount = 0
+    for file in swiftFiles {
+        for line in contents(file).components(separatedBy: .newlines)
+        where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+            for match in literalRegex.matches(in: line, range: NSRange(line.startIndex..., in: line)) {
+                guard let range = Range(match.range(at: 1), in: line) else { continue }
+                literalCount += 1
+                let literal = String(line[range])
+                guard let pattern = keyPattern(literal),
+                      translated.contains(where: { pattern.firstMatch(in: $0, range: NSRange($0.startIndex..., in: $0)) != nil })
+                else {
+                    fail("\(file.lastPathComponent): no English in Localizable.xcstrings for L(\"\(literal)\")")
+                    continue
+                }
+            }
+        }
+    }
+    if literalCount < 800 { fail("Localization check found only \(literalCount) L(\"…\") strings") }
+} else {
+    fail("Apps/macOS/PHTV/Resources/Localization/Localizable.xcstrings is missing or unreadable")
+}
+
 if failures.isEmpty {
     print("Repository policy checks passed")
 } else {

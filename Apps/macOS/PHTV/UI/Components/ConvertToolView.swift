@@ -60,7 +60,7 @@ enum ConvertInputMode: String, CaseIterable, Identifiable {
     case clipboard = "Chuyển Clipboard"
 
     var id: String { rawValue }
-    var title: String { L(rawValue) }
+    var title: String { L(key: rawValue) }
 }
 
 struct ConvertToolView: View {
@@ -99,7 +99,7 @@ struct ConvertToolView: View {
         case capsEachWord = "Hoa mỗi từ"
 
         var id: String { rawValue }
-        var title: String { L(rawValue) }
+        var title: String { L(key: rawValue) }
     }
 
     private var caseTransformation: CaseTransformationMode {
@@ -417,7 +417,7 @@ struct ConvertToolView: View {
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         } else {
-                            Text(L("Chứa %@ ký tự (khoảng %@ từ)", "\(clipboardContent.count)", "\(clipboardContent.split(separator: " ").count)"))
+                            Text(L("Chứa \(clipboardContent.count) ký tự (khoảng \(clipboardContent.split(separator: " ").count) từ)"))
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
@@ -582,7 +582,7 @@ struct ConvertToolView: View {
                     
                     HStack {
                         Spacer()
-                        Text(L("%@ ký tự", "\(inputText.count)"))
+                        Text(L("\(inputText.count) ký tự"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -641,7 +641,7 @@ struct ConvertToolView: View {
                     
                     HStack {
                         Spacer()
-                        Text(L("%@ ký tự", "\(convertedContent.count)"))
+                        Text(L("\(convertedContent.count) ký tự"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -795,7 +795,7 @@ struct ConvertToolView: View {
         convertedContent = result
         isSuccess = true
         showResult = true
-        resultMessage = L("Đã tự động chuyển đổi %@ ký tự", "\(inputText.count)")
+        resultMessage = L("Đã tự động chuyển đổi \(inputText.count) ký tự")
     }
 
     private func performManualConversion() {
@@ -841,7 +841,7 @@ struct ConvertToolView: View {
             if !result.isEmpty && result != inputText {
                 isSuccess = true
                 convertedContent = result
-                resultMessage = L("Đã chuyển đổi %@ ký tự từ %@ sang %@", "\(inputText.count)", "\(sourceCode.displayName)", "\(targetCode.displayName)")
+                resultMessage = L("Đã chuyển đổi \(inputText.count) ký tự từ \(sourceCode.displayName) sang \(targetCode.displayName)")
                 NSSound.beep()
             } else if result == inputText {
                 isSuccess = false
@@ -899,7 +899,7 @@ struct ConvertToolView: View {
             if success && !newContent.isEmpty && newContent != textToConvert {
                 isSuccess = true
                 clipboardContent = newContent
-                resultMessage = L("Đã chuyển đổi thành công clipboard (%@ ký tự)", "\(newContent.count)")
+                resultMessage = L("Đã chuyển đổi thành công clipboard (\(newContent.count) ký tự)")
                 NSSound.beep()
             } else if newContent == textToConvert {
                 isSuccess = false
@@ -961,13 +961,13 @@ struct ConvertToolView: View {
                     } else {
                         isSuccess = false
                         showResult = true
-                        resultMessage = L("AI phản hồi không xác định: %@", "\(response.content)")
+                        resultMessage = L("AI phản hồi không xác định: \(response.content)")
                     }
                 } catch {
                     isDetectingAI = false
                     isSuccess = false
                     showResult = true
-                    resultMessage = L("Lỗi AI nhận diện: %@", "\(error.localizedDescription)")
+                    resultMessage = L("Lỗi AI nhận diện: \(error.localizedDescription)")
                 }
             } else {
                 isDetectingAI = false
@@ -981,7 +981,7 @@ struct ConvertToolView: View {
     private func showAIDetectionSuccess(detected: ConvertCodeTable) {
         isSuccess = true
         showResult = true
-        resultMessage = L("AI nhận diện thành công bảng mã nguồn: %@", "\(detected.displayName)")
+        resultMessage = L("AI nhận diện thành công bảng mã nguồn: \(detected.displayName)")
         NSSound.beep()
         if liveConvert {
             performLiveConversion()

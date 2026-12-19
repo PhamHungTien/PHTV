@@ -57,11 +57,11 @@ enum BugReportLogCollector {
             guard let first = firstLogTime, let last = lastLogTime else { return "N/A" }
             let interval = last.timeIntervalSince(first)
             if interval < 60 {
-                return L("%@ giây", "\(Int(interval))")
+                return L("\(Int(interval)) giây")
             } else if interval < 3600 {
-                return L("%@ phút", "\(Int(interval / 60))")
+                return L("\(Int(interval / 60)) phút")
             } else {
-                return String(format: L("%.1f giờ"), interval / 3600)
+                return L("\((interval / 3600).formatted(.number.precision(.fractionLength(1)))) giờ")
             }
         }
     }
@@ -218,21 +218,21 @@ enum BugReportLogCollector {
         let fullDateFormatter = DateFormatter()
         fullDateFormatter.dateFormat = "dd/MM HH:mm:ss"
 
-        lines.append(L("📊 THỐNG KÊ: %@ log | %@", "\(stats.totalCount)", "\(stats.duration)"))
+        lines.append(L("📊 THỐNG KÊ: \(stats.totalCount) log | \(stats.duration)"))
 
         if stats.errorCount > 0 {
-            lines.append(L("🔴 Lỗi: %@ | 🟡 Cảnh báo: %@", "\(stats.errorCount)", "\(stats.warningCount)"))
+            lines.append(L("🔴 Lỗi: \(stats.errorCount) | 🟡 Cảnh báo: \(stats.warningCount)"))
         }
 
         if let lastError = stats.lastError, let errorTime = stats.lastErrorTime {
             lines.append("")
-            lines.append(L("⚠️ LỖI GẦN NHẤT [%@]:", "\(fullDateFormatter.string(from: errorTime))"))
+            lines.append(L("⚠️ LỖI GẦN NHẤT [\(fullDateFormatter.string(from: errorTime))]:"))
             let errorLines = lastError.components(separatedBy: .newlines)
             for line in errorLines.prefix(10) {
                 lines.append("  \(line)")
             }
             if errorLines.count > 10 {
-                lines.append(L("  ... (%@ dòng nữa)", "\(errorLines.count - 10)"))
+                lines.append(L("  ... (\(errorLines.count - 10) dòng nữa)"))
             }
         }
 
@@ -246,7 +246,7 @@ enum BugReportLogCollector {
             lines.append(L("🚨 LỖI VÀ CẢNH BÁO:"))
 
             if !errorEntries.isEmpty {
-                lines.append(L("  📛 Lỗi (%@):", "\(errorEntries.count)"))
+                lines.append(L("  📛 Lỗi (\(errorEntries.count)):"))
                 for entry in errorEntries.suffix(20) {
                     let time = dateFormatter.string(from: entry.date)
                     lines.append("  🔴 [\(time)] \(entry.message)")
@@ -254,7 +254,7 @@ enum BugReportLogCollector {
             }
 
             if !warningEntries.isEmpty {
-                lines.append(L("  ⚠️ Cảnh báo (%@):", "\(warningEntries.count)"))
+                lines.append(L("  ⚠️ Cảnh báo (\(warningEntries.count)):"))
                 for entry in warningEntries.suffix(10) {
                     let time = dateFormatter.string(from: entry.date)
                     lines.append("  🟡 [\(time)] \(entry.message)")
@@ -264,7 +264,7 @@ enum BugReportLogCollector {
         }
 
         let recentCount = min(entries.count, maxEntries)
-        lines.append(L("📋 LOG GẦN NHẤT (%@ dòng):", "\(recentCount)"))
+        lines.append(L("📋 LOG GẦN NHẤT (\(recentCount) dòng):"))
         for entry in entries.suffix(recentCount) {
             let time = dateFormatter.string(from: entry.date)
             let msg = entry.isImportant

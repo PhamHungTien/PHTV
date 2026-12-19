@@ -734,9 +734,9 @@ private struct ClipboardItemRow: View {
     private var timeAgoText: String {
         let interval = Date().timeIntervalSince(item.timestamp)
         if interval < 60 { return L("Vừa xong") }
-        if interval < 3600 { return L("%@ phút trước", "\(Int(interval / 60))") }
-        if interval < 86400 { return L("%@ giờ trước", "\(Int(interval / 3600))") }
-        return L("%@ ngày trước", "\(Int(interval / 86400))")
+        if interval < 3600 { return L("\(Int(interval / 60)) phút trước") }
+        if interval < 86400 { return L("\(Int(interval / 3600)) giờ trước") }
+        return L("\(Int(interval / 86400)) ngày trước")
     }
 
     private var metadataText: String {

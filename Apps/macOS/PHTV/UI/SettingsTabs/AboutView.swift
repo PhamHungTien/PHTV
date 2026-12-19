@@ -39,7 +39,7 @@ struct AboutView: View {
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
 
-                            Text(L("Phiên bản %@", "\(versionString)"))
+                            Text(L("Phiên bản \(versionString)"))
                                 .font(.caption)
                                 .foregroundStyle(.tertiary)
                                 .textSelection(.enabled)
@@ -97,7 +97,7 @@ struct AboutView: View {
 
                 // Footer
                 VStack(spacing: 6) {
-                    Text(L("© %@ Phạm Hùng Tiến", "\(copyrightYear)"))
+                    Text(L("© \(copyrightYear) Phạm Hùng Tiến"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
 

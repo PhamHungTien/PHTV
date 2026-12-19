@@ -64,10 +64,10 @@ enum BugReportCrashLogCollector {
 
         guard !phtvCrashes.isEmpty else { return "" }
 
-        var sections = [L("Tìm thấy %@ crash log PHTV trong 7 ngày gần đây.", "\(phtvCrashes.count)")]
+        var sections = [L("Tìm thấy \(phtvCrashes.count) crash log PHTV trong 7 ngày gần đây.")]
         for (index, crash) in phtvCrashes.prefix(detail.crashLimit).enumerated() {
             guard let content = try? String(contentsOf: crash.url, encoding: .utf8) else {
-                sections.append(L("Crash %@: %@\nKhông thể đọc nội dung tệp.", "\(index + 1)", "\(crash.url.lastPathComponent)"))
+                sections.append(L("Crash \(index + 1): \(crash.url.lastPathComponent)\nKhông thể đọc nội dung tệp."))
                 continue
             }
             sections.append(
@@ -82,7 +82,7 @@ enum BugReportCrashLogCollector {
 
         if phtvCrashes.count > detail.crashLimit {
             let remaining = phtvCrashes.count - detail.crashLimit
-            sections.append(L("Còn %@ crash log khác chưa hiển thị để giữ báo cáo gọn.", "\(remaining)"))
+            sections.append(L("Còn \(remaining) crash log khác chưa hiển thị để giữ báo cáo gọn."))
         }
 
         sections.append(

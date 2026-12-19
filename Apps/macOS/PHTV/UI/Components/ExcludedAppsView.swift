@@ -55,7 +55,7 @@ struct AppSelectionAddMenu: View {
         .menuStyle(.borderlessButton)
         .controlSize(.small)
         .fixedSize()
-        .accessibilityLabel(L("%@ ứng dụng", "\(title)"))
+        .accessibilityLabel(L("\(title) ứng dụng"))
     }
 }
 
@@ -188,7 +188,7 @@ private struct EnglishAppRuleRow: View {
             .fixedSize()
             .frame(width: 132, alignment: .trailing)
             .help(app.englishBehavior.helpText)
-            .accessibilityLabel(L("Cách dùng tiếng Anh trong %@", "\(app.name)"))
+            .accessibilityLabel(L("Cách dùng tiếng Anh trong \(app.name)"))
             .accessibilityValue(app.englishBehavior.displayName)
 
             Button(action: onRemove) {
@@ -198,8 +198,8 @@ private struct EnglishAppRuleRow: View {
             }
             .buttonStyle(.plain)
             .opacity(isHovered ? 1 : 0.65)
-            .help(L("Xóa %@ khỏi danh sách", "\(app.name)"))
-            .accessibilityLabel(L("Xóa %@", "\(app.name)"))
+            .help(L("Xóa \(app.name) khỏi danh sách"))
+            .accessibilityLabel(L("Xóa \(app.name)"))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -356,8 +356,8 @@ struct AppSelectionRow<Item: AppSelectionEntry>: View {
             }
             .buttonStyle(.plain)
             .opacity(isHovered ? 1 : 0.65)
-            .help(L("Xóa %@ khỏi danh sách", "\(app.name)"))
-            .accessibilityLabel(L("Xóa %@", "\(app.name)"))
+            .help(L("Xóa \(app.name) khỏi danh sách"))
+            .accessibilityLabel(L("Xóa \(app.name)"))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -462,7 +462,7 @@ struct AppSelectionRunningAppsPickerView<Item: AppSelectionEntry>: View {
             
             // Footer
             HStack {
-                Text(L("%@ ứng dụng được chọn", "\(selectedApps.count)"))
+                Text(L("\(selectedApps.count) ứng dụng được chọn"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 

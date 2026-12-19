@@ -524,7 +524,7 @@ struct UpperCaseRunningAppsPickerView: View {
 
             // Footer
             HStack {
-                Text(L("%@ ứng dụng được chọn", "\(selectedApps.count)"))
+                Text(L("\(selectedApps.count) ứng dụng được chọn"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
 

@@ -320,7 +320,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         if let pid = warning.quitTargetPID, let name = warning.quitTargetName,
            NSRunningApplication(processIdentifier: pid) != nil {
             let item = NSMenuItem(
-                title: L("Thoát %@", "\(name)"),
+                title: L("Thoát \(name)"),
                 action: #selector(quitSecureInputHolder(_:)),
                 keyEquivalent: "")
             item.target = self
@@ -332,7 +332,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         if let pid = warning.switchTargetPID, let name = warning.switchTargetName,
            NSRunningApplication(processIdentifier: pid)?.bundleURL != nil {
             let item = NSMenuItem(
-                title: L("Chuyển qua %@ rồi quay lại", "\(name)"),
+                title: L("Chuyển qua \(name) rồi quay lại"),
                 action: #selector(bounceSecureInputHolder(_:)),
                 keyEquivalent: "")
             item.target = self
@@ -402,7 +402,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
             keyCode: appState.switchKeyCode,
             keyName: appState.switchKeyName
         )
-        let header = NSMenuItem(title: L("Chế độ gõ (%@)", "\(hotkey)"), action: nil, keyEquivalent: "")
+        let header = NSMenuItem(title: L("Chế độ gõ (\(hotkey))"), action: nil, keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
 
@@ -533,10 +533,10 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         m.addItem(.separator())
 
         sectionHeader(L("Tạm dừng & phục hồi"), in: m)
-        m.addItem(closureToggle(L("Khôi phục khi nhấn %@", "\(appState.restoreKey.symbol)"), image: "escape", on: appState.restoreOnEscape) {
+        m.addItem(closureToggle(L("Khôi phục khi nhấn \(appState.restoreKey.symbol)"), image: "escape", on: appState.restoreOnEscape) {
             AppState.shared.restoreOnEscape.toggle()
         })
-        m.addItem(closureToggle(L("Tạm dừng khi giữ %@", "\(appState.pauseKeyName)"), image: "pause.circle", on: appState.pauseKeyEnabled) {
+        m.addItem(closureToggle(L("Tạm dừng khi giữ \(appState.pauseKeyName)"), image: "pause.circle", on: appState.pauseKeyEnabled) {
             AppState.shared.pauseKeyEnabled.toggle()
         })
 
@@ -585,7 +585,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
             item.isEnabled = false
             m.addItem(item)
         case .accessibilityRequired:
-            m.addItem(actionItem(L("Cần cấp quyền %@", "\(PHTVAccessibilityPermissionNaming.displayName)"), image: "exclamationmark.shield", sel: #selector(openAccessibilityPrefs)))
+            m.addItem(actionItem(L("Cần cấp quyền \(PHTVAccessibilityPermissionNaming.displayName)"), image: "exclamationmark.shield", sel: #selector(openAccessibilityPrefs)))
         }
 
         if appState.typingRuntimeHealth.phase != .accessibilityRequired {
@@ -606,11 +606,11 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
 
     private func buildInterfaceLanguageMenu() -> NSMenu {
         let m = NSMenu()
-        let current = PHTVLocalization.language
-        for language in PHTVInterfaceLanguage.allCases {
-            m.addItem(closureRadio(language.nativeName, on: language == current) {
+        let model = PHTVLanguageModel.shared
+        for choice in PHTVInterfaceLanguageChoice.allCases {
+            m.addItem(closureRadio(choice.title(systemLanguage: model.systemLanguage), on: choice == model.choice) {
                 Task { @MainActor in
-                    PHTVLanguageModel.shared.select(language)
+                    PHTVLanguageModel.shared.select(choice)
                 }
             })
         }

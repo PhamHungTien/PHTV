@@ -60,6 +60,6 @@ struct PanelDragGrip: View {
             .overlay { WindowDragHandle() }
             .help(L("Kéo để di chuyển"))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L("Di chuyển cửa sổ %@", "\(panelName)"))
+            .accessibilityLabel(L("Di chuyển cửa sổ \(panelName)"))
     }
 }

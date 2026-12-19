@@ -30,9 +30,9 @@ struct ClipboardHistorySettingsView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         SettingsRowLayout {
                             HStack(spacing: 10) {
-                                Label(L("%@ mục", "\(manager.savedLibrary.items.count)"), systemImage: "bookmark")
+                                Label(L("\(manager.savedLibrary.items.count) mục"), systemImage: "bookmark")
                                     .foregroundStyle(.secondary)
-                                Label(L("%@ nhóm", "\(manager.savedLibrary.groups.count)"), systemImage: "folder")
+                                Label(L("\(manager.savedLibrary.groups.count) nhóm"), systemImage: "folder")
                                     .foregroundStyle(.secondary)
 
                             }

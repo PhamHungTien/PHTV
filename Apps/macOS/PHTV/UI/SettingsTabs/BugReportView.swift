@@ -118,7 +118,7 @@ struct BugReportView: View {
         .alert(L("Đã lưu báo cáo"), isPresented: $showSavedAlert) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(savedLocation.isEmpty ? L("Đã lưu báo cáo.") : L("Đã lưu tại: %@", "\(savedLocation)"))
+            Text(savedLocation.isEmpty ? L("Đã lưu báo cáo.") : L("Đã lưu tại: \(savedLocation)"))
         }
         .alert(L("Không thể lưu báo cáo"), isPresented: $showSaveErrorAlert) {
             Button("OK", role: .cancel) {}
@@ -139,7 +139,7 @@ struct BugReportView: View {
                 if (error as? CocoaError)?.code == .userCancelled {
                     return
                 }
-                saveErrorMessage = L("Không thể lưu file: %@", "\(error.localizedDescription)")
+                saveErrorMessage = L("Không thể lưu file: \(error.localizedDescription)")
                 showSaveErrorAlert = true
             }
         }
@@ -1025,7 +1025,7 @@ struct BugReportView: View {
             // Preserve the report even when no compatible mail client exists.
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(fullReport, forType: .string)
-            saveErrorMessage = L("Không thể mở trình soạn email có file đính kèm: %@. Báo cáo đầy đủ đã được sao chép vào clipboard.", "\(error.localizedDescription)")
+            saveErrorMessage = L("Không thể mở trình soạn email có file đính kèm: \(error.localizedDescription). Báo cáo đầy đủ đã được sao chép vào clipboard.")
             showSaveErrorAlert = true
         }
     }

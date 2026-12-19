@@ -34,8 +34,8 @@ struct PHTVCustomConsonantsEditor: View {
                                     .frame(width: 20, height: 20)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(L("Xoá phụ âm %@", "\(entry)"))
-                            .help(L("Xoá %@", "\(entry)"))
+                            .accessibilityLabel(L("Xoá phụ âm \(entry)"))
+                            .help(L("Xoá \(entry)"))
                         }
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)

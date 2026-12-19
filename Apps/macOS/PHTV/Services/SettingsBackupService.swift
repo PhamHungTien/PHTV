@@ -46,7 +46,7 @@ final class SettingsBackupService {
 
     private func stored<T: Decodable>(_ type: T.Type, key: String, fallback: T) throws -> T {
         guard let value = defaults.object(forKey: key) else { return fallback }
-        guard let data = value as? Data else { throw BackupError.invalid(L("dữ liệu đang lưu: %@", "\(key)")) }
+        guard let data = value as? Data else { throw BackupError.invalid(L("dữ liệu đang lưu: \(key)")) }
         return try JSONDecoder().decode(type, from: data)
     }
 

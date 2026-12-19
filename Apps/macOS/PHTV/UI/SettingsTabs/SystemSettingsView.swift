@@ -92,7 +92,7 @@ struct SystemSettingsView: View {
         ) { result in
             if case .failure(let error) = result {
                 if (error as? CocoaError)?.code == .userCancelled { return }
-                errorMessage = L("Không thể xuất file: %@", "\(error.localizedDescription)")
+                errorMessage = L("Không thể xuất file: \(error.localizedDescription)")
                 showError = true
             } else {
                 successMessage = L("Đã xuất dữ liệu thành công!") + externalFilesWarning(exportBackup)
@@ -117,7 +117,7 @@ struct SystemSettingsView: View {
             }
         } message: {
             if let backup = importData {
-                Text(L("Bản sao lưu từ %@\n• %@ gõ tắt\n• %@ mục lịch sử Clipboard\n• %@ mục đã lưu\n\nCác phần có trong file sẽ thay thế dữ liệu tương ứng. File cũ không xóa phần bị thiếu.", "\(backup.exportDate)", "\(backup.macros?.count ?? 0)", "\(backup.clipboardHistory?.count ?? 0)", "\(backup.clipboardLibrary?.items.count ?? 0)"))
+                Text(L("Bản sao lưu từ \(backup.exportDate)\n• \(backup.macros?.count ?? 0) gõ tắt\n• \(backup.clipboardHistory?.count ?? 0) mục lịch sử Clipboard\n• \(backup.clipboardLibrary?.items.count ?? 0) mục đã lưu\n\nCác phần có trong file sẽ thay thế dữ liệu tương ứng. File cũ không xóa phần bị thiếu."))
             }
         }
         .alert(L("Lỗi"), isPresented: $showError) {
@@ -167,22 +167,38 @@ struct SystemSettingsView: View {
     }
 
     private var languageSection: some View {
-        SettingsCard(
+        let model = PHTVLanguageModel.shared
+        return SettingsCard(
             // Named in both languages so it can be found whichever one is showing.
             title: "Ngôn ngữ · Language",
             subtitle: L("Ngôn ngữ của cửa sổ và menu PHTV"),
             icon: "globe"
         ) {
-            SettingsPickerRow(
-                title: L("Ngôn ngữ giao diện"),
-                subtitle: L("Chỉ đổi chữ trên giao diện PHTV, không đổi cách gõ tiếng Việt"),
-                selection: Binding(
-                    get: { PHTVLanguageModel.shared.language },
-                    set: { PHTVLanguageModel.shared.select($0) }
-                )
-            ) {
-                ForEach(PHTVInterfaceLanguage.allCases) { language in
-                    Text(language.nativeName).tag(language)
+            VStack(spacing: 0) {
+                SettingsPickerRow(
+                    title: L("Ngôn ngữ giao diện"),
+                    subtitle: L("Chỉ đổi chữ trên giao diện PHTV, không đổi cách gõ tiếng Việt"),
+                    selection: Binding(
+                        get: { model.choice },
+                        set: { model.select($0) }
+                    )
+                ) {
+                    ForEach(PHTVInterfaceLanguageChoice.allCases) { choice in
+                        Text(choice.title(systemLanguage: model.systemLanguage)).tag(choice)
+                    }
+                }
+
+                SettingsDivider()
+
+                SettingsButtonRow(
+                    icon: "gearshape.fill",
+                    iconColor: .accentColor,
+                    title: L("Ngôn ngữ & Vùng của macOS"),
+                    subtitle: L("macOS cũng đặt được ngôn ngữ riêng cho PHTV trong Chung › Ngôn ngữ & Vùng › Ứng dụng. Hai nơi luôn khớp nhau.")
+                ) {
+                    if let url = phtvLanguageAndRegionSettingsURL {
+                        NSWorkspace.shared.open(url)
+                    }
                 }
             }
         }
@@ -420,20 +436,20 @@ struct SystemSettingsView: View {
                 importData = backup
                 showingImportConfirm = true
             } catch {
-                errorMessage = L("File không hợp lệ: %@", "\(error.localizedDescription)")
+                errorMessage = L("File không hợp lệ: \(error.localizedDescription)")
                 showError = true
             }
 
         case .failure(let error):
             if (error as? CocoaError)?.code == .userCancelled { return }
-            errorMessage = L("Không thể mở file: %@", "\(error.localizedDescription)")
+            errorMessage = L("Không thể mở file: \(error.localizedDescription)")
             showError = true
         }
     }
 
     private func externalFilesWarning(_ backup: SettingsBackup) -> String {
         guard backup.externalFileReferenceCount > 0 else { return "" }
-        return L("\nCó %@ tham chiếu tới file bên ngoài chưa được PHTV lưu bản sao; cần giữ hoặc chuyển các file gốc riêng.", "\(backup.externalFileReferenceCount)")
+        return L("\nCó \(backup.externalFileReferenceCount) tham chiếu tới file bên ngoài chưa được PHTV lưu bản sao; cần giữ hoặc chuyển các file gốc riêng.")
     }
 
     private func applyBackup(_ backup: SettingsBackup) {
@@ -469,7 +485,7 @@ struct SystemSettingsView: View {
                     systemWarning = L("\nHãy cho phép khởi động cùng macOS trong Login Items.")
                 }
             } catch {
-                systemWarning = L("\nDữ liệu đã nhập, nhưng chưa áp dụng được Login Items: %@", "\(error.localizedDescription)")
+                systemWarning = L("\nDữ liệu đã nhập, nhưng chưa áp dụng được Login Items: \(error.localizedDescription)")
             }
         }
         PHTVSmartSwitchRuntimeService.loadFromPersistedData()

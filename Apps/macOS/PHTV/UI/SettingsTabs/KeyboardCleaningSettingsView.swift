@@ -75,7 +75,7 @@ struct KeyboardCleaningSettingsView: View {
                         ProgressView(value: snapshot.progress, total: 1)
                             .progressViewStyle(.linear)
 
-                        Text(L("%@ giây còn lại", "\(snapshot.remainingSeconds)"))
+                        Text(L("\(snapshot.remainingSeconds) giây còn lại"))
                             .font(.system(.caption, design: .monospaced))
                             .foregroundStyle(.secondary)
                     }
@@ -109,7 +109,7 @@ struct KeyboardCleaningSettingsView: View {
         case 60: return L("1 phút")
         case 120: return L("2 phút")
         case 300: return L("5 phút")
-        default: return L("%@ giây", "\(Int(durationSeconds))")
+        default: return L("\(Int(durationSeconds)) giây")
         }
     }
 
@@ -170,7 +170,7 @@ struct KeyboardCleaningSettingsView: View {
         if appState.systemState.isTypingPermissionReady {
             return L("Bấm Bắt đầu rồi lau bàn phím. Chế độ sẽ tự tắt khi hết thời gian.")
         }
-        return L("Cần quyền %@ và event tap sẵn sàng để chặn phím an toàn.", "\(PHTVAccessibilityPermissionNaming.displayName)")
+        return L("Cần quyền \(PHTVAccessibilityPermissionNaming.displayName) và event tap sẵn sàng để chặn phím an toàn.")
     }
 
     private var permissionText: String {
@@ -178,7 +178,7 @@ struct KeyboardCleaningSettingsView: View {
         case .ready:
             return L("Đã sẵn sàng")
         case .accessibilityRequired:
-            return L("Cần cấp %@", "\(PHTVAccessibilityPermissionNaming.displayName)")
+            return L("Cần cấp \(PHTVAccessibilityPermissionNaming.displayName)")
         case .waitingForEventTap:
             return L("Đã cấp quyền, đang khởi tạo bộ lắng nghe phím")
         case .relaunchPending:

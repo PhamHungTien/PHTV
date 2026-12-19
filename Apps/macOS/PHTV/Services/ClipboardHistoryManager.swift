@@ -328,7 +328,7 @@ final class ClipboardHistoryManager {
 
     func validateBackupReadiness() throws {
         if let warning = storageWarning ?? savedLibraryReadWarning {
-            throw BackupError.invalid(L("Clipboard chưa lưu/đọc đầy đủ: %@", "\(warning)"))
+            throw BackupError.invalid(L("Clipboard chưa lưu/đọc đầy đủ: \(warning)"))
         }
     }
 

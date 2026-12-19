@@ -114,7 +114,7 @@ struct SettingsView: View {
                         Image(systemName: "magnifyingglass")
                             .font(.system(size: 36))
                             .foregroundStyle(.tertiary)
-                        Text(L("Không có kết quả cho \"%@\"", "\(searchText)"))
+                        Text(L("Không có kết quả cho \"\(searchText)\""))
                             .font(.headline)
                             .foregroundStyle(.secondary)
                         Text(L("Hãy thử từ khóa khác"))
@@ -208,7 +208,7 @@ struct SearchResultRow: View {
                     .frame(width: 20)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L(item.title))
+                    Text(L(key: item.title))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.primary)
                     Text(item.tab.title)

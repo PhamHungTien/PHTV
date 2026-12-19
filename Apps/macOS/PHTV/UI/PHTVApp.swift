@@ -30,6 +30,15 @@ struct PHTVApp: App {
             return
         }
 
+        // Keep people who used PHTV before it followed the macOS language on
+        // the language they already saw, then pick the language to draw in.
+        let defaults = UserDefaults.standard
+        PHTVLocalization.migrateIfNeeded(
+            isExistingInstall: defaults.object(forKey: "NonFirstTime") != nil
+                || defaults.bool(forKey: UserDefaultsKey.onboardingCompleted)
+        )
+        PHTVLocalization.refresh()
+
         // CRITICAL: Initialize AppState first so all shared state is ready
         // before any notification-driven services start.
         do {

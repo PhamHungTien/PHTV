@@ -98,7 +98,7 @@ struct MacroSettingsView: View {
                             iconColor: .compatTeal,
                             title: L("Dùng Text Replacements của macOS"),
                             subtitle: appState.useSystemTextReplacements
-                                ? L("Đang ghép %@ mục từ System Settings vào runtime", "\(systemReplacementCount)")
+                                ? L("Đang ghép \(systemReplacementCount) mục từ System Settings vào runtime")
                                 : L("Đọc từ Keyboard > Text Replacements, không ghi đè macro riêng"),
                             isOn: bindable.useSystemTextReplacements
                         )
@@ -112,7 +112,7 @@ struct MacroSettingsView: View {
                                 Text(L("Làm mới từ macOS"))
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(.primary)
-                                Text(L("%@ mục khả dụng trong Text Replacements", "\(systemReplacementCount)"))
+                                Text(L("\(systemReplacementCount) mục khả dụng trong Text Replacements"))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -217,7 +217,7 @@ struct MacroSettingsView: View {
                     subtitle: L("Quản lý và tìm nhanh theo danh mục"),
                     icon: "list.bullet.rectangle",
                     trailing: {
-                        Text(L("%@ mục", "\(filteredMacros.count)"))
+                        Text(L("\(filteredMacros.count) mục"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
@@ -315,7 +315,7 @@ struct MacroSettingsView: View {
                 if (error as? CocoaError)?.code == .userCancelled {
                     return
                 }
-                presentFileTransferError(L("Không thể xuất file: %@", "\(error.localizedDescription)"))
+                presentFileTransferError(L("Không thể xuất file: \(error.localizedDescription)"))
             }
         }
         .fileImporter(
@@ -534,7 +534,7 @@ struct MacroSettingsView: View {
             showingExportSheet = true
         } catch {
             PHTVLogger.shared.error("[MacroSettings] Export failed: \(error.localizedDescription)")
-            presentFileTransferError(L("Không thể tạo file xuất: %@", "\(error.localizedDescription)"))
+            presentFileTransferError(L("Không thể tạo file xuất: \(error.localizedDescription)"))
         }
     }
 
@@ -555,14 +555,14 @@ struct MacroSettingsView: View {
             } catch {
                 if error as? BackupError == .rollbackFailed { SettingsBackupService.stopToProtectData(after: error) }
                 PHTVLogger.shared.error("[MacroSettings] Import failed: \(error.localizedDescription)")
-                presentFileTransferError(L("Không thể nhập file: %@", "\(error.localizedDescription)"))
+                presentFileTransferError(L("Không thể nhập file: \(error.localizedDescription)"))
             }
 
         case .failure(let error):
             if (error as? CocoaError)?.code == .userCancelled {
                 return
             }
-            presentFileTransferError(L("Không thể mở file: %@", "\(error.localizedDescription)"))
+            presentFileTransferError(L("Không thể mở file: \(error.localizedDescription)"))
         }
     }
 
