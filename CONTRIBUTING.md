@@ -139,6 +139,20 @@ scripts/dev.swift analyze
 scripts/dev.swift clean
 ```
 
+### Chữ trên giao diện (tiếng Việt và tiếng Anh)
+
+- Viết chữ tiếng Việt trong `L("…")`, giá trị thì chèn thẳng vào chuỗi:
+  `L("Đã xoá \(count) mục")`. Không dùng `String(format:)`.
+- Bản dịch nằm trong String Catalog
+  `Apps/macOS/PHTV/Resources/Localization/Localizable.xcstrings` (ngôn ngữ
+  nguồn là tiếng Việt). Mỗi lần build, Xcode tự thêm chuỗi mới vào đây; mở
+  file trong Xcode và điền cột English. Chuỗi có số đếm thì dùng
+  *Vary by Plural* cho tiếng Anh.
+- Khoá chỉ biết lúc chạy (như `rawValue` của enum) dùng `L(key:)` và phải
+  thêm tay vào catalog.
+- `scripts/dev.swift metadata-check` báo lỗi nếu còn chuỗi `L("…")` chưa có
+  tiếng Anh.
+
 ### Debugging
 
 1. **Trong Xcode:**

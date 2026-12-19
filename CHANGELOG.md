@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.19] - 2026-12-19
+
+- **Ngôn ngữ giao diện theo chuẩn macOS**: thêm lựa chọn **Theo macOS**, PHTV
+  dùng tiếng Việt hay tiếng Anh theo ngôn ngữ của máy. Lựa chọn trong PHTV
+  khớp với **Cài đặt hệ thống › Chung › Ngôn ngữ & Vùng › Ứng dụng**: đổi ở
+  một nơi thì nơi kia đổi theo, và giao diện PHTV đổi ngay, không cần mở lại.
+- Ai đang dùng PHTV vẫn giữ giao diện như trước (tiếng Việt, hoặc tiếng Anh
+  nếu đã chọn ở bản 3.7.18). Máy mới cài thì PHTV theo ngôn ngữ của macOS.
+- **Thiết lập lần đầu làm lại cho gọn**: chọn ngôn ngữ ngay ở màn hình chào
+  mừng, cấp quyền, chọn kiểu gõ rồi gõ thử ngay trong cửa sổ, và chỉ khi cần
+  mới nhắc tắt các tính năng tự sửa chữ của macOS (từng mục hiện trạng thái
+  bật/tắt theo thời gian thực). Bỏ qua được bằng **Để sau**; khi PHTV tự mở
+  lại sau lúc cấp quyền, phần thiết lập tiếp tục đúng bước đang làm.
+- Tiếng Anh dùng đúng số ít, số nhiều ("1 app selected", "3 apps selected").
+- Cho người đóng góp: bản dịch chuyển sang String Catalog của Xcode
+  (`Localizable.xcstrings`, nguồn tiếng Việt). Xcode tự thêm chuỗi mới, và
+  `scripts/dev.swift metadata-check` báo chuỗi nào còn thiếu tiếng Anh.
+
 ## [3.7.18] - 2026-12-18
 
 - **Giao diện tiếng Anh (English interface)**: cửa sổ Cài đặt, menu trên
