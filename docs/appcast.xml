@@ -7,6 +7,24 @@
         <language>vi</language>
         <!-- Most recent version first -->
         <item>
+            <title>3.7.19</title>
+            <pubDate>Sat, 19 Dec 2026 11:49:05 +0700</pubDate>
+            <sparkle:version>355</sparkle:version>
+            <sparkle:shortVersionString>3.7.19</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.19</h2>
+                <ul>
+                <li><strong>Ngôn ngữ giao diện theo chuẩn macOS</strong>: thêm lựa chọn <strong>Theo macOS</strong>, PHTV dùng tiếng Việt hay tiếng Anh theo ngôn ngữ của máy. Lựa chọn trong PHTV khớp với <strong>Cài đặt hệ thống › Chung › Ngôn ngữ &amp; Vùng › Ứng dụng</strong>: đổi ở một nơi thì nơi kia đổi theo, và giao diện PHTV đổi ngay, không cần mở lại.</li>
+                <li>Ai đang dùng PHTV vẫn giữ giao diện như trước (tiếng Việt, hoặc tiếng Anh nếu đã chọn ở bản 3.7.18). Máy mới cài thì PHTV theo ngôn ngữ của macOS.</li>
+                <li><strong>Thiết lập lần đầu làm lại cho gọn</strong>: chọn ngôn ngữ ngay ở màn hình chào mừng, cấp quyền, chọn kiểu gõ rồi gõ thử ngay trong cửa sổ, và chỉ khi cần mới nhắc tắt các tính năng tự sửa chữ của macOS (từng mục hiện trạng thái bật/tắt theo thời gian thực). Bỏ qua được bằng <strong>Để sau</strong>; khi PHTV tự mở lại sau lúc cấp quyền, phần thiết lập tiếp tục đúng bước đang làm.</li>
+                <li>Tiếng Anh dùng đúng số ít, số nhiều (&quot;1 app selected&quot;, &quot;3 apps selected&quot;).</li>
+                <li>Cho người đóng góp: bản dịch chuyển sang String Catalog của Xcode (<code>Localizable.xcstrings</code>, nguồn tiếng Việt). Xcode tự thêm chuỗi mới, và <code>scripts/dev.swift metadata-check</code> báo chuỗi nào còn thiếu tiếng Anh.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.19/PHTV-3.7.19-arm64.dmg" length="10859496" type="application/octet-stream" sparkle:edSignature="2SrgdbyXJ6i5E6GhPm7qx/0jUhPwD/Qi7l2GYpO7M28qQJG8y+DlvwD/xK5gnqGcg6B7pBhI+mrS+WHh2DR8Ag=="/>
+        </item>
+        <item>
             <title>3.7.18</title>
             <pubDate>Fri, 18 Dec 2026 11:47:39 +0700</pubDate>
             <sparkle:version>354</sparkle:version>
@@ -589,30 +607,6 @@
                 </ul>
             ]]></description>
             <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.5.9/PHTV-3.5.9-arm64.dmg" length="9936489" type="application/octet-stream" sparkle:edSignature="fncozdyrCUWemsBU39xltOyCJUqfde5iPNTuJam6af2ZjWCJJBbS6nlh9TriVj75GvJbbXoQIYbX0R7ItBBUDw=="/>
-        </item>
-        <item>
-            <title>3.5.8</title>
-            <pubDate>Thu, 24 Sep 2026 18:11:34 +0700</pubDate>
-            <sparkle:version>325</sparkle:version>
-            <sparkle:shortVersionString>3.5.8</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>PHTV 3.5.8</h2>
-                <h3>Tổng quan</h3>
-                <p>PHTV 3.5.8 khắc phục hiện tượng gõ chập chờn, mất chữ hoặc nhảy ký tự trên Microsoft Edge và các ô nhập văn bản trên nền web, đồng thời hoàn thiện cơ chế kiểm tra tính hợp lệ của phím chuyển ngôn ngữ.</p>
-                <h3>Fixed</h3>
-                <ul>
-                <li>Ngăn chặn việc nhận diện nhầm các ô nhập văn bản trên web thành thanh địa chỉ (Omnibox) trên Microsoft Edge bằng cách áp dụng strict address-bar detection tương tự Cốc Cốc.</li>
-                <li>Thay đổi giá trị an toàn mặc định của <code>isFocusedElementAddressBar</code> về <code>false</code> khi truy vấn Accessibility (AX) thất bại hoặc timeout, đồng thời mở rộng độ sâu duyệt cây DOM (16 cấp) để nhận diện chính xác <code>AXWebArea</code> trên các ứng dụng web phức tạp.</li>
-                <li>Cập nhật kiểm tra hợp lệ cho phím chuyển (<code>phtvSwitchHotkeyLooksValid</code>), hỗ trợ đầy đủ các modifier trái/phải (<code>leftRightMask</code>), hotkey phím đơn và trạng thái tắt hotkey, loại bỏ vòng lặp self-healing và reset session không cần thiết.</li>
-                <li>Làm rõ log trạng thái khi rời ứng dụng trong danh sách gửi phím từng bước (<code>SendKeyStepByStepApp</code>).</li>
-                </ul>
-                <h3>Chất lượng</h3>
-                <ul>
-                <li>Bổ sung kiểm tra nhận diện thanh địa chỉ nghiêm ngặt cho Microsoft Edge trong <code>CompatibilityStrategyTests</code>.</li>
-                </ul>
-            ]]></description>
-            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.5.8/PHTV-3.5.8-arm64.dmg" length="9935879" type="application/octet-stream" sparkle:edSignature="i7KkGzLydqbLcOi2T6Qw2hsq/RKbMy8guUIhcWQeuQWqfM0MXnGVz5eh/rmnLkaW7hL9Cm0F8v1Pqmrq9AGZBQ=="/>
         </item>
         <item>
             <title>2.8.9</title>
