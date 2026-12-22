@@ -66,6 +66,12 @@ Hãy tắt trong **System Settings > Keyboard > Edit Input Sources...**:
 
 Xem thêm trong [Hướng dẫn cài đặt](INSTALL.md#chuẩn-bị-trước-khi-cài-đặt).
 
+Nếu chữ chỉ sai trong trang web trên Safari ("báo tiền" ra "bao tiin"), hãy xem
+biểu tượng bàn phím trên thanh menu: có thể **bộ gõ tiếng Việt của macOS**
+(Telex, Simple Telex, VNI, VIQR) đang được chọn cùng lúc với PHTV. Từ bản
+3.7.20, PHTV tự chuyển bàn phím về ABC khi đang gõ Tiếng Việt. Ở bản cũ hơn,
+hãy tự chọn **ABC** hoặc **U.S.**
+
 ### 6. PHTV có hỗ trợ Terminal, IDE và Claude Code không?
 
 Có. PHTV có profile tương thích cho Terminal, iTerm2, VS Code và các môi trường CLI. Với Claude Code CLI, PHTV tự nhận diện session và áp timing profile ổn định hơn. Nếu app đích vẫn xử lý text khác thường, bạn có thể bật **Send Key Step-by-Step** trong **Settings > Ứng dụng**.

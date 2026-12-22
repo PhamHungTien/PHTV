@@ -18,6 +18,7 @@ không đồng nghĩa đã tương tác thực tế với mọi phiên bản ứ
 | Video editor | DaVinci Resolve | Bundle/profile low-latency tests | Space playback và ô title/subtitle |
 | Floating panels | Clipboard History, PHTV Picker | Hotkey/panel lifecycle logic tests | Mở/đóng nhanh, đổi panel, nhiều màn hình, mất focus |
 | Input source khác Latin | Trung, Nhật, Hàn và các layout khác | Menu bar/input-source policy tests | Icon macOS, fallback E, khôi phục Việt/Anh |
+| Bộ gõ tiếng Việt của macOS | Telex, Simple Telex, VNI, VIQR đang được chọn | `VietnameseInputMethodGuardTests` | Chế độ V: bàn phím tự về ABC, Safari gõ `baos tieenf` ra `báo tiền`; chế độ E: không đổi bàn phím |
 
 ## Cấu hình gõ tối thiểu
 
@@ -32,6 +33,18 @@ Mỗi bản release cần lấy mẫu các tổ hợp sau:
 - Khôi phục từ: tắt, Chỉ tiếng Anh và Không phải tiếng Việt. Thử `dudowjc` →
   `được`, `truowfng`/`truowngf` → `trường`, `Erling Haaland`, Space/dấu câu;
   chế độ Không phải tiếng Việt phải giữ xử lý tiếng Việt trong lúc từ còn dở.
+
+## Bộ gõ tiếng Việt của macOS
+
+macOS chuyển mọi phím qua bộ gõ đang được chọn, chạy ở tiến trình khác. Phím
+xoá và chữ thường do PHTV gửi cũng đi đường đó (khoảng 5–8 ms), còn chữ có dấu
+thì không. Ô nhập AppKit chờ từng phím nên vẫn đúng, nhưng trang web WebKit nhận
+phím theo thứ tự xử lý xong: chữ có dấu vào trước rồi bị phím xoá xoá mất.
+
+Tái hiện ngày 2026-12-22 trên macOS 27.3.1 (26C91), WKWebView, chuỗi phím giống
+PHTV gửi trong Safari, bộ gõ Simple Telex của macOS đang bật: `báo tiền` ra
+`bao tiin` (gửi từng phím) hoặc `bao tien` (gửi cả cụm). Với bàn phím ABC, hoặc
+khi bàn phím được chuyển về ABC ngay sau chữ đầu tiên, kết quả đúng.
 
 ## TeXstudio — hồi quy #224
 

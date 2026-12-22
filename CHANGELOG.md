@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.20] - 2026-12-22
+
+- **Sửa lỗi mất dấu trong trang web trên Safari** (ví dụ ô mô tả của YouTube
+  Studio: gõ "báo tiền" ra "bao tiin"). Lỗi xảy ra khi bộ gõ tiếng Việt có sẵn
+  của macOS (Telex, Simple Telex, VNI, VIQR) đang được chọn trong lúc PHTV
+  cũng đang gõ: hai bộ gõ cùng xử lý một phím, phím xoá của PHTV tới sau chữ
+  có dấu nên xoá luôn chữ đó. Ứng dụng nào hiển thị trang web bằng WebKit đều
+  có thể gặp.
+- Khi PHTV ở chế độ Tiếng Việt, PHTV tự chuyển bàn phím macOS về bàn phím
+  thường dùng gần nhất (ABC, U.S.…), và menu PHTV cho biết đã chuyển. Muốn gõ
+  bằng bộ gõ của macOS thì chọn **Tiếng Anh** trong PHTV. Nếu bạn chọn lại bộ
+  gõ đó nhiều lần liền nhau, PHTV nhường hẳn để không gõ trùng, và menu có nút
+  để chuyển lại.
+- Báo lỗi ghi rõ bàn phím đang dùng và bộ gõ tiếng Việt khác có trong macOS.
+
 ## [3.7.19] - 2026-12-19
 
 - **Ngôn ngữ giao diện theo chuẩn macOS**: thêm lựa chọn **Theo macOS**, PHTV
