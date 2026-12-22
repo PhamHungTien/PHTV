@@ -152,7 +152,10 @@ mặt trong file. Xem [Nhập/xuất và sao lưu](BACKUP.md).
 ### 15. Chọn chế độ tự động khôi phục từ thế nào?
 
 Trong **Cài đặt > Bộ gõ**, chọn ngay cạnh công tắc **Tự động khôi phục từ**.
-**Chỉ tiếng Anh** là mặc định. **Không phải tiếng Việt** phù hợp khi cần giữ dạng
+**Chỉ tiếng Anh** là mặc định: từ gõ ra không thể là tiếng Việt, hoặc là từ tiếng
+Anh thông dụng, thì được trả lại khi gõ dấu cách hay dấu câu. Từ trùng phím với
+một từ tiếng Việt ("there" và "thể") vẫn ra tiếng Việt; nhấn **ESC** trước khi
+gõ dấu cách để lấy lại chữ đã gõ. **Không phải tiếng Việt** phù hợp khi cần giữ dạng
 gõ gốc của tên riêng/thuật ngữ không có trong từ điển tiếng Anh; chỉ xét khôi phục
 khi kết thúc từ. Từ Việt hiếm chưa được nhận diện vẫn có thể bị khôi phục: chuyển
 về chế độ mặc định hoặc tắt tính năng nếu không phù hợp với nội dung đang viết.

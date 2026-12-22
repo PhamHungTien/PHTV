@@ -19,6 +19,7 @@ không đồng nghĩa đã tương tác thực tế với mọi phiên bản ứ
 | Floating panels | Clipboard History, PHTV Picker | Hotkey/panel lifecycle logic tests | Mở/đóng nhanh, đổi panel, nhiều màn hình, mất focus |
 | Input source khác Latin | Trung, Nhật, Hàn và các layout khác | Menu bar/input-source policy tests | Icon macOS, fallback E, khôi phục Việt/Anh |
 | Bộ gõ tiếng Việt của macOS | Telex, Simple Telex, VNI, VIQR đang được chọn | `VietnameseInputMethodGuardTests` | Chế độ V: bàn phím tự về ABC, Safari gõ `baos tieenf` ra `báo tiền`; chế độ E: không đổi bàn phím |
+| Công cụ tự gõ chữ vào ô nhập | Espanso, KeePassXC, ứng dụng đọc chính tả | `TypingPipelineTests/testTextFromAnotherProgramStaysAsItIs` | Chữ được chèn giữ nguyên trong ô thường và Terminal, gõ tiếp vẫn có dấu |
 
 ## Cấu hình gõ tối thiểu
 

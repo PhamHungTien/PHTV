@@ -56,7 +56,8 @@ Engine xử lý tiếng Việt viết bằng Swift. Nhận keycode và trả v�
 - `PHTVEngineDataBridge.swift` — Đọc kết quả xử lý từ engine
 - `PHTVEngineRuntimeFacade.swift` — Facade cho runtime state
 - `PHTVEngineStartupDataService.swift` — Load startup data từ UserDefaults
-- `PHTVDictionaryTrieBridge.swift` — Dictionary trie (English/Vietnamese)
+- `PHTVDictionaryTrieBridge.swift` — Dictionary trie (English/Vietnamese), mức thông dụng của từ tiếng Anh
+- `PHTVVietnameseSyllable.swift` — Âm đầu và vần tiếng Việt, một chuỗi chữ có thể là âm tiết hay không
 - `PHTVAutoEnglishRestoreBridge.swift` — Auto-English restore detector
 - `PHTVEngineBridgeExports.swift` — Entry points dùng chung giữa engine và runtime
 
@@ -73,6 +74,8 @@ Engine chỉ dùng Foundation và không gọi vào Input/, Context/, System/ ha
 - `PHTVTimingService.swift` — Điều chỉnh timing delay
 - `PHTVHotkeyService.swift` — Xử lý hotkey chuyển ngôn ngữ
 - `PHTVInputSourceLanguageService.swift` — Phát hiện ngôn ngữ input source
+- `PHTVVietnameseInputMethodGuard.swift` — Không để bộ gõ tiếng Việt khác gõ cùng lúc với PHTV
+- `PHTVInjectedTextService.swift` — Nhận ra chữ do ứng dụng khác tự gõ vào, để giữ nguyên
 - `PHTVLayoutCompatibilityService.swift` — Hỗ trợ Dvorak, Colemak, v.v.
 
 ### Context/
@@ -109,6 +112,7 @@ AppDelegate được chia thành nhiều extension:
 - `AppDelegate+PermissionFlow` — Điều hướng onboarding/System Settings theo quyền còn thiếu
 - `AppDelegate+InputSourceMonitoring` — Theo dõi input source
 - `AppDelegate+AppMonitoring` — NSWorkspace notifications
+- `PHTVTemporarySettings` — Giữ lựa chọn của người dùng khi quy tắc ứng dụng tạm đổi ngôn ngữ
 - v.v.
 
 ### UI/

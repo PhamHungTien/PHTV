@@ -42,7 +42,7 @@ scripts/build_and_run.swift verify
 ```
 
 Không dùng kết quả của test hẹp để khẳng định toàn bộ ứng dụng đã ổn. Test
-target có hơn 500 test bao phủ engine, hotkey, runtime policy, settings migration,
+target có hơn 700 test bao phủ engine, hotkey, runtime policy, settings migration,
 permission flow, Clipboard History, Sparkle và các profile tương thích.
 
 TestAction dùng cấu hình `Testing` (cùng tùy chọn compiler Debug), bundle ID
@@ -51,6 +51,26 @@ reset; không xóa domain Debug/Release, không dừng `cfprefsd`, không đóng
 `CFFIXED_USER_HOME` không đủ để cô lập `UserDefaults` qua cfprefsd, nên không thay
 `Testing` bằng `Debug` trong các lệnh test. XCTest không ghi global text preferences
 của macOS. Test mới dùng named pasteboard, defaults suite và storage fixture riêng.
+
+## Gõ thử không cần bàn phím
+
+`TypingSimulator` gõ vào một văn bản giả. Hai nhóm test dùng nó với chuỗi phím
+ngẫu nhiên (từ, chữ rời, xoá lùi, ESC, dấu câu):
+
+- `EngineConsistencyTests`: engine luôn biết đúng chữ đang có trên màn hình.
+- `TypingPipelineTests`: đưa phím qua `PHTVEventCallbackService` như thật, nhận
+  lại các sự kiện PHTV gửi đi, rồi so với kết quả của riêng engine. Mỗi ứng dụng
+  trong danh sách có cách xử lý riêng; thêm cách xử lý mới thì thêm ứng dụng vào
+  danh sách đó.
+
+`HotkeySequenceTests` nhấn và nhả tổ hợp phím theo thứ tự thật. Khi sửa đường xử
+lý phím, chạy lâu hơn mặc định, với chuỗi phím khác:
+
+```bash
+TEST_RUNNER_PHTV_ROUNDS=100 TEST_RUNNER_PHTV_SEED=1 xcodebuild test \
+  -project Apps/macOS/PHTV.xcodeproj -scheme PHTV -destination 'platform=macOS' \
+  -only-testing:PHEngineTests/TypingPipelineTests
+```
 
 ## CI
 

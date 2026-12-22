@@ -7,6 +7,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.21] - 2026-12-23
+
+Bản này rà lại toàn bộ đường đi của một phím, từ bàn phím tới ứng dụng.
+
+**Menu**
+
+- Menu trên thanh menu gọn trở lại như trước bản 3.7.20. Dòng thông báo chỉ
+  hiện khi cần bạn làm gì đó: cấp quyền, ô mật khẩu đang chặn bàn phím, hoặc
+  một bộ gõ tiếng Việt khác đang bật.
+
+**Phím tắt và chuyển ngôn ngữ**
+
+- Phím tắt của ứng dụng khác không còn làm đổi ngôn ngữ. Trước đây chụp màn
+  hình bằng ⌃⇧⌘3 hoặc ⌃⇧⌘4 rồi nhả ⌘ trước thì PHTV tính là ⌃⇧.
+- **Tạm dừng khi giữ phím**: gõ xong và nhả phím là về lại Tiếng Việt ngay.
+  Trước đây PHTV kẹt ở Tiếng Anh cho tới khi bấm phím đó thêm lần nữa.
+- Giữ phím tắt lâu chỉ đổi ngôn ngữ một lần, không đổi qua đổi lại.
+- **Chuyển thông minh theo ứng dụng** ghi đúng ứng dụng, kể cả khi bạn đổi
+  ngôn ngữ rồi chuyển sang ứng dụng khác ngay. **Nhớ bảng mã theo ứng dụng**
+  chạy được cả khi tắt Chuyển thông minh.
+- PHTV cập nhật, hoặc máy khởi động lại, trong lúc bạn đang ở ứng dụng có quy
+  tắc tiếng Anh hay đang dùng bàn phím Nhật, Trung, Hàn: lần mở sau vẫn đúng
+  ngôn ngữ bạn đã chọn.
+- Chuyển từ bàn phím Nhật, Trung, Hàn về ABC là gõ được dấu ngay từ chữ đầu.
+
+**Gõ tiếng Việt**
+
+- Gõ được các vần trước đây bỏ dấu sai: "ngoáo", "huỵch", "nguều". Chữ đ gõ ở
+  cuối từ dùng được với mọi vần ("doatjd" ra "đoạt"), và dấu thanh gõ trước
+  dấu mũ cũng ra đúng ("huese" ra "huế", "muonso" ra "muốn").
+- **Gõ nhanh Telex** (cc → ch, nn → ng…) hoạt động lại.
+- **Phụ âm cuối nhanh** (g → ng, h → nh, k → ch) hoạt động cả khi kết thúc từ
+  bằng dấu cách.
+- Nhấn ESC sau dấu cách không còn sửa nhầm từ vừa gõ xong.
+- Bảng mã CP1258: sửa dấu và xoá lùi không còn để lại ký tự thừa.
+
+**Khôi phục từ tiếng Anh**
+
+- Nhận ra nhiều từ thông dụng hơn: "text", "next", "market", "part", "data",
+  "photo", "sorry", "offer"… không còn thành "tẽt", "nẽt", "mảket", "sory".
+  Những từ gõ giống hệt một từ tiếng Việt, như "there" và "thể", thì vẫn ra
+  tiếng Việt.
+- Chế độ **Khôi phục nếu không phải là tiếng Việt** hoạt động cả khi kết thúc
+  từ bằng dấu cách.
+
+**Gõ tắt**
+
+- Đổi bảng mã không còn làm mất các mục Text Replacements của macOS.
+- Trong Spotlight và Raycast, dấu cách hoặc dấu câu gõ sau từ gõ tắt không còn
+  bị mất.
+- Chữ do ứng dụng khác tự gõ vào (Espanso, KeePassXC, ứng dụng đọc chính
+  tả…) được giữ nguyên. Trước đây "aa" bị đổi thành "â", và câu dài có thể mất
+  gần hết, nhất là trong Terminal.
+
+**Ổn định**
+
+- Sửa hai lỗi có thể làm PHTV tự thoát: gõ "quz", và chuyển ứng dụng đúng lúc
+  đang gõ phím.
+- Bộ kiểm tra tự động giờ gõ thử qua toàn bộ PHTV với cách xử lý riêng của 31
+  ứng dụng, so từng chữ với kết quả mong đợi.
+
 ## [3.7.20] - 2026-12-22
 
 - **Sửa lỗi mất dấu trong trang web trên Safari** (ví dụ ô mô tả của YouTube
