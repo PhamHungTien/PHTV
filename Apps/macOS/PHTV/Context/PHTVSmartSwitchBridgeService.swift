@@ -41,7 +41,7 @@ final class PHTVSmartSwitchBridgeService: NSObject {
         }
 
         let targetLanguage = PHTVSmartSwitchRuntimeService.decodedLanguage(fromState: state)
-        if targetLanguage != currentLanguage {
+        if useSmartSwitchKey != 0, targetLanguage != currentLanguage {
             PHTVEngineRuntimeFacade.setCurrentLanguage(targetLanguage)
             let effectiveLanguage = PHTVEngineRuntimeFacade.currentLanguage()
             PHTVSmartSwitchPersistenceService.saveInputMethod(effectiveLanguage)

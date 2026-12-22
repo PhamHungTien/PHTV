@@ -251,12 +251,17 @@ final class MacroCodeTableTests: XCTestCase {
 
     func testAsciiMacroTracksRawShortcutWhileQuickTelexExpandsVisibleText() {
         PHTVEngineRuntimeFacade.setQuickTelex(1)
-        loadMacros([MacroItem(shortcut: "btw", expansion: "by the way")])
+        loadMacros([
+            MacroItem(shortcut: "btt", expansion: "by the time"),
+            MacroItem(shortcut: "btw", expansion: "by the way"),
+        ])
 
-        let result = macroResult(afterTyping: "btw")
-
-        XCTAssertTrue(result.didTrigger)
-        XCTAssertEqual(result.backspaceCount, 4) // `btw` is displayed as `bthw`.
+        // `btt` is displayed as `bth`; `btw` has no doubled consonant.
+        for shortcut in ["btt", "btw"] {
+            let result = macroResult(afterTyping: shortcut)
+            XCTAssertTrue(result.didTrigger, shortcut)
+            XCTAssertEqual(result.backspaceCount, 3, shortcut)
+        }
     }
 
     func testUnrelatedTokenDoesNotTriggerMacro() {
@@ -287,6 +292,15 @@ final class MacroCodeTableTests: XCTestCase {
         loadMacros([MacroItem(shortcut: "btw", expansion: "by the way")])
 
         PHTVEngineRuntimeFacade.setCurrentCodeTable(0)
+        XCTAssertTrue(typedTokenTriggersMacro("btw"))
+    }
+
+    /// Text replacements of macOS are in the loaded map but not among the
+    /// user's own macros. Choosing another code table must not drop them.
+    func testSystemReplacementSurvivesChoosingACodeTable() {
+        loadMacros([MacroItem(shortcut: "btw", expansion: "by the way", snippetType: .systemTextReplacement)])
+        PHTVEngineRuntimeFacade.setCurrentCodeTable(3)
+        PHTVManager.notifyTableCodeChanged()
         XCTAssertTrue(typedTokenTriggersMacro("btw"))
     }
 

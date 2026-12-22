@@ -64,9 +64,6 @@ final class PHTVCharacterOutputService: NSObject {
                         willSendControlKey = true
                     }
                 }
-                if hookData.code == EngineSignalCode.restoreAndStartNewSession {
-                    PHTVEngineDataBridge.startNewSession()
-                }
             }
 
             if forcePrecomposed && !finalChars.isEmpty {
@@ -123,7 +120,8 @@ final class PHTVCharacterOutputService: NSObject {
                forBundleId: effectiveTarget,
                document: PHTVAccessibilityService.focusedWindowDocumentForFrontmostAppValue(),
                windowTitle: PHTVAccessibilityService.focusedWindowTitleForFrontmostAppValue()) {
-            PHTVEngineDataBridge.startNewSession()
+            // macOS replaces the text itself, so what is on screen is unknown.
+            engineResetInputSession()
             #if DEBUG
             NSLog("[Macro] Deferring macOS Text Replacement to native app handling for target='%@'",
                   effectiveTarget ?? "")
@@ -164,28 +162,49 @@ final class PHTVCharacterOutputService: NSObject {
               macroData.count)
         #endif
 
-        if macroPlan.shouldTryAXReplacement {
-            let replacedByAX = replaceSpotlightLikeMacroIfNeeded(
-                isSpotlightLike,
+        let isReplacedByAX = macroPlan.shouldTryAXReplacement && replaceSpotlightLikeMacroIfNeeded(
+            isSpotlightLike,
+            backspaceCount: originalBackspaceCount,
+            macroData: macroData,
+            codeTable: codeTable)
+        if !isReplacedByAX {
+            typeMacro(
+                macroData,
+                plan: macroPlan,
                 backspaceCount: originalBackspaceCount,
-                macroData: macroData,
-                codeTable: codeTable)
-            if replacedByAX {
-                #if DEBUG
-                NSLog("[Macro] Spotlight: AX API succeeded")
-                #endif
-                return false
-            }
-            #if DEBUG
-            NSLog("[Macro] Spotlight: AX API failed, falling back to synthetic events")
-            #endif
+                asWholeText: shouldUseReliableWholeTextInsertion,
+                codeTable: codeTable,
+                keycode: keycode,
+                flags: flags)
         }
 
-        var effectiveBackspaceCount = originalBackspaceCount
-        if macroPlan.shouldApplyBrowserFix {
+        // The key that ended the shortcut is part of the text too. Only Return
+        // stays back in a launcher: it would open what was found for the
+        // shortcut, not for its expansion.
+        let opensResult = isSpotlightLike && (keycode == KeyCode.returnKey || keycode == KeyCode.enter)
+        if !opensResult {
+            let hasCaps = (flags & CGEventFlags.maskShift.rawValue) != 0
+            PHTVKeyEventSenderService.sendKeyCode(
+                UInt32(keycode) | (hasCaps ? EngineBitMask.caps : 0))
+        }
+
+        return false
+    }
+
+    private class func typeMacro(
+        _ macroData: [UInt32],
+        plan: PHTVMacroPlanBox,
+        backspaceCount: Int32,
+        asWholeText: Bool,
+        codeTable: Int32,
+        keycode: UInt16,
+        flags: UInt64
+    ) {
+        var effectiveBackspaceCount = backspaceCount
+        if plan.shouldApplyBrowserFix {
             PHTVKeyEventSenderService.sendEmptyCharacter()
-            PHTVEngineRuntimeFacade.setEngineDataBackspaceCount(UInt8(macroPlan.adjustedBackspaceCount))
-            effectiveBackspaceCount = macroPlan.adjustedBackspaceCount
+            PHTVEngineRuntimeFacade.setEngineDataBackspaceCount(UInt8(plan.adjustedBackspaceCount))
+            effectiveBackspaceCount = plan.adjustedBackspaceCount
         }
 
         if effectiveBackspaceCount > 0 {
@@ -193,7 +212,7 @@ final class PHTVCharacterOutputService: NSObject {
         }
 
         var insertedAsWholeText = false
-        if shouldUseReliableWholeTextInsertion {
+        if asWholeText {
             let macroText = PHTVEngineDataBridge.macroString(
                 fromMacroData: macroData,
                 codeTable: codeTable)
@@ -206,7 +225,7 @@ final class PHTVCharacterOutputService: NSObject {
         if insertedAsWholeText {
             // Nothing else to send: the paste shortcut inserted the complete
             // expansion as one editor transaction.
-        } else if !macroPlan.useStepByStepSend {
+        } else if !plan.useStepByStepSend {
             sendNewCharString(dataFromMacro: true, offset: 0, keycode: keycode, flags: flags)
         } else {
             let pureCharMask = EngineBitMask.pureCharacter
@@ -220,13 +239,6 @@ final class PHTVCharacterOutputService: NSObject {
             }
         }
 
-        if macroPlan.shouldSendTriggerKey {
-            let hasCaps = (flags & CGEventFlags.maskShift.rawValue) != 0
-            PHTVKeyEventSenderService.sendKeyCode(
-                UInt32(keycode) | (hasCaps ? EngineBitMask.caps : 0))
-        }
-
-        return false
     }
 
     /// Spotlight-like fields drop synthetic key events, so a macro there is

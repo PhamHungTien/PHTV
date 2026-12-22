@@ -9,6 +9,7 @@
 
 import CoreGraphics
 import Foundation
+import os
 
 @objc(PHTVKeyEventSenderService)
 class PHTVKeyEventSenderService: NSObject {
@@ -43,8 +44,19 @@ class PHTVKeyEventSenderService: NSObject {
 
     // MARK: - Core event dispatch
 
+    #if PHTV_TEST_HOST
+    /// Takes the events of a test instead of the app in front.
+    static let testReceiver = OSAllocatedUnfairLock<((CGEvent) -> Void)?>(uncheckedState: nil)
+    #endif
+
     @objc class func postSyntheticEvent(_ event: CGEvent) {
         event.setIntegerValueField(.eventSourceUserData, value: EventSourceMarker.phtv)
+        #if PHTV_TEST_HOST
+        if let receive = testReceiver.withLockUnchecked({ $0 }) {
+            receive(event)
+            return
+        }
+        #endif
         if PHTVEventRuntimeContextService.postToHIDTapEnabled() ||
            PHTVEventRuntimeContextService.forceHIDPostEnabled() {
             event.post(tap: .cghidEventTap)
@@ -263,7 +275,7 @@ class PHTVKeyEventSenderService: NSObject {
                     PHTVTimingService.spotlightTinyDelay()
                 }
                 if newCharHi > 32 {
-                    if codeTable == Int32(CodeTable.vniWindows.toIndex()) {
+                    if EngineInputClassification.isDoubleCodeTable(codeTable) {
                         insertKeyLength(2)
                     }
                     var hi = newCharHi
@@ -278,7 +290,7 @@ class PHTVKeyEventSenderService: NSObject {
                         PHTVTimingService.spotlightTinyDelay()
                     }
                 } else {
-                    if codeTable == Int32(CodeTable.vniWindows.toIndex()) {
+                    if EngineInputClassification.isDoubleCodeTable(codeTable) {
                         insertKeyLength(1)
                     }
                 }

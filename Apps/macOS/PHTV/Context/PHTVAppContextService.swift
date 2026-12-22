@@ -71,7 +71,7 @@ final class PHTVAppContextService: NSObject {
                 return (false, nil)
             }
 
-            let elapsedMs = PHTVTimingService.machTimeToMs(now - lastFetchTime)
+            let elapsedMs = PHTVTimingService.elapsedMs(from: lastFetchTime, to: now)
             if elapsedMs < cacheDurationMs {
                 return (true, cachedBundleId)
             }
@@ -180,7 +180,7 @@ final class PHTVAppContextService: NSObject {
         let lastCheck = PHTVCacheStateService.lastSpotlightCheckTime()
         let cachedBundleId = PHTVCacheStateService.cachedFocusedBundleId()
 
-        let elapsedMs = PHTVTimingService.machTimeToMs(now - lastCheck)
+        let elapsedMs = PHTVTimingService.elapsedMs(from: lastCheck, to: now)
         if elapsedMs < cacheDurationMs, lastCheck > 0, let cachedBundleId {
             return cachedBundleId
         }

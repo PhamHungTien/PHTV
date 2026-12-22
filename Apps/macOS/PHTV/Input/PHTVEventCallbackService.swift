@@ -10,6 +10,7 @@
 import ApplicationServices
 import Darwin
 import Foundation
+import os
 
 struct PHTVEnglishUppercaseState {
     var pending: Bool
@@ -33,7 +34,6 @@ final class PHTVEventCallbackService {
     // MARK: - Constants
 
     private static let kSpotlightCacheDurationMs: UInt64 = 150
-    private static let kTextReplacementDeleteWindowMs: UInt64 = 30000
     private static let kAppCharacteristicsCacheMaxAgeMs: UInt64 = 10000
     /// Settle delay between synthetic key events inside Notion code blocks.
     /// CodeMirror applies input per render frame (~16ms); deletions arriving
@@ -339,6 +339,29 @@ final class PHTVEventCallbackService {
 
     // MARK: - Main dispatch
 
+    private struct KeyTarget {
+        var current: pid_t = 0
+        var previous: pid_t = 0
+        var changedAt: UInt64 = 0
+    }
+
+    private static let keyTarget = OSAllocatedUnfairLock(initialState: KeyTarget())
+
+    /// Another process gets the keys than before. Whatever brought it to the
+    /// front, the word typed in the last one is not next to its cursor. Should
+    /// one text field ever report two processes in turn, words stay whole.
+    static func keysGoElsewhere(_ target: pid_t, now: UInt64 = mach_absolute_time()) -> Bool {
+        guard target > 0 else { return false }
+        return keyTarget.withLock { state in
+            guard target != state.current else { return false }
+            let alternates = target == state.previous
+                && PHTVTimingService.elapsedMs(from: state.changedAt, to: now) < 1000
+            let isElsewhere = state.current > 0 && !alternates
+            state = KeyTarget(current: target, previous: state.current, changedAt: now)
+            return isElsewhere
+        }
+    }
+
     private static func handleInner(proxy: CGEventTapProxy,
                                     type: CGEventType,
                                     event: CGEvent,
@@ -419,15 +442,6 @@ final class PHTVEventCallbackService {
             return hotkey
         }
 
-        // Track text-replacement keydown patterns (external DELETE and following SPACE).
-        if type == .keyDown {
-            PHTVTextReplacementDecisionService.handleKeyDownTextReplacementTracking(
-                forKeyCode: Int32(eventKeycode),
-                deleteKeyCode: Int32(KeyCode.delete),
-                spaceKeyCode: Int32(KeyCode.space),
-                sourceStateID: event.getIntegerValueField(.eventSourceStateID))
-        }
-
         // Handle Spotlight detection optimization.
         PHTVEventContextBridgeService.handleSpotlightCacheInvalidation(
             forType: type,
@@ -467,6 +481,10 @@ final class PHTVEventCallbackService {
                 emojiModifiers: settings.emojiHotkeyModifiers,
                 emojiHotkeyKeyCode: settings.emojiHotkeyKeyCode)
             if hotkeyAction != PHTVKeyDownHotkeyAction.none.rawValue {
+                // One press is one action, however long the key stays down.
+                if event.getIntegerValueField(.keyboardEventAutorepeat) != 0 {
+                    return nil
+                }
                 if PHTVRuntimeUIBridgeService.handleKeyDownHotkeyActionFromRuntime(Int32(hotkeyAction)) {
                     PHTVModifierRuntimeStateService.setLastFlagsValue(0)
                     PHTVModifierRuntimeStateService.setHasJustUsedHotKeyValue(true)
@@ -477,15 +495,17 @@ final class PHTVEventCallbackService {
 
         var bypassTextProcessing = false
         if type == .keyDown {
+            let isElsewhere = keysGoElsewhere(eventTargetPID)
+            let isInjectedText = PHTVInjectedTextService.isInjectedText(event)
             let focusTransition = PHTVTextFocusSessionService.transition(
                 bundleId: preliminaryTargetBundleId,
                 pid: eventTargetPID,
                 skipAccessibility: skipAccessibilityContext)
-            if focusTransition.reset {
+            if focusTransition.reset || isElsewhere || isInjectedText {
                 englishUppercaseStateBox.withLock { $0 = .idle }
                 PHTVEngineSessionService.requestNewSessionInternal(allowUppercasePrime: false, preserveModifierState: true)
             }
-            bypassTextProcessing = focusTransition.bypass
+            bypassTextProcessing = focusTransition.bypass || isInjectedText
         }
 
         if type == .keyDown {
@@ -524,7 +544,10 @@ final class PHTVEventCallbackService {
 
         } else if type == .flagsChanged {
             let lastFlags = PHTVModifierRuntimeStateService.lastFlagsValue()
-            if lastFlags == 0 || lastFlags < eventFlags.rawValue {
+            let flagsBeforeRelease = PHTVHotkeyService.flagsBeforeRelease(
+                ofKeyCode: eventKeycode, flags: eventFlags.rawValue)
+            // A key that is reported down a second time is not a new press.
+            if flagsBeforeRelease == nil, eventFlags.rawValue != lastFlags {
                 let pressResult = PHTVEventContextBridgeService.handleModifierPress(
                     withFlags: eventFlags.rawValue,
                     keyCode: eventKeycode,
@@ -538,10 +561,11 @@ final class PHTVEventCallbackService {
                 if pressResult.shouldUpdateLanguage {
                     PHTVEngineRuntimeFacade.setCurrentLanguage(pressResult.language)
                 }
-            } else if lastFlags > eventFlags.rawValue {
+            } else if let flagsBeforeRelease {
                 let releaseResult = PHTVEventContextBridgeService.handleModifierRelease(
-                    oldFlags: lastFlags,
+                    oldFlags: flagsBeforeRelease,
                     newFlags: eventFlags.rawValue,
+                    shortcutFlags: lastFlags,
                     keyCode: eventKeycode,
                     restoreOnEscape: settings.restoreOnEscape,
                     customEscapeKey: settings.customEscapeKey,
@@ -567,14 +591,15 @@ final class PHTVEventCallbackService {
                         // Successfully restored - pData now contains restore info
                         // Send backspaces to delete Vietnamese characters
                         let bsCount = Int(PHTVEngineRuntimeFacade.engineDataBackspaceCount())
-                        if bsCount > 0 && bsCount < Int(EngineSignalCode.maxBuffer) {
+                        if bsCount > 0 {
                             PHTVKeyEventSenderService.sendBackspaceSequenceWithDelay(Int32(bsCount))
                         }
                         // Send the raw ASCII characters
                         PHTVCharacterOutputService.sendNewCharString(
                             dataFromMacro: false, offset: 0,
                             keycode: eventKeycode, flags: eventFlags.rawValue)
-                        return nil
+                        // The app saw the key go down, so it must see it go up.
+                        return Unmanaged.passUnretained(event)
                     }
                 }
 
@@ -982,8 +1007,8 @@ final class PHTVEventCallbackService {
                 containsUnicodeCompound: appChars.containsUnicodeCompound,
                 notionCodeBlockDetected: isNotionCodeBlockDetected,
                 backspaceCount: hookData.backspaceCount,
-                maxBuffer: EngineSignalCode.maxBuffer,
-                safetyLimit: 15)
+                // A whole word plus the placeholder of the address bar fix.
+                maxBuffer: EngineSignalCode.maxBuffer + 1)
 
             let adjustmentAction = Int(resolvedBackspacePlan.adjustmentAction)
             if hookData.backspaceCount > 0 {
@@ -1010,75 +1035,10 @@ final class PHTVEventCallbackService {
             PHTVEngineRuntimeFacade.setEngineDataBackspaceCount(UInt8(adjustedBackspaceCount))
 
             #if DEBUG
-            if resolvedBackspacePlan.isSafetyClampApplied {
-                NSLog("[PHTV Safety] Blocked excessive backspaceCount: %d -> 15 (Key=%d)",
-                      Int(resolvedBackspacePlan.adjustedBackspaceCount), eventKeycode)
-            }
             if processSignalPlan.shouldLogSpaceSkip {
                 NSLog("[TextReplacement] SKIPPED SendEmptyCharacter for SPACE to avoid Text Replacement conflict")
             }
             #endif
-
-            // TEXT REPLACEMENT FIX
-            let externalDeleteCount = PHTVEventContextBridgeService.externalDeleteCountValue()
-            let shouldEvaluateTextReplacement =
-                PHTVTextReplacementDecisionService.shouldEvaluate(
-                    forKeyCode: Int32(eventKeycode),
-                    spaceKeyCode: Int32(KeyCode.space),
-                    backspaceCount: Int32(adjustedBackspaceCount),
-                    newCharCount: hookData.newCharCount)
-
-            #if DEBUG
-            if shouldEvaluateTextReplacement {
-                NSLog("[PHTV TextReplacement] Key=%d: code=%d, extCode=%d, backspace=%d, newChar=%d, deleteCount=%d",
-                      eventKeycode, hookData.code, hookData.extCode,
-                      adjustedBackspaceCount, hookData.newCharCount,
-                      externalDeleteCount)
-            }
-            #endif
-
-            if shouldEvaluateTextReplacement {
-                let textReplacementDecision = PHTVTextReplacementDecisionService.evaluate(
-                    forSpaceKey: true,
-                    code: hookData.code,
-                    extCode: hookData.extCode,
-                    backspaceCount: Int32(adjustedBackspaceCount),
-                    newCharCount: hookData.newCharCount,
-                    externalDeleteCount: externalDeleteCount,
-                    restoreAndStartNewSessionCode: EngineSignalCode.restoreAndStartNewSession,
-                    willProcessCode: EngineSignalCode.willProcess,
-                    restoreCode: EngineSignalCode.restore,
-                    deleteWindowMs: kTextReplacementDeleteWindowMs)
-
-                if textReplacementDecision.shouldBypassEvent {
-                    #if DEBUG
-                    if textReplacementDecision.isExternalDelete {
-                        NSLog("[TextReplacement] Text replacement detected - passing through event (code=%d, backspace=%d, newChar=%d, deleteCount=%d, elapsedMs=%llu)",
-                              hookData.code, adjustedBackspaceCount,
-                              hookData.newCharCount, externalDeleteCount,
-                              textReplacementDecision.matchedElapsedMs)
-                    } else if textReplacementDecision.isPatternMatch {
-                        NSLog("[PHTV TextReplacement] Pattern %@ matched: code=%d, backspace=%d, newChar=%d, keycode=%d",
-                              textReplacementDecision.patternLabel ?? "?",
-                              hookData.code, adjustedBackspaceCount,
-                              hookData.newCharCount, eventKeycode)
-                        NSLog("[PHTV TextReplacement] ✅ DETECTED - Skipping processing (code=%d, backspace=%d, newChar=%d)",
-                              hookData.code, adjustedBackspaceCount,
-                              hookData.newCharCount)
-                    }
-                    #endif
-                    // CRITICAL: Return event to let macOS insert Space
-                    return Unmanaged.passUnretained(event)
-                }
-
-                #if DEBUG
-                if textReplacementDecision.isFallbackNoMatch {
-                    NSLog("[PHTV TextReplacement] ❌ NOT DETECTED - Will process normally (code=%d, backspace=%d, newChar=%d) - MAY CAUSE DUPLICATE!",
-                          hookData.code, adjustedBackspaceCount,
-                          hookData.newCharCount)
-                }
-                #endif
-            }
 
             let characterSendPlan = PHTVInputStrategyService.characterSendPlan(
                 forSpotlightTarget: isSpotlightTarget,
@@ -1095,7 +1055,7 @@ final class PHTVEventCallbackService {
 
             // Send backspace
             let bsCount = adjustedBackspaceCount
-            if bsCount > 0 && bsCount < EngineSignalCode.maxBuffer {
+            if bsCount > 0 {
                 if characterSendPlan.deferBackspaceToAX {
                     PHTVEventRuntimeContextService.setPendingBackspaceCount(bsCount)
                     #if DEBUG
@@ -1189,9 +1149,6 @@ final class PHTVEventCallbackService {
                         UInt32(eventKeycode) |
                         ((eventFlags.contains(.maskAlphaShift) || eventFlags.contains(.maskShift))
                          ? EngineBitMask.caps : 0))
-                }
-                if characterSendPlan.shouldStartNewSessionAfterSend {
-                    PHTVEngineDataBridge.startNewSession()
                 }
             }
 

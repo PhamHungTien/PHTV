@@ -22,6 +22,13 @@ final class PHTVTimingService: NSObject {
         return (machTime * UInt64(timebase.numer)) / (UInt64(timebase.denom) * 1_000_000)
     }
 
+    /// The key, main and background threads share these time stamps, so `start`
+    /// can be a little later than the `now` this thread read just before. A
+    /// plain subtraction would then end the app.
+    class func elapsedMs(from start: UInt64, to now: UInt64) -> UInt64 {
+        now > start ? machTimeToMs(now - start) : 0
+    }
+
     @objc class func machTimeToUs(_ machTime: UInt64) -> UInt64 {
         let timebase = timebaseInfo
         return (machTime * UInt64(timebase.numer)) / (UInt64(timebase.denom) * 1_000)

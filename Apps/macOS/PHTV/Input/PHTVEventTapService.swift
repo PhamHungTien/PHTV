@@ -324,7 +324,7 @@ import os
     private static func installMouseClickMonitor() {
         removeMouseClickMonitor()
         let monitor = NSEvent.addGlobalMonitorForEvents(
-            matching: [.leftMouseDown, .rightMouseDown]
+            matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
         ) { _ in
             PHTVEngineSessionService.requestNewSessionInternal(allowUppercasePrime: true)
             PHTVModifierRuntimeStateService.setSingleModifierSwitchPressedKeyValue(0)

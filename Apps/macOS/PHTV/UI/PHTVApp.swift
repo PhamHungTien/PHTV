@@ -46,6 +46,7 @@ struct PHTVApp: App {
         } catch {
             SettingsBackupService.stopToProtectData(after: error)
         }
+        PHTVTemporarySettings.restoreOwnValues()
         _ = AppState.shared
         MemoryPressureMonitor.shared.start()
 

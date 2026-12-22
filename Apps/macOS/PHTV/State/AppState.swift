@@ -214,6 +214,7 @@ final class AppState {
 
     func flushPendingSettingsForTermination() {
         persistAllSettings(notifyBackend: false)
+        PHTVTemporarySettings.restoreOwnValues()
         synchronizePreferences(logContext: "termination flush")
     }
 

@@ -131,6 +131,16 @@ final class PHTVCacheStateService: NSObject {
 
     // MARK: - PID Cache
 
+    #if PHTV_TEST_HOST
+    /// Lets a test name the app its keys go to.
+    class func setTestBundleId(_ bundleId: String, forPID pid: Int32) {
+        pidState.withLock { state in
+            state.lastPidCacheCleanTime = mach_absolute_time()
+            state.pidBundleCache[pid] = bundleId
+        }
+    }
+    #endif
+
     @objc(bundleIdFromPID:skipAccessibility:)
     class func bundleIdFromPID(_ pid: Int32, skipAccessibility: Bool) -> String? {
         guard pid > 0 else {
@@ -144,7 +154,7 @@ final class PHTVCacheStateService: NSObject {
                 state.lastPidCacheCleanTime = now
             }
 
-            let elapsedMs = PHTVTimingService.machTimeToMs(now - state.lastPidCacheCleanTime)
+            let elapsedMs = PHTVTimingService.elapsedMs(from: state.lastPidCacheCleanTime, to: now)
             if elapsedMs > pidCacheCleanIntervalMs {
                 state.pidBundleCache.removeAll(keepingCapacity: true)
                 state.lastPidCacheCleanTime = now
@@ -231,7 +241,7 @@ final class PHTVCacheStateService: NSObject {
             guard !state.pidBundleCache.isEmpty, state.lastPidCacheCleanTime > 0 else {
                 return
             }
-            let elapsedMs = PHTVTimingService.machTimeToMs(now - state.lastPidCacheCleanTime)
+            let elapsedMs = PHTVTimingService.elapsedMs(from: state.lastPidCacheCleanTime, to: now)
             if elapsedMs > pidCacheCleanIntervalMs {
                 state.pidBundleCache.removeAll(keepingCapacity: true)
                 state.lastPidCacheCleanTime = now
@@ -276,7 +286,7 @@ final class PHTVCacheStateService: NSObject {
             } else if state.lastAppCharCacheInvalidationTime == 0 {
                 reason = 2
             } else {
-                let elapsedMs = PHTVTimingService.machTimeToMs(now - state.lastAppCharCacheInvalidationTime)
+                let elapsedMs = PHTVTimingService.elapsedMs(from: state.lastAppCharCacheInvalidationTime, to: now)
                 if elapsedMs > maxAgeMs {
                     reason = 2
                 }
@@ -388,7 +398,7 @@ final class PHTVCacheStateService: NSObject {
 
         return spotlightState.withLock { state in
             let elapsedSinceLastInvalidationMs = (state.lastSpotlightInvalidationTime > 0)
-                ? PHTVTimingService.machTimeToMs(now - state.lastSpotlightInvalidationTime)
+                ? PHTVTimingService.elapsedMs(from: state.lastSpotlightInvalidationTime, to: now)
                 : UInt64.max
 
             let alreadyInvalid = (!state.cachedSpotlightActive &&

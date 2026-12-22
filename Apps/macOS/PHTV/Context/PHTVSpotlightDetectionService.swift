@@ -19,7 +19,6 @@ final class PHTVSpotlightDetectionService: NSObject {
     private static let spotlightInvalidationDedupMs: UInt64 = 30
     private static let spotlightBundleId = "com.apple.Spotlight"
 
-    private static let externalDeleteResetThresholdMs: UInt64 = 30_000
     private static let searchKeywords: [String] = [
         "search",
         "tìm kiếm",
@@ -29,8 +28,6 @@ final class PHTVSpotlightDetectionService: NSObject {
     ]
 
     private struct SpotlightRuntimeState {
-        var lastExternalDeleteTime: UInt64 = 0
-        var externalDeleteCount = 0
         var lastRuntimeDebugLogTime: UInt64 = 0
         var lastEventFlags: CGEventFlags = []
     }
@@ -76,7 +73,7 @@ final class PHTVSpotlightDetectionService: NSObject {
         let now = mach_absolute_time()
         let shouldLog = runtimeState.withLock { state -> Bool in
             if throttleMs > 0, state.lastRuntimeDebugLogTime > 0 {
-                let elapsedMs = PHTVTimingService.machTimeToMs(now - state.lastRuntimeDebugLogTime)
+                let elapsedMs = PHTVTimingService.elapsedMs(from: state.lastRuntimeDebugLogTime, to: now)
                 if elapsedMs < throttleMs {
                     return false
                 }
@@ -172,9 +169,9 @@ final class PHTVSpotlightDetectionService: NSObject {
         var lastCheck = PHTVCacheStateService.lastSpotlightCheckTime()
         let lastInvalidation = PHTVCacheStateService.lastSpotlightInvalidationTime()
 
-        var elapsedMs = PHTVTimingService.machTimeToMs(now - lastCheck)
+        var elapsedMs = PHTVTimingService.elapsedMs(from: lastCheck, to: now)
         let elapsedSinceInvalidationMs = lastInvalidation > 0
-            ? PHTVTimingService.machTimeToMs(now - lastInvalidation)
+            ? PHTVTimingService.elapsedMs(from: lastInvalidation, to: now)
             : UInt64.max
 
         // Skip cache immediately after invalidation to avoid stale transitions.
@@ -365,100 +362,5 @@ final class PHTVSpotlightDetectionService: NSObject {
         if status == 2 {
             spotlightDebugLog("🔄 CACHE INVALIDATED (was active)")
         }
-    }
-
-    @objc class func trackExternalDelete() {
-        let now = mach_absolute_time()
-        runtimeState.withLock { state in
-            if state.lastExternalDeleteTime != 0 {
-                let elapsedMs = PHTVTimingService.machTimeToMs(now - state.lastExternalDeleteTime)
-                if elapsedMs > externalDeleteResetThresholdMs {
-                    state.externalDeleteCount = 0
-                }
-            }
-
-            state.lastExternalDeleteTime = now
-            state.externalDeleteCount += 1
-        }
-    }
-
-    @objc class func externalDeleteCountValue() -> Int {
-        runtimeState.withLock { $0.externalDeleteCount }
-    }
-
-    @objc class func elapsedSinceLastExternalDeleteMs() -> UInt64 {
-        let now = mach_absolute_time()
-        return runtimeState.withLock { state in
-            guard state.lastExternalDeleteTime != 0 else {
-                return 0
-            }
-            return PHTVTimingService.machTimeToMs(now - state.lastExternalDeleteTime)
-        }
-    }
-
-    private class func consumeRecentExternalDelete(withinMs thresholdMs: UInt64) -> UInt64 {
-        let now = mach_absolute_time()
-        return runtimeState.withLock { state in
-            guard state.externalDeleteCount > 0, state.lastExternalDeleteTime != 0 else {
-                return UInt64.max
-            }
-
-            let elapsedMs = PHTVTimingService.machTimeToMs(now - state.lastExternalDeleteTime)
-
-            // Always consume once inspected so stale counters don't leak into later spaces.
-            state.lastExternalDeleteTime = 0
-            state.externalDeleteCount = 0
-
-            guard elapsedMs < thresholdMs else {
-                return UInt64.max
-            }
-            return elapsedMs
-        }
-    }
-
-    @objc(detectTextReplacementForCode:extCode:backspaceCount:newCharCount:externalDeleteCount:restoreAndStartNewSessionCode:willProcessCode:restoreCode:deleteWindowMs:matchedElapsedMs:)
-    class func detectTextReplacement(
-        forCode code: Int,
-        extCode: Int,
-        backspaceCount: Int,
-        newCharCount: Int,
-        externalDeleteCount: Int,
-        restoreAndStartNewSessionCode: Int,
-        willProcessCode: Int,
-        restoreCode: Int,
-        deleteWindowMs: UInt64,
-        matchedElapsedMs: UnsafeMutablePointer<UInt64>?
-    ) -> Int {
-        guard backspaceCount > 0 || newCharCount > 0 else {
-            return 0
-        }
-
-        // Exclude Auto English restore flow.
-        guard extCode != 5, code != restoreAndStartNewSessionCode else {
-            return 0
-        }
-
-        if externalDeleteCount > 0 {
-            let elapsed = consumeRecentExternalDelete(withinMs: deleteWindowMs)
-            guard elapsed != UInt64.max else {
-                return 0
-            }
-            matchedElapsedMs?.pointee = elapsed
-            return 1
-        }
-
-        let pattern2a = newCharCount >= backspaceCount * 2
-        let pattern2b = (code == willProcessCode || code == restoreCode) &&
-            backspaceCount > 0 &&
-            backspaceCount == newCharCount &&
-            backspaceCount <= 10
-
-        if pattern2a {
-            return 2
-        }
-        if pattern2b {
-            return 3
-        }
-        return 4
     }
 }

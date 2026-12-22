@@ -187,7 +187,8 @@ final class PHTVCliRuntimeStateService: NSObject {
             return
         }
 
-        let deltaUs = PHTVTimingService.machTimeToUs(now - state.runtimeCliLastKeyDownMachTime)
+        let deltaUs = now > state.runtimeCliLastKeyDownMachTime
+            ? PHTVTimingService.machTimeToUs(now - state.runtimeCliLastKeyDownMachTime) : 0
         state.runtimeCliLastKeyDownMachTime = now
         state.runtimeCliSpeedFactor = PHTVCliProfileService.nextCliSpeedFactor(
             forDeltaUs: deltaUs,

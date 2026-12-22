@@ -230,8 +230,7 @@ final class CompatibilityStrategyTests: XCTestCase {
             containsUnicodeCompound: PHTVAppDetectionService.containsUnicodeCompound(bundleId),
             notionCodeBlockDetected: false,
             backspaceCount: 2,
-            maxBuffer: EngineSignalCode.maxBuffer,
-            safetyLimit: 15)
+            maxBuffer: EngineSignalCode.maxBuffer)
         XCTAssertEqual(backspacePlan.adjustmentAction, PHTVBackspaceAdjustmentAction.none.rawValue)
         XCTAssertEqual(backspacePlan.sanitizedBackspaceCount, 2)
     }
@@ -359,8 +358,7 @@ final class CompatibilityStrategyTests: XCTestCase {
             containsUnicodeCompound: true,
             notionCodeBlockDetected: false,
             backspaceCount: 2,
-            maxBuffer: 20,
-            safetyLimit: 15
+            maxBuffer: 20
         )
         XCTAssertEqual(
             questPlan.adjustmentAction,
@@ -387,8 +385,7 @@ final class CompatibilityStrategyTests: XCTestCase {
             containsUnicodeCompound: true,
             notionCodeBlockDetected: false,
             backspaceCount: 2,
-            maxBuffer: 20,
-            safetyLimit: 15
+            maxBuffer: 20
         )
         XCTAssertEqual(
             editorPlan.adjustmentAction,
@@ -500,8 +497,7 @@ final class CompatibilityStrategyTests: XCTestCase {
             containsUnicodeCompound: true,
             notionCodeBlockDetected: false,
             backspaceCount: 4,
-            maxBuffer: 20,
-            safetyLimit: 15
+            maxBuffer: 20
         )
 
         XCTAssertEqual(
@@ -521,8 +517,7 @@ final class CompatibilityStrategyTests: XCTestCase {
             containsUnicodeCompound: false,
             notionCodeBlockDetected: false,
             backspaceCount: 1,
-            maxBuffer: 20,
-            safetyLimit: 15
+            maxBuffer: 20
         )
 
         XCTAssertEqual(
@@ -571,8 +566,7 @@ final class CompatibilityStrategyTests: XCTestCase {
             containsUnicodeCompound: false,
             notionCodeBlockDetected: true,
             backspaceCount: 4,
-            maxBuffer: 20,
-            safetyLimit: 15
+            maxBuffer: 20
         )
 
         XCTAssertEqual(
@@ -600,7 +594,6 @@ final class CompatibilityStrategyTests: XCTestCase {
 
         XCTAssertFalse(plan.useStepByStepCharacterSend)
         XCTAssertFalse(plan.shouldSendRestoreTriggerKey)
-        XCTAssertFalse(plan.shouldStartNewSessionAfterSend)
     }
 
     func testNotionMacrosPreferDecodedCharacterSendOverStepByStepReplay() {
@@ -635,7 +628,6 @@ final class CompatibilityStrategyTests: XCTestCase {
 
         XCTAssertFalse(plan.useStepByStepCharacterSend)
         XCTAssertFalse(plan.shouldSendRestoreTriggerKey)
-        XCTAssertFalse(plan.shouldStartNewSessionAfterSend)
     }
 
     func testCliRestorePrefersDecodedCharacterSend() {
@@ -655,7 +647,6 @@ final class CompatibilityStrategyTests: XCTestCase {
 
         XCTAssertFalse(plan.useStepByStepCharacterSend)
         XCTAssertFalse(plan.shouldSendRestoreTriggerKey)
-        XCTAssertFalse(plan.shouldStartNewSessionAfterSend)
     }
 
     func testCliWillProcessPrefersDecodedCharacterSend() {
@@ -675,7 +666,6 @@ final class CompatibilityStrategyTests: XCTestCase {
 
         XCTAssertFalse(plan.useStepByStepCharacterSend)
         XCTAssertFalse(plan.shouldSendRestoreTriggerKey)
-        XCTAssertFalse(plan.shouldStartNewSessionAfterSend)
     }
 
     func testCliOwnsPrintableKeysWithoutControlModifiers() {

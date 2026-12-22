@@ -43,18 +43,15 @@ final class PHTVResolvedBackspacePlanBox: NSObject {
     let adjustmentAction: Int32
     let adjustedBackspaceCount: Int32
     let sanitizedBackspaceCount: Int32
-    let isSafetyClampApplied: Bool
 
     init(
         adjustmentAction: Int32,
         adjustedBackspaceCount: Int32,
-        sanitizedBackspaceCount: Int32,
-        isSafetyClampApplied: Bool
+        sanitizedBackspaceCount: Int32
     ) {
         self.adjustmentAction = adjustmentAction
         self.adjustedBackspaceCount = adjustedBackspaceCount
         self.sanitizedBackspaceCount = sanitizedBackspaceCount
-        self.isSafetyClampApplied = isSafetyClampApplied
     }
 }
 
@@ -63,18 +60,15 @@ final class PHTVCharacterSendPlanBox: NSObject {
     let deferBackspaceToAX: Bool
     let useStepByStepCharacterSend: Bool
     let shouldSendRestoreTriggerKey: Bool
-    let shouldStartNewSessionAfterSend: Bool
 
     init(
         deferBackspaceToAX: Bool,
         useStepByStepCharacterSend: Bool,
-        shouldSendRestoreTriggerKey: Bool,
-        shouldStartNewSessionAfterSend: Bool
+        shouldSendRestoreTriggerKey: Bool
     ) {
         self.deferBackspaceToAX = deferBackspaceToAX
         self.useStepByStepCharacterSend = useStepByStepCharacterSend
         self.shouldSendRestoreTriggerKey = shouldSendRestoreTriggerKey
-        self.shouldStartNewSessionAfterSend = shouldStartNewSessionAfterSend
     }
 }
 
@@ -85,22 +79,19 @@ final class PHTVMacroPlanBox: NSObject {
     let shouldApplyBrowserFix: Bool
     let adjustedBackspaceCount: Int32
     let useStepByStepSend: Bool
-    let shouldSendTriggerKey: Bool
 
     init(
         isSpotlightLikeTarget: Bool,
         shouldTryAXReplacement: Bool,
         shouldApplyBrowserFix: Bool,
         adjustedBackspaceCount: Int32,
-        useStepByStepSend: Bool,
-        shouldSendTriggerKey: Bool
+        useStepByStepSend: Bool
     ) {
         self.isSpotlightLikeTarget = isSpotlightLikeTarget
         self.shouldTryAXReplacement = shouldTryAXReplacement
         self.shouldApplyBrowserFix = shouldApplyBrowserFix
         self.adjustedBackspaceCount = adjustedBackspaceCount
         self.useStepByStepSend = useStepByStepSend
-        self.shouldSendTriggerKey = shouldSendTriggerKey
     }
 }
 
@@ -359,23 +350,11 @@ final class PHTVInputStrategyService: NSObject {
         return PHTVCharacterSendPlanBox(
             deferBackspaceToAX: isSpotlightTarget,
             useStepByStepCharacterSend: useStepByStepCharacterSend,
-            shouldSendRestoreTriggerKey: shouldSendRestoreTriggerKey,
-            shouldStartNewSessionAfterSend: useStepByStepCharacterSend && engineCode == restoreAndStartNewSessionCode
+            shouldSendRestoreTriggerKey: shouldSendRestoreTriggerKey
         )
     }
 
-    private class func sanitizedBackspaceCount(
-        forAdjustedCount adjustedCount: Int32,
-        maxBuffer: Int32,
-        safetyLimit: Int32
-    ) -> Int32 {
-        var count = max(0, adjustedCount)
-        count = min(count, maxBuffer)
-        count = min(count, safetyLimit)
-        return count
-    }
-
-    @objc(resolvedBackspacePlanForBrowserAddressBarFix:addressBarDetected:googleSheetsContext:legacyNonBrowserFix:containsUnicodeCompound:notionCodeBlockDetected:backspaceCount:maxBuffer:safetyLimit:)
+    @objc(resolvedBackspacePlanForBrowserAddressBarFix:addressBarDetected:googleSheetsContext:legacyNonBrowserFix:containsUnicodeCompound:notionCodeBlockDetected:backspaceCount:maxBuffer:)
     class func resolvedBackspacePlan(
         forBrowserAddressBarFix shouldTryBrowserAddressBarFix: Bool,
         addressBarDetected isAddressBarDetected: Bool,
@@ -384,8 +363,7 @@ final class PHTVInputStrategyService: NSObject {
         containsUnicodeCompound: Bool,
         notionCodeBlockDetected isNotionCodeBlockDetected: Bool,
         backspaceCount: Int32,
-        maxBuffer: Int32,
-        safetyLimit: Int32
+        maxBuffer: Int32
     ) -> PHTVResolvedBackspacePlanBox {
         let adjustment = backspaceAdjustment(
             forBrowserAddressBarFix: shouldTryBrowserAddressBarFix,
@@ -396,18 +374,10 @@ final class PHTVInputStrategyService: NSObject {
             notionCodeBlockDetected: isNotionCodeBlockDetected,
             backspaceCount: backspaceCount
         )
-        let sanitized = sanitizedBackspaceCount(
-            forAdjustedCount: adjustment.adjustedBackspaceCount,
-            maxBuffer: maxBuffer,
-            safetyLimit: safetyLimit
-        )
-        let isSafetyClampApplied = adjustment.adjustedBackspaceCount > safetyLimit
-
         return PHTVResolvedBackspacePlanBox(
             adjustmentAction: adjustment.action,
             adjustedBackspaceCount: adjustment.adjustedBackspaceCount,
-            sanitizedBackspaceCount: sanitized,
-            isSafetyClampApplied: isSafetyClampApplied
+            sanitizedBackspaceCount: min(max(0, adjustment.adjustedBackspaceCount), maxBuffer)
         )
     }
 
@@ -444,8 +414,7 @@ final class PHTVInputStrategyService: NSObject {
             shouldTryAXReplacement: isSpotlightLikeTarget,
             shouldApplyBrowserFix: shouldApplyBrowserFix,
             adjustedBackspaceCount: adjustedBackspaceCount,
-            useStepByStepSend: useStepByStepSend,
-            shouldSendTriggerKey: !isSpotlightLikeTarget
+            useStepByStepSend: useStepByStepSend
         )
     }
 
@@ -468,8 +437,7 @@ final class PHTVInputStrategyService: NSObject {
         syncKeyBackValue: Int32,
         containsUnicodeCompound: Bool
     ) -> Int32 {
-        let isDoubleCode = (codeTable == 2 || codeTable == 3)
-        guard isDoubleCode else {
+        guard EngineInputClassification.isDoubleCodeTable(codeTable) else {
             return PHTVSyncKeyAction.none.rawValue
         }
 
@@ -480,7 +448,8 @@ final class PHTVInputStrategyService: NSObject {
             guard hasSyncKey else {
                 return PHTVSyncKeyAction.none.rawValue
             }
-            if syncKeyBackValue > 1 && (codeTable == 2 || !containsUnicodeCompound) {
+            // Only combining marks are deleted together with their letter.
+            if syncKeyBackValue > 1 && (codeTable != 3 || !containsUnicodeCompound) {
                 return PHTVSyncKeyAction.popAndSendBackspace.rawValue
             }
             return PHTVSyncKeyAction.pop.rawValue

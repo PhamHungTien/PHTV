@@ -42,6 +42,10 @@ enum PHTVBuildInfo {
 enum UserDefaultsKey {
     // MARK: - Input Method
     static let inputMethod = "InputMethod"
+    /// The user's own choice while an app rule or a keyboard in another script
+    /// keeps PHTV in English. Read at launch only.
+    static let inputMethodBeforeRule = "InputMethodBeforeRule"
+    static let sendKeyStepByStepBeforeRule = "SendKeyStepByStepBeforeRule"
     static let inputType = "InputType"
     static let codeTable = "CodeTable"
     static let freeMark = "FreeMark"
@@ -252,9 +256,11 @@ enum EngineInputClassification {
         KeyCode.pageDown
     ]
 
+    /// One letter can be two characters on screen, so two deletions.
     static func isDoubleCodeTable(_ codeTable: Int32) -> Bool {
         codeTable == Int32(CodeTable.vniWindows.toIndex()) ||
-        codeTable == Int32(CodeTable.unicodeComposite.toIndex())
+        codeTable == Int32(CodeTable.unicodeComposite.toIndex()) ||
+        codeTable == Int32(CodeTable.cp1258.toIndex())
     }
 
     static func isNavigationKey(_ keyCode: UInt16) -> Bool {

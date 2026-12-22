@@ -578,6 +578,38 @@ final class PHTVHotkeyService: NSObject {
         restoreOnEscape != 0 && customEscapeKey > 0 && restoreModifierPressed
     }
 
+    /// The flags just before a flagsChanged event let its key go, or nil when
+    /// the event pressed it. The event names the key, so this also holds after
+    /// a click or another key has cleared the flags PHTV keeps for shortcuts.
+    class func flagsBeforeRelease(ofKeyCode keyCode: UInt16, flags: UInt64) -> UInt64? {
+        let mask: UInt64
+        let left: UInt64
+        let right: UInt64
+        switch Int(keyCode) {
+        case kVK_Control, kVK_RightControl:
+            (mask, left, right) = (controlFlagMask, leftControlDeviceFlag, rightControlDeviceFlag)
+        case kVK_Option, kVK_RightOption:
+            (mask, left, right) = (optionFlagMask, leftOptionDeviceFlag, rightOptionDeviceFlag)
+        case kVK_Command, kVK_RightCommand:
+            (mask, left, right) = (commandFlagMask, leftCommandDeviceFlag, rightCommandDeviceFlag)
+        case kVK_Shift, kVK_RightShift:
+            (mask, left, right) = (shiftFlagMask, leftShiftDeviceFlag, rightShiftDeviceFlag)
+        case kVK_Function:
+            (mask, left, right) = (fnFlagMask, 0, 0)
+        case kVK_CapsLock:
+            (mask, left, right) = (CGEventFlags.maskAlphaShift.rawValue, 0, 0)
+        default:
+            let last = PHTVModifierRuntimeStateService.lastFlagsValue()
+            return last > flags ? last : nil
+        }
+        let isRightKey = [kVK_RightControl, kVK_RightOption, kVK_RightCommand, kVK_RightShift].contains(Int(keyCode))
+        let own = isRightKey ? right : left
+        // Events made by other programs may name no side.
+        let namesSide = flags & (left | right) != 0
+        guard flags & (namesSide ? own : mask) == 0 else { return nil }
+        return flags | mask | own
+    }
+
     @objc(relevantHotkeyModifierFlags:)
     class func relevantHotkeyModifierFlags(_ flags: UInt64) -> UInt64 {
         flags & relevantModifierFlagsMask
@@ -904,40 +936,17 @@ final class PHTVHotkeyService: NSObject {
         tempOffSpellingEnabled: Int32,
         tempOffEngineEnabled: Int32
     ) -> Int32 {
-        let switchHasKey = hasHotkeyKey(UInt32(bitPattern: switchHotkey))
-        let switchIsModifierOnly = isModifierOnlyHotkey(switchHotkey)
-        let canTriggerSwitch = !switchIsModifierOnly || !keyPressedWhileSwitchModifiersHeld
-        let switchMatched = checkHotKey(
-            switchHotkey,
-            checkKeyCode: switchHasKey,
-            currentKeycode: 0,
-            currentFlags: lastFlags
-        )
-
-        let switch2HasKey = hasHotkeyKey(UInt32(bitPattern: switchHotkey2))
-        let switch2IsModifierOnly = isModifierOnlyHotkey(switchHotkey2)
-        let canTriggerSwitch2 = !switch2IsModifierOnly || !keyPressedWhileSwitchModifiersHeld
-        let switch2Matched = checkHotKey(
-            switchHotkey2,
-            checkKeyCode: switch2HasKey,
-            currentKeycode: 0,
-            currentFlags: lastFlags
-        )
-
-        if (canTriggerSwitch && switchMatched) || (canTriggerSwitch2 && switch2Matched) {
-            return PHTVModifierReleaseAction.switchLanguage.rawValue
+        // A shortcut with a key of its own runs when that key goes down.
+        func matches(_ hotkey: Int32) -> Bool {
+            isModifierOnlyHotkey(hotkey)
+                && !keyPressedWhileSwitchModifiersHeld
+                && checkHotKey(hotkey, checkKeyCode: false, currentKeycode: 0, currentFlags: lastFlags)
         }
 
-        let convertHasKey = hasHotkeyKey(UInt32(bitPattern: convertHotkey))
-        let convertIsModifierOnly = isModifierOnlyHotkey(convertHotkey)
-        let canTriggerConvert = !convertIsModifierOnly || !keyPressedWhileSwitchModifiersHeld
-        let convertMatched = checkHotKey(
-            convertHotkey,
-            checkKeyCode: convertHasKey,
-            currentKeycode: 0,
-            currentFlags: lastFlags
-        )
-        if canTriggerConvert && convertMatched {
+        if matches(switchHotkey) || matches(switchHotkey2) {
+            return PHTVModifierReleaseAction.switchLanguage.rawValue
+        }
+        if matches(convertHotkey) {
             return PHTVModifierReleaseAction.quickConvert.rawValue
         }
 
@@ -996,7 +1005,6 @@ final class PHTVHotkeyService: NSObject {
     // - bit 0: should attempt restore-to-raw-keys
     // - bit 1: should reset restore-modifier state
     // - bits 8...15: PHTVModifierReleaseAction value
-    @objc(evaluateFlagsReleasePlanWithRestoreOnEscape:restoreModifierPressed:keyPressedWithRestoreModifier:customEscapeKey:oldFlags:newFlags:switchHotkey:switchHotkey2:convertHotkey:emojiEnabled:emojiModifiers:emojiKeyCode:keyPressedWhileSwitchModifiersHeld:keyPressedWhileEmojiModifiersHeld:hasJustUsedHotkey:tempOffSpellingEnabled:tempOffEngineEnabled:)
     class func evaluateFlagsReleasePlan(
         restoreOnEscape: Int32,
         restoreModifierPressed: Bool,
@@ -1004,6 +1012,7 @@ final class PHTVHotkeyService: NSObject {
         customEscapeKey: Int32,
         oldFlags: UInt64,
         newFlags: UInt64,
+        shortcutFlags: UInt64,
         switchHotkey: Int32,
         switchHotkey2: Int32,
         convertHotkey: Int32,
@@ -1033,7 +1042,7 @@ final class PHTVHotkeyService: NSObject {
         )
 
         let releaseAction = evaluateModifierReleaseAction(
-            lastFlags: oldFlags,
+            lastFlags: shortcutFlags,
             switchHotkey: switchHotkey,
             switchHotkey2: switchHotkey2,
             convertHotkey: convertHotkey,
@@ -1302,7 +1311,6 @@ final class PHTVHotkeyService: NSObject {
         )
     }
 
-    @objc(modifierReleaseTransitionWithRestoreOnEscape:restoreModifierPressed:keyPressedWithRestoreModifier:customEscapeKey:oldFlags:newFlags:switchHotkey:switchHotkey2:convertHotkey:emojiEnabled:emojiModifiers:emojiKeyCode:keyPressedWhileSwitchModifiersHeld:keyPressedWhileEmojiModifiersHeld:hasJustUsedHotkey:tempOffSpellingEnabled:tempOffEngineEnabled:pauseKeyEnabled:pauseKeyCode:pausePressed:currentLanguage:savedLanguage:)
     class func modifierReleaseTransition(
         restoreOnEscape: Int32,
         restoreModifierPressed: Bool,
@@ -1310,6 +1318,7 @@ final class PHTVHotkeyService: NSObject {
         customEscapeKey: Int32,
         oldFlags: UInt64,
         newFlags: UInt64,
+        shortcutFlags: UInt64,
         switchHotkey: Int32,
         switchHotkey2: Int32,
         convertHotkey: Int32,
@@ -1334,6 +1343,7 @@ final class PHTVHotkeyService: NSObject {
             customEscapeKey: customEscapeKey,
             oldFlags: oldFlags,
             newFlags: newFlags,
+            shortcutFlags: shortcutFlags,
             switchHotkey: switchHotkey,
             switchHotkey2: switchHotkey2,
             convertHotkey: convertHotkey,
@@ -1387,7 +1397,7 @@ final class PHTVHotkeyService: NSObject {
         uppercaseEnabled: Int32,
         uppercaseExcluded: Int32
     ) -> PHTVSessionResetTransitionBox {
-        let shouldClearSyncKey = (codeTable == 2 || codeTable == 3)
+        let shouldClearSyncKey = EngineInputClassification.isDoubleCodeTable(codeTable)
         var pendingUppercasePrimeCheck = true
 
         var shouldPrimeUppercaseFirstChar = false

@@ -838,7 +838,7 @@ final class PHTVAccessibilityService: NSObject {
         let now = mach_absolute_time()
         let cache = readNativeTextReplacementCache()
         let elapsedMs = cache.checkTime > 0
-            ? PHTVTimingService.machTimeToMs(now - cache.checkTime)
+            ? PHTVTimingService.elapsedMs(from: cache.checkTime, to: now)
             : UInt64.max
         if cache.bundleId == bundleId, elapsedMs < 150 {
             return cache.result
@@ -903,7 +903,7 @@ final class PHTVAccessibilityService: NSObject {
     @objc class func isFocusedElementAddressBar() -> Bool {
         let now = mach_absolute_time()
         let cache = readAddressBarCache()
-        let elapsedMs = PHTVTimingService.machTimeToMs(now - cache.checkTime)
+        let elapsedMs = PHTVTimingService.elapsedMs(from: cache.checkTime, to: now)
 
         // Cache valid for 500ms
         if cache.checkTime > 0 && elapsedMs < 500 {
@@ -1101,7 +1101,7 @@ final class PHTVAccessibilityService: NSObject {
         }
 
         let cache = readNotionCodeBlockCache()
-        let elapsedMs = PHTVTimingService.machTimeToMs(now - cache.checkTime)
+        let elapsedMs = PHTVTimingService.elapsedMs(from: cache.checkTime, to: now)
 
         // Cache valid for 120ms to reduce AX pressure in hot typing path.
         if cache.checkTime > 0 && elapsedMs < 120 {
@@ -1145,7 +1145,7 @@ final class PHTVAccessibilityService: NSObject {
             (state.lastTerminalPanelResult, state.lastTerminalPanelCheckTime)
         }
         if cached.1 != 0,
-           PHTVTimingService.machTimeToMs(now - cached.1) < 100 {
+           PHTVTimingService.elapsedMs(from: cached.1, to: now) < 100 {
             return cached.0
         }
 
@@ -1215,7 +1215,7 @@ final class PHTVAccessibilityService: NSObject {
         // 200ms cache reduces AX tree traversal frequency during active typing.
         // Claude Code sessions rarely change mid-typing; stale results are acceptable.
         if cached.1 != 0,
-           PHTVTimingService.machTimeToMs(now - cached.1) < 200 {
+           PHTVTimingService.elapsedMs(from: cached.1, to: now) < 200 {
             return cached.0
         }
 

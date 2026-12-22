@@ -53,6 +53,7 @@ private func phtvInputSourceProperty(_ inputSource: TISInputSource, _ key: CFStr
     @objc func handleInputSourceChanged(_ notification: Notification) {
         _ = notification
         PHTVManager.invalidateLayoutCache()
+        PHTVInputSourceLanguageService.inputSourceDidChange()
         PHTVVietnameseInputMethodGuard.shared.refresh(reason: "changed")
         syncCurrentInputSourceState(reason: "changed")
         notifyInputSourcePresentationChanged()
@@ -89,10 +90,16 @@ private func phtvInputSourceProperty(_ inputSource: TISInputSource, _ key: CFStr
         if isLatin && isInNonLatinInputSource {
             isInNonLatinInputSource = false
 
-            if savedLanguageBeforeNonLatin != 0 && currentLanguage == 0 {
+            if savedLanguageBeforeNonLatin != 0 && currentLanguage == 0 && isInExcludedApp {
+                // The rule of this app still asks for English. Vietnamese comes
+                // back when the user leaves it.
+                savedLanguageBeforeExclusion = savedLanguageBeforeNonLatin
+            } else if savedLanguageBeforeNonLatin != 0 && currentLanguage == 0 {
                 NSLog("[InputSource] %@: Latin keyboard %@ -> restoring PHTV to Vietnamese", reason, displayName)
                 applyInputMethodLanguage(savedLanguageBeforeNonLatin)
+                PHTVTemporarySettings.end(forKey: phtvDefaultsKeyInputMethod)
             }
+            applyRememberedAppState()
         }
     }
 
@@ -132,7 +139,7 @@ private func phtvInputSourceProperty(_ inputSource: TISInputSource, _ key: CFStr
     private func applyInputMethodLanguage(_ language: Int) {
         PHTVManager.setCurrentLanguage(Int32(language))
         let effectiveLanguage = Int(PHTVManager.currentLanguage())
-        UserDefaults.standard.set(effectiveLanguage, forKey: phtvDefaultsKeyInputMethod)
+        PHTVTemporarySettings.set(effectiveLanguage, forKey: phtvDefaultsKeyInputMethod)
         PHTVManager.requestNewSession()
         fillData()
 

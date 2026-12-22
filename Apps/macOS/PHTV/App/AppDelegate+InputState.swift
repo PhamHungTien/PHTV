@@ -15,14 +15,6 @@ private let phtvInputStateDefaultsKeyInputType = UserDefaultsKey.inputType
 private let phtvInputStateDefaultsKeyCodeTable = UserDefaultsKey.codeTable
 private let phtvInputStateNotificationLanguageChangedFromBackend = NotificationName.languageChangedFromBackend
 
-private nonisolated func phtvNotifyInputMethodChangedInBackground() async {
-    PHTVManager.notifyInputMethodChanged()
-}
-
-private nonisolated func phtvNotifyTableCodeChangedInBackground() async {
-    PHTVManager.notifyTableCodeChanged()
-}
-
 @MainActor extension AppDelegate {
     func rememberExplicitLanguageChoiceDuringNonLatinInput(_ language: Int32) {
         guard isInNonLatinInputSource else { return }
@@ -75,13 +67,12 @@ private nonisolated func phtvNotifyTableCodeChangedInBackground() async {
         }
 
         UserDefaults.standard.set(Int(newLanguage), forKey: phtvInputStateDefaultsKeyInputMethod)
+        PHTVTemporarySettings.end(forKey: phtvInputStateDefaultsKeyInputMethod)
         PHTVManager.requestNewSession()
         fillData()
 
         if PHTVManager.isSmartSwitchKeyEnabled() {
-            Task(priority: .utility) {
-                await phtvNotifyInputMethodChangedInBackground()
-            }
+            PHTVManager.notifyInputMethodChanged()
         }
 
         NSLog("[SwiftUI] Language changed to: %d (engine reset complete)", newLanguage)
@@ -121,9 +112,7 @@ private nonisolated func phtvNotifyTableCodeChangedInBackground() async {
         fillData()
 
         if PHTVManager.isSmartSwitchKeyEnabled() {
-            Task(priority: .utility) {
-                await phtvNotifyInputMethodChangedInBackground()
-            }
+            PHTVManager.notifyInputMethodChanged()
         }
 
         NSLog("[SwiftUI] Input method changed to: %d (engine reset complete)", newIndex)
@@ -187,6 +176,7 @@ private nonisolated func phtvNotifyTableCodeChangedInBackground() async {
         }
 
         UserDefaults.standard.set(Int(targetLanguage), forKey: phtvInputStateDefaultsKeyInputMethod)
+        PHTVTemporarySettings.end(forKey: phtvInputStateDefaultsKeyInputMethod)
         PHTVManager.requestNewSession()
         fillData()
 
@@ -194,9 +184,7 @@ private nonisolated func phtvNotifyTableCodeChangedInBackground() async {
                                         object: NSNumber(value: targetLanguage))
 
         if willNotify && PHTVManager.isSmartSwitchKeyEnabled() {
-            Task(priority: .utility) {
-                await phtvNotifyInputMethodChangedInBackground()
-            }
+            PHTVManager.notifyInputMethodChanged()
         }
 
 #if DEBUG
@@ -248,9 +236,7 @@ private nonisolated func phtvNotifyTableCodeChangedInBackground() async {
                                         object: NSNumber(value: PHTVManager.currentLanguage()))
 
         if PHTVManager.isSmartSwitchKeyEnabled() {
-            Task(priority: .utility) {
-                await phtvNotifyInputMethodChangedInBackground()
-            }
+            PHTVManager.notifyInputMethodChanged()
         }
 
         NSLog("[MenuBar] Input type changed to: %d", index)
@@ -285,9 +271,7 @@ private nonisolated func phtvNotifyTableCodeChangedInBackground() async {
         PHTVManager.requestNewSession()
         fillData()
 
-        Task(priority: .utility) {
-            await phtvNotifyTableCodeChangedInBackground()
-        }
+        PHTVManager.notifyTableCodeChanged()
 
         NSLog("[MenuBar] Code table changed to: %d", index)
     }

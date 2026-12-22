@@ -104,6 +104,13 @@ final class PHTVInputSourceLanguageService: NSObject {
         return latinLanguages.contains(language)
     }
 
+    /// macOS reported another input source. Waiting for the next periodic
+    /// check would leave the first words typed after the change without marks.
+    @MainActor
+    class func inputSourceDidChange() {
+        refreshPrimaryLanguageOnMain(now: mach_absolute_time())
+    }
+
     private class func primaryLanguageWithCaching() -> String? {
         let now = mach_absolute_time()
 
@@ -113,7 +120,7 @@ final class PHTVInputSourceLanguageService: NSObject {
         languageCacheState.lock.unlock()
 
         if lastCheck > 0 {
-            let elapsedMs = PHTVTimingService.machTimeToMs(now - lastCheck)
+            let elapsedMs = PHTVTimingService.elapsedMs(from: lastCheck, to: now)
             if elapsedMs <= languageCacheRefreshMs {
                 return cached
             }
@@ -163,14 +170,13 @@ final class PHTVInputSourceLanguageService: NSObject {
         PHTVVietnameseInputMethodGuard.noteCurrentSource(
             composesVietnamese: inputSource.phtvDescriptor?.composesVietnamese == true)
 
+        // Layouts made by hand often name no language. That is no reason to
+        // keep the language of the keyboard before.
         languageCacheState.lock.lock()
-        if let refreshedLanguage {
-            languageCacheState.cachedPrimaryLanguage = refreshedLanguage
-        }
+        languageCacheState.cachedPrimaryLanguage = refreshedLanguage
         languageCacheState.lastLanguageCheckTime = now
-        let resolved = languageCacheState.cachedPrimaryLanguage
         languageCacheState.lock.unlock()
 
-        return resolved
+        return refreshedLanguage
     }
 }

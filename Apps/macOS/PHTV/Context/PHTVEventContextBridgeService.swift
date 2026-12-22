@@ -112,21 +112,6 @@ final class PHTVEventContextBridgeService: NSObject {
         keyUp.setIntegerValueField(.eventSourceUserData, value: eventMarker)
     }
 
-    @objc(trackExternalDelete)
-    class func trackExternalDelete() {
-        PHTVSpotlightDetectionService.trackExternalDelete()
-    }
-
-    @objc(externalDeleteCountValue)
-    class func externalDeleteCountValue() -> Int32 {
-        Int32(PHTVSpotlightDetectionService.externalDeleteCountValue())
-    }
-
-    @objc(elapsedSinceLastExternalDeleteMs)
-    class func elapsedSinceLastExternalDeleteMs() -> UInt64 {
-        PHTVSpotlightDetectionService.elapsedSinceLastExternalDeleteMs()
-    }
-
     @objc(prepareTargetContextAndConfigureRuntimeForEvent:skipAccessibility:spotlightCacheDurationMs:appCharacteristicsMaxAgeMs:)
     class func prepareTargetContextAndConfigureRuntime(forEvent event: CGEvent,
                                                        skipAccessibility: Bool,
@@ -214,9 +199,12 @@ final class PHTVEventContextBridgeService: NSObject {
         )
     }
 
-    @objc(handleModifierReleaseWithOldFlags:newFlags:keyCode:restoreOnEscape:customEscapeKey:switchHotkey:switchHotkey2:convertHotkey:emojiEnabled:emojiModifiers:emojiKeyCode:tempOffSpellingEnabled:tempOffEngineEnabled:pauseKeyEnabled:pauseKeyCode:currentLanguage:)
+    /// `oldFlags` are the modifiers that were down. `shortcutFlags` are those
+    /// that still count for a shortcut made of modifiers alone: none, once
+    /// another key or a click came in between.
     class func handleModifierRelease(oldFlags: UInt64,
                                      newFlags: UInt64,
+                                     shortcutFlags: UInt64? = nil,
                                      keyCode: UInt16,
                                      restoreOnEscape: Int32,
                                      customEscapeKey: Int32,
@@ -238,6 +226,7 @@ final class PHTVEventContextBridgeService: NSObject {
             customEscapeKey: customEscapeKey,
             oldFlags: oldFlags,
             newFlags: newFlags,
+            shortcutFlags: shortcutFlags ?? oldFlags,
             switchHotkey: switchHotkey,
             switchHotkey2: switchHotkey2,
             convertHotkey: convertHotkey,

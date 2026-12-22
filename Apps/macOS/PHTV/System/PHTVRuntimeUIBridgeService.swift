@@ -42,6 +42,7 @@ final class PHTVRuntimeUIBridgeService: NSObject {
         PHTVManager.setCurrentLanguage(requestedLanguage)
         let effectiveLanguage = PHTVManager.currentLanguage()
         UserDefaults.standard.set(Int(effectiveLanguage), forKey: inputMethodDefaultsKey)
+        PHTVTemporarySettings.end(forKey: inputMethodDefaultsKey)
         PHTVManager.requestNewSession()
 
         resolveAppDelegate()?.fillData()

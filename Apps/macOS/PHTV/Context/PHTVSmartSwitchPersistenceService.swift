@@ -23,6 +23,12 @@ final class PHTVSmartSwitchPersistenceService: NSObject {
     private static let keyCodeTable = "CodeTable"
 
     private class func persistOnMain(_ action: @escaping @MainActor @Sendable () -> Void) {
+        // Settings can be read back at any time. Stored later, the values of
+        // the app before would come back into the engine.
+        if Thread.isMainThread {
+            MainActor.assumeIsolated(action)
+            return
+        }
         let token = generation.withLock { $0 }
         Task { @MainActor in
             guard generation.withLock({ $0 == token }) else { return }

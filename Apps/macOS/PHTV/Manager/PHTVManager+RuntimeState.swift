@@ -32,18 +32,21 @@ private final class PHTVSessionRequestState: @unchecked Sendable {
 }
 
 @objc extension PHTVManager {
-    private static let smartSwitchSpotlightCacheDurationMs: UInt64 = 150
-
     // Coalesces rapid-fire session resets that carry identical engine state.
     // Direct callers (event tap, input callbacks) use requestNewSessionInternal
     // and are not affected by this throttle.
     @nonobjc private static let sessionRequestState = PHTVSessionRequestState()
     private static let sessionRequestMinInterval: CFAbsoluteTime = 0.05 // 50ms
 
-    private class func smartSwitchFocusedBundleId() -> String? {
-        PHTVAppContextService.focusedBundleId(
-            skippingAccessibility: false,
-            cacheDurationMs: smartSwitchSpotlightCacheDurationMs
+    /// The app a remembered language belongs to: the one in front, or a panel
+    /// over it such as Spotlight. The focused element alone will not do. It can
+    /// be in a helper process, or still in the app the user is leaving.
+    private class func smartSwitchBundleId() -> String? {
+        let isSpotlightActive = PHTVSpotlightDetectionService.isSpotlightActive()
+        return PHTVAppContextService.effectiveBundleId(
+            eventTarget: PHTVAppContextService.currentFrontmostBundleId(),
+            focused: PHTVCacheStateService.cachedFocusedBundleId(),
+            spotlightActive: isSpotlightActive
         )
     }
 
@@ -68,10 +71,12 @@ private final class PHTVSessionRequestState: @unchecked Sendable {
         PHTVHotkeyService.invalidateLayoutCache()
     }
 
+    /// Remembers the language for the app in front. Call it with the change
+    /// itself: a moment later another app may be in front.
     @objc(phtv_notifyInputMethodChanged)
     class func phtv_notifyInputMethodChanged() {
         PHTVSmartSwitchBridgeService.handleInputMethodChanged(
-            forBundleId: smartSwitchFocusedBundleId(),
+            forBundleId: smartSwitchBundleId(),
             useSmartSwitchKey: phtv_isSmartSwitchKeyEnabled() ? 1 : 0,
             currentLanguage: phtv_currentLanguage(),
             currentCodeTable: phtv_currentCodeTable()
@@ -80,11 +85,8 @@ private final class PHTVSessionRequestState: @unchecked Sendable {
 
     @objc(phtv_notifyTableCodeChanged)
     class func phtv_notifyTableCodeChanged() {
-        let macros = MacroStorage.load(defaults: .standard)
-        let macroData = MacroStorage.engineBinaryData(from: macros)
-        PHTVEngineDataBridge.initializeMacroMap(with: macroData)
         PHTVSmartSwitchBridgeService.handleTableCodeChanged(
-            forBundleId: smartSwitchFocusedBundleId(),
+            forBundleId: smartSwitchBundleId(),
             rememberCode: PHTVEngineRuntimeFacade.rememberCode(),
             currentLanguage: phtv_currentLanguage(),
             currentCodeTable: phtv_currentCodeTable()
@@ -94,7 +96,7 @@ private final class PHTVSessionRequestState: @unchecked Sendable {
     @objc(phtv_notifyActiveAppChanged)
     class func phtv_notifyActiveAppChanged() {
         PHTVSmartSwitchBridgeService.handleActiveAppChanged(
-            forBundleId: smartSwitchFocusedBundleId(),
+            forBundleId: smartSwitchBundleId(),
             useSmartSwitchKey: phtv_isSmartSwitchKeyEnabled() ? 1 : 0,
             rememberCode: PHTVEngineRuntimeFacade.rememberCode(),
             currentLanguage: phtv_currentLanguage(),

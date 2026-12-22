@@ -65,7 +65,7 @@ enum PHTVTextOutputEncoder {
             return Item(
                 first: EnginePackedData.lowByte(data),
                 second: second,
-                syncKeyLength: codeTable == 2 ? (second == nil ? 1 : 2) : nil
+                syncKeyLength: tracksSyncKeys ? (second == nil ? 1 : 2) : nil
             )
         case 3:
             let packed = UInt16(truncatingIfNeeded: data)

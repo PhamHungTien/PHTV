@@ -159,9 +159,15 @@ private func phtvEnglishBehavior(
         PHTVAccessibilityService.ensureElectronAccessibility(forBundleId: bundleIdentifier)
         refreshAppListContexts(forFrontmostBundleIdentifier: bundleIdentifier)
 
-        if !isInExcludedApp && PHTVManager.isSmartSwitchKeyEnabled() && PHTVManager.isInited() {
-            PHTVManager.notifyActiveAppChanged()
-        }
+        applyRememberedAppState()
+    }
+
+    /// The language and the code table of the app in front. They are choices of
+    /// the user. English because of an app rule or a keyboard in another script
+    /// is not, so nothing is remembered or changed then.
+    func applyRememberedAppState() {
+        guard !isInExcludedApp, !isInNonLatinInputSource, PHTVManager.isInited() else { return }
+        PHTVManager.notifyActiveAppChanged()
     }
 
     func syncCurrentFrontmostAppContext(reason: String, forceExcludedRecheck: Bool = false) {
@@ -359,6 +365,9 @@ private func phtvEnglishBehavior(
             applyFrontmostAppContext(bundleIdentifier)
         } else {
             PHTVAppContextService.invalidateFrontmostBundleCache()
+            // An app without an identifier is on no list, so the rule of the
+            // app before it ends here.
+            refreshAppListContexts(forFrontmostBundleIdentifier: "pid.\(activeApp?.processIdentifier ?? 0)")
         }
     }
 
@@ -384,7 +393,7 @@ private func phtvEnglishBehavior(
 
             if currentLanguage != 0 {
                 PHTVManager.setCurrentLanguage(0)
-                UserDefaults.standard.set(0, forKey: phtvDefaultsKeyInputMethod)
+                PHTVTemporarySettings.set(0, forKey: phtvDefaultsKeyInputMethod)
                 PHTVManager.requestNewSession()
                 fillData()
 
@@ -418,6 +427,7 @@ private func phtvEnglishBehavior(
                !isInNonLatinInputSource {
                 PHTVManager.setCurrentLanguage(1)
                 UserDefaults.standard.set(1, forKey: phtvDefaultsKeyInputMethod)
+                PHTVTemporarySettings.end(forKey: phtvDefaultsKeyInputMethod)
                 PHTVManager.requestNewSession()
                 fillData()
 
@@ -425,6 +435,10 @@ private func phtvEnglishBehavior(
 
                 NotificationCenter.default.post(name: phtvNotificationLanguageChangedFromExcludedApp,
                                                 object: NSNumber(value: 1))
+            } else if savedLanguageBeforeExclusion == 1, currentLanguage == 0 {
+                // The keyboard now in use still asks for English. Vietnamese
+                // comes back with a Latin keyboard.
+                savedLanguageBeforeNonLatin = 1
             } else {
                 NSLog("[EnglishAppRule] Left English-rule app for '%@' - staying in English", bundleIdentifier)
             }
@@ -441,7 +455,7 @@ private func phtvEnglishBehavior(
 
             if currentLanguage != 0 {
                 PHTVManager.setCurrentLanguage(0)
-                UserDefaults.standard.set(0, forKey: phtvDefaultsKeyInputMethod)
+                PHTVTemporarySettings.set(0, forKey: phtvDefaultsKeyInputMethod)
                 PHTVManager.requestNewSession()
                 fillData()
                 NotificationCenter.default.post(
@@ -481,13 +495,14 @@ private func phtvEnglishBehavior(
 
             if !sendKeyStepByStepEnabled {
                 PHTVManager.setSendKeyStepByStepEnabled(true)
-                UserDefaults.standard.set(true, forKey: phtvDefaultsKeySendKeyStepByStep)
+                PHTVTemporarySettings.set(1, forKey: phtvDefaultsKeySendKeyStepByStep)
                 NSLog("[SendKeyStepByStepApp] Entered app '%@' - enabled send key step by step", bundleIdentifier)
             } else {
                 NSLog("[SendKeyStepByStepApp] Entered app '%@' - already enabled", bundleIdentifier)
             }
         } else if !isInList && isInSendKeyStepByStepApp {
             isInSendKeyStepByStepApp = false
+            PHTVTemporarySettings.end(forKey: phtvDefaultsKeySendKeyStepByStep)
 
             if !savedSendKeyStepByStepBeforeApp && sendKeyStepByStepEnabled {
                 PHTVManager.setSendKeyStepByStepEnabled(false)

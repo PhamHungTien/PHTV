@@ -112,7 +112,8 @@ final class TextOutputEncodingTests: XCTestCase {
         for table: Int32 in [1, 2, 4] {
             let output = chunks(Array(repeating: data, count: 17), codeTable: table)
             XCTAssertEqual(output.flatMap(\.units), Array(repeating: [UInt16(0x61), 0x45], count: 17).flatMap { $0 })
-            XCTAssertEqual(output.flatMap(\.syncKeyLengths), table == 2 ? Array(repeating: 2, count: 17) : [])
+            // TCVN3 has one character for every letter.
+            XCTAssertEqual(output.flatMap(\.syncKeyLengths), table == 1 ? [] : Array(repeating: 2, count: 17))
         }
     }
 
