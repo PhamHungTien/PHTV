@@ -9,7 +9,7 @@
 import XCTest
 @testable import PHTV
 
-final class SecureInputMonitorTests: XCTestCase {
+final class SecureInputMonitorTests: VietnameseInterfaceTestCase {
     private func held(by pid: pid_t?, _ name: String?) -> PHTVSecureInputService.Status {
         PHTVSecureInputService.Status(isEnabled: true, ownerPID: pid, ownerName: name)
     }

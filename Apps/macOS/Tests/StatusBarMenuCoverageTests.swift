@@ -2,7 +2,7 @@ import AppKit
 import XCTest
 @testable import PHTV
 
-final class StatusBarMenuCoverageTests: XCTestCase {
+final class StatusBarMenuCoverageTests: VietnameseInterfaceTestCase {
     @MainActor
     func testEverySettingsPageIsReachableFromMenuBar() {
         let menu = NSMenu()

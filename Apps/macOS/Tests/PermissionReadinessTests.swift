@@ -9,7 +9,7 @@
 import XCTest
 @testable import PHTV
 
-final class PermissionReadinessTests: XCTestCase {
+final class PermissionReadinessTests: VietnameseInterfaceTestCase {
 
     func testResolveReturnsReadyWhenAccessibilityAndEventTapAreAvailable() {
         let state = PHTVTypingPermissionState.resolve(
