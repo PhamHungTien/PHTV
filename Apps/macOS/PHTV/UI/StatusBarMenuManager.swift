@@ -264,6 +264,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
 
     private func populate(_ menu: NSMenu) {
         addSecureInputWarningIfNeeded(to: menu)
+        addOtherInputMethodNoticeIfNeeded(to: menu)
         addLanguagePicker(to: menu)
         menu.addItem(.separator())
 
@@ -346,6 +347,37 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         hint.indentationLevel = 1
         menu.addItem(hint)
         menu.addItem(.separator())
+    }
+
+    /// The Vietnamese input method built into macOS cannot share keys with
+    /// PHTV. Say which one gives way, and offer the plain layout when it is PHTV.
+    private func addOtherInputMethodNoticeIfNeeded(to menu: NSMenu) {
+        guard let notice = PHTVVietnameseInputMethodGuard.shared.notice else { return }
+
+        let header = NSMenuItem(title: notice.title, action: nil, keyEquivalent: "")
+        header.isEnabled = false
+        header.image = sfImage("keyboard.badge.ellipsis")
+        menu.addItem(header)
+
+        if let layoutName = notice.layoutName {
+            let item = NSMenuItem(
+                title: L("Chuyển sang bàn phím \(layoutName)"),
+                action: #selector(useLatinLayout),
+                keyEquivalent: "")
+            item.target = self
+            item.indentationLevel = 1
+            menu.addItem(item)
+        }
+
+        let hint = NSMenuItem(title: notice.hint, action: nil, keyEquivalent: "")
+        hint.isEnabled = false
+        hint.indentationLevel = 1
+        menu.addItem(hint)
+        menu.addItem(.separator())
+    }
+
+    @objc private func useLatinLayout() {
+        PHTVVietnameseInputMethodGuard.shared.useLatinLayout()
     }
 
     /// Quits the app holding Secure Input, as ⌘Q would: it may ask to save

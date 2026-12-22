@@ -160,6 +160,8 @@ final class PHTVInputSourceLanguageService: NSObject {
 
         let languages = inputSourceProperty(inputSource, kTISPropertyInputSourceLanguages) as? [String]
         let refreshedLanguage = languages?.first
+        PHTVVietnameseInputMethodGuard.noteCurrentSource(
+            composesVietnamese: inputSource.phtvDescriptor?.composesVietnamese == true)
 
         languageCacheState.lock.lock()
         if let refreshedLanguage {

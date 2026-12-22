@@ -53,6 +53,7 @@ private func phtvInputSourceProperty(_ inputSource: TISInputSource, _ key: CFStr
     @objc func handleInputSourceChanged(_ notification: Notification) {
         _ = notification
         PHTVManager.invalidateLayoutCache()
+        PHTVVietnameseInputMethodGuard.shared.refresh(reason: "changed")
         syncCurrentInputSourceState(reason: "changed")
         notifyInputSourcePresentationChanged()
     }
@@ -109,6 +110,7 @@ private func phtvInputSourceProperty(_ inputSource: TISInputSource, _ key: CFStr
             NSLog("[InputSource] Started monitoring input source changes")
         }
 
+        PHTVVietnameseInputMethodGuard.shared.refresh(reason: "monitoring-start")
         syncCurrentInputSourceState(reason: "monitoring-start")
         notifyInputSourcePresentationChanged()
     }

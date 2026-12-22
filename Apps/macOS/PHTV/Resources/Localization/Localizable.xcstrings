@@ -996,6 +996,26 @@
         }
       }
     },
+    "Bộ gõ %@ bật cùng PHTV làm sai chữ. Muốn dùng nó thì chọn Tiếng Anh ở dưới." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Using the %@ input method together with PHTV garbles text. To type with it instead, choose English below."
+          }
+        }
+      }
+    },
+    "Bộ gõ %@ của macOS đang bật" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The %@ input method in macOS is on"
+          }
+        }
+      }
+    },
     "Bộ gõ tiếng Việt cho macOS" : {
       "localizations" : {
         "en" : {
@@ -1155,6 +1175,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Switch to %@ and back"
+          }
+        }
+      }
+    },
+    "Chuyển sang bàn phím %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change to the %@ keyboard"
           }
         }
       }
@@ -5228,6 +5258,26 @@
         }
       }
     },
+    "PHTV đang nhường để không gõ trùng." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PHTV is standing aside so that keys are not handled twice."
+          }
+        }
+      }
+    },
+    "PHTV đang nhường để không gõ trùng. Thêm bàn phím ABC trong Cài đặt hệ thống › Bàn phím rồi chọn nó." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PHTV is standing aside so that keys are not handled twice. Add the ABC keyboard in System Settings › Keyboard, then select it."
+          }
+        }
+      }
+    },
     "PHTV đang tự khởi động lại" : {
       "localizations" : {
         "en" : {
@@ -8210,6 +8260,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Set the beep volume"
+          }
+        }
+      }
+    },
+    "Đã chuyển bàn phím macOS về %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS keyboard changed to %@"
           }
         }
       }

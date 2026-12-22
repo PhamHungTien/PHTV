@@ -522,7 +522,8 @@ struct BugReportView: View {
               let localizedName = TISGetInputSourceProperty(inputSource, kTISPropertyLocalizedName) else {
             return "Unknown"
         }
-        return Unmanaged<CFString>.fromOpaque(localizedName).takeUnretainedValue() as String
+        let name = Unmanaged<CFString>.fromOpaque(localizedName).takeUnretainedValue() as String
+        return "\(name) (\(inputSource.phtvDescriptor?.identifier ?? "?"))"
     }
 
     // MARK: - Runtime Info Helpers
@@ -738,6 +739,7 @@ struct BugReportView: View {
             - **macOS:** \(macOS)
             - **Chip:** \(getChipInfo())
             - **Bàn phím:** \(getCurrentKeyboardLayout())
+            - **Bộ gõ tiếng Việt khác trong macOS:** \(PHTVVietnameseInputMethodGuard.shared.reportDescription)
 
             ## ⚙️ Cài đặt hiện tại
             - **Chế độ:** \(appState.isEnabled ? "🇻🇳 Tiếng Việt" : "🇬🇧 English")
@@ -938,6 +940,8 @@ struct BugReportView: View {
             report += "- **Chế độ:** \(appState.isEnabled ? "🇻🇳 Tiếng Việt" : "🇬🇧 English")\n"
             report += "- **Kiểu gõ:** \(appState.inputMethod.rawValue)\n"
             report += "- **Bảng mã:** \(appState.codeTable.rawValue)\n"
+            report += "- **Bàn phím:** \(getCurrentKeyboardLayout())\n"
+            report += "- **Bộ gõ tiếng Việt khác trong macOS:** \(PHTVVietnameseInputMethodGuard.shared.reportDescription)\n"
             report += "- **Secure Input:** \(PHTVSecureInputMonitor.shared.reportDescription())\n"
             report += "- **Typing:** \(PHTVTypingContextDiagnostics.shared.lastSummary ?? "-")\n"
             report += "- **Event Tap Recovery:** \(PHTVEventTapService.diagnosticSnapshot().reportDescription)\n"

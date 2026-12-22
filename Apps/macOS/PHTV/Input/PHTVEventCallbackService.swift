@@ -717,6 +717,11 @@ final class PHTVEventCallbackService {
             }
         }
 
+        // Two Vietnamese input methods must not compose the same keys.
+        if PHTVVietnameseInputMethodGuard.leavesKeyToOtherInputMethod() {
+            return Unmanaged.passUnretained(event)
+        }
+
         // Handle keyboard
         if type == .keyDown {
             return handleKeyDown(proxy: proxy,
