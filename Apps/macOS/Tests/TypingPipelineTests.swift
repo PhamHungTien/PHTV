@@ -1,0 +1,306 @@
+import CoreGraphics
+import XCTest
+@testable import PHTV
+
+/// The same keys through everything between the keyboard and an app: the event
+/// callback, the choices it makes for that app, and the events PHTV types.
+/// Whatever the app, the text must be what the engine alone would write.
+@MainActor
+final class TypingPipelineTests: XCTestCase {
+    private typealias Setup = TypingSimulator.Setup
+    private typealias Key = TypingSimulator.Key
+
+    /// Understands only what every text field does.
+    private final class TextField {
+        private(set) var units: [UInt16]
+        private var selected = 0
+        /// Chrome and others delete a letter together with its marks.
+        private let deletesMarksWithLetter: Bool
+
+        init(_ text: String, deletesMarksWithLetter: Bool = false) {
+            units = Array(text.utf16)
+            self.deletesMarksWithLetter = deletesMarksWithLetter
+        }
+
+        var text: String { String(decoding: units, as: UTF16.self) }
+
+        private func deleteBackward() {
+            guard selected == 0 else {
+                units.removeLast(selected)
+                return
+            }
+            while deletesMarksWithLetter, let last = units.last, (0x0300...0x036F).contains(last) { units.removeLast() }
+            if !units.isEmpty { units.removeLast() }
+        }
+
+        func receive(_ event: CGEvent, _ type: CGEventType) {
+            guard type == .keyDown else { return }
+            let code = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
+            let isShifted = event.flags.contains(.maskShift)
+            switch code {
+            case KEY_DELETE: deleteBackward()
+            case KeyCode.leftArrow where isShifted:
+                selected = min(selected + 1, units.count)
+                return
+            case KEY_ESC, 58: return
+            case KEY_A, KEY_SPACE:
+                // Text, or the key itself. The event of a key does not know Shift.
+                var length = 0
+                var typed = [UniChar](repeating: 0, count: 64)
+                event.keyboardGetUnicodeString(maxStringLength: 64, actualStringLength: &length, unicodeString: &typed)
+                units.removeLast(selected)
+                units += isShifted && code == KEY_A ? Array("A".utf16) : Array(typed.prefix(length))
+            default:
+                units.removeLast(selected)
+                units.append(EngineMacroKeyMap.character(for: UInt32(code) | (isShifted ? EngineBitMask.caps : 0)))
+            }
+            selected = 0
+        }
+    }
+
+    private static let apps = [
+        "com.apple.TextEdit", "com.apple.Safari", "com.google.Chrome", "org.mozilla.firefox", "com.microsoft.edgemac",
+        "com.coccoc.browser", "com.slidepad.slidepad", "com.apple.mail", "com.microsoft.Outlook", "com.microsoft.Word",
+        "com.microsoft.Excel", "com.microsoft.teams2", "com.vng.zalo", "com.tinyspeck.slackmacgap", "com.hnc.Discord",
+        "net.whatsapp.WhatsApp", "notion.id", "com.figma.Desktop", "com.microsoft.VSCode", "com.qoder.ide",
+        "com.jetbrains.intellij", "com.sublimetext.3", "texstudio", "com.adobe.Photoshop", "com.blackmagic-design.DaVinciResolve",
+        "com.apple.Spotlight", "com.raycast.macos", "com.alfredapp.Alfred", "com.apple.launchpad",
+        "com.apple.Terminal", "com.mitchellh.ghostty",
+    ]
+
+    /// For a longer search, or for other keys:
+    /// TEST_RUNNER_PHTV_ROUNDS=300 TEST_RUNNER_PHTV_SEED=1 xcodebuild test …
+    private static func number(_ name: String) -> UInt64? {
+        ProcessInfo.processInfo.environment[name].flatMap { UInt64($0) }
+    }
+
+    private var nextPID: Int32 = 4_000_000
+    private var restore: [() -> Void] = []
+
+    override func setUp() async throws {
+        try await super.setUp()
+        typealias Runtime = PHTVEngineRuntimeFacade
+        let settings = Runtime.eventDispatchSettingsSnapshot()
+        let stepByStep = Runtime.isSendKeyStepByStepEnabled()
+        restore = [
+            { Runtime.setCurrentLanguage(settings.language) },
+            { Runtime.setSwitchKeyStatus(settings.switchKeyStatus) },
+            { Runtime.setSwitchKey2Status(settings.switchKey2Status) },
+            { Runtime.setPauseKeyEnabled(settings.pauseKeyEnabled) },
+            { Runtime.setOtherLanguageMode(settings.otherLanguage) },
+            { Runtime.setFixRecommendBrowser(settings.fixRecommendBrowser) },
+            { Runtime.setSendKeyStepByStepEnabled(stepByStep) },
+            {
+                Runtime.setEmojiHotkeySettings(
+                    settings.enableEmojiHotkey, settings.emojiHotkeyModifiers, settings.emojiHotkeyKeyCode)
+            },
+        ]
+        Runtime.setSwitchKeyStatus(Int32(KeyCode.noKey))
+        Runtime.setSwitchKey2Status(Int32(KeyCode.noKey))
+        Runtime.setEmojiHotkeySettings(0, 0, 0)
+        Runtime.setPauseKeyEnabled(0)
+        Runtime.setOtherLanguageMode(0)
+        Runtime.setFixRecommendBrowser(1)
+        TypingSimulator.loadDictionaries()
+        PHTVKeyEventSenderService.initializeEventSource()
+        PHTVModifierRuntimeStateService.resetTransientHotkeyState(savedLanguage: 1)
+    }
+
+    override func tearDown() async throws {
+        PHTVKeyEventSenderService.testReceiver.withLockUnchecked { $0 = nil }
+        PHTVAppContextService.invalidateFrontmostBundleCache()
+        Setup().apply()
+        restore.forEach { $0() }
+        PHTVEngineSessionService.requestNewSessionInternal(allowUppercasePrime: false)
+        try await super.tearDown()
+    }
+
+    private func document(typing keys: [Key], in app: String, startsNewWord: Bool = true) -> TextField {
+        nextPID += 1
+        let field = TextField("xin ", deletesMarksWithLetter: PHTVAppDetectionService.containsUnicodeCompound(app))
+        PHTVKeyEventSenderService.testReceiver.withLockUnchecked { $0 = { field.receive($0, $0.type) } }
+        if startsNewWord { PHTVEngineSessionService.requestNewSessionInternal(allowUppercasePrime: false) }
+        var isOptionDown = false
+        for key in keys {
+            PHTVAppContextService.updateFrontmostBundleCache(app)
+            PHTVCacheStateService.setTestBundleId(app, forPID: nextPID)
+            if key.code == 58 {
+                isOptionDown.toggle()
+                let event = CGEvent(keyboardEventSource: nil, virtualKey: 58, keyDown: isOptionDown)!
+                event.flags = isOptionDown ? .maskAlternate : []
+                _ = PHTVEventCallbackService.handle(
+                    proxy: OpaquePointer(bitPattern: 1)!, type: .flagsChanged, event: event, refcon: nil)
+                continue
+            }
+            for type in [CGEventType.keyDown, .keyUp] {
+                let event = CGEvent(keyboardEventSource: nil, virtualKey: key.code, keyDown: type == .keyDown)!
+                event.flags = key.isShifted ? .maskShift : []
+                let character = EngineMacroKeyMap.character(for: UInt32(key.code) | (key.isShifted ? EngineBitMask.caps : 0))
+                var text = key.text.map { Array($0.utf16) } ?? (character == 0 ? [] : [character])
+                if !text.isEmpty { event.keyboardSetUnicodeString(stringLength: text.count, unicodeString: &text) }
+                event.setIntegerValueField(.eventTargetUnixProcessID, value: Int64(nextPID))
+                if PHTVEventCallbackService.handle(
+                    proxy: OpaquePointer(bitPattern: 1)!, type: type, event: event, refcon: nil) != nil {
+                    field.receive(event, type)
+                }
+            }
+        }
+        return field
+    }
+
+    /// The text in one of the older code tables, as the font of that table
+    /// expects it.
+    private static func encode(_ text: String, codeTable: Int) -> [UInt16] {
+        text.flatMap { character -> [UInt16] in
+            for (key, codes) in vnCodeTable[0] {
+                guard let index = codes.firstIndex(of: character.utf16.first!) else { continue }
+                let item = PHTVTextOutputEncoder.item(
+                    UInt32(vnCodeTable[codeTable][key]![index]) | EngineBitMask.charCode, codeTable: Int32(codeTable))!
+                return [item.first] + (item.second.map { [$0] } ?? [])
+            }
+            return Array(String(character).utf16)
+        }
+    }
+
+    private func check(_ setup: Setup, in app: String, rounds: Int, stepByStep: Bool = false, codeTable: Int = 0) {
+        setup.apply()
+        engineInitialize()
+        PHTVEngineRuntimeFacade.setSendKeyStepByStepEnabled(stepByStep)
+        var generator = TypingSimulator.Generator(state: Self.number("PHTV_SEED") ?? 20_261_222)
+        for _ in 0..<rounds {
+            let keys = TypingSimulator.randomKeys(vni: setup.inputType == 1, count: 24, using: &generator)
+            let expected = (try? TypingSimulator.type(keys, after: "xin ")) ?? "?"
+            PHTVEngineRuntimeFacade.setCurrentCodeTable(Int32(codeTable))
+            let field = document(typing: keys, in: app)
+            PHTVEngineRuntimeFacade.setCurrentCodeTable(0)
+            // Some apps get the letters of table 3 in one piece.
+            let isRight = codeTable == 3
+                ? field.text.precomposedStringWithCanonicalMapping == expected
+                : field.units == Self.encode(expected, codeTable: codeTable)
+            if !isRight {
+                XCTFail("""
+                    \(app), \(setup.name), code table \(codeTable): \(TypingSimulator.name(of: keys)) → \
+                    [\(field.text)], not [\(String(decoding: Self.encode(expected, codeTable: codeTable), as: UTF16.self))] ([\(expected)])
+                    """)
+                return
+            }
+        }
+    }
+
+    func testOlderCodeTables() {
+        for codeTable in 1...4 {
+            for app in ["com.apple.TextEdit", "com.google.Chrome", "com.microsoft.Word", "net.whatsapp.WhatsApp", "com.vng.zalo"] {
+                check(Setup(), in: app, rounds: 8, codeTable: codeTable)
+                check(Setup(name: "step by step"), in: app, rounds: 4, stepByStep: true, codeTable: codeTable)
+            }
+        }
+    }
+
+    func testEveryAppGetsTheSameText() {
+        let macros = [("btw", "by the way"), ("đc", "được"), ("tt", "thông tin")]
+            .map { MacroItem(shortcut: $0, expansion: $1) }
+        let setups = [
+            Setup(), Setup(name: "VNI", inputType: 1), Setup(name: "macros", macros: macros),
+            Setup(name: "not Vietnamese", restoreMode: .nonVietnamese, restoresWrongSpelling: 1),
+            Setup(name: "quick", quickTelex: 1, quickConsonants: 1),
+        ]
+        let rounds = Int(Self.number("PHTV_ROUNDS") ?? 4)
+        for app in Self.apps {
+            // PHTV waits between the keys it sends to a terminal.
+            let isTerminal = PHTVAppDetectionService.isTerminalApp(app)
+            for setup in isTerminal ? Array(setups.prefix(3)) : setups {
+                check(setup, in: app, rounds: isTerminal ? 1 : rounds)
+            }
+            check(Setup(name: "step by step", macros: macros), in: app, rounds: isTerminal ? 1 : rounds, stepByStep: true)
+        }
+    }
+
+    /// The word typed in one app is not next to the cursor of another, however
+    /// the user got there.
+    func testAnotherAppStartsANewWord() {
+        Setup().apply()
+        engineInitialize()
+        let first = document(typing: TypingSimulator.keys("toa"), in: "com.apple.TextEdit", startsNewWord: true)
+        let second = document(typing: TypingSimulator.keys("s"), in: "com.google.Chrome", startsNewWord: false)
+        XCTAssertEqual(first.text, "xin toa")
+        XCTAssertEqual(second.text, "xin s")
+    }
+
+    /// Snippet tools, password managers and dictation write with the A key or
+    /// the space bar, each event with a text of its own.
+    func testTextFromAnotherProgramStaysAsItIs() {
+        Setup(macros: [MacroItem(shortcut: "btw", expansion: "by the way")]).apply()
+        engineInitialize()
+        let text = "Haas: xin chào, baa  btw … https://a.vn/aaa?ww=ddd 20k aa"
+        for app in ["com.apple.TextEdit", "com.google.Chrome", "com.apple.Terminal"] {
+            for (code, length) in [(KEY_A, 1), (KEY_A, 20), (KEY_SPACE, 20)] {
+                let pieces = stride(from: 0, to: text.count, by: length).map { start in
+                    Key(code: code, text: String(text.dropFirst(start).prefix(length)))
+                }
+                let keys = TypingSimulator.keys("toa") + pieces + TypingSimulator.keys("s tieengs ")
+                XCTAssertEqual(document(typing: keys, in: app).text, "xin toa" + text + "s tiếng ", "\(app), key \(code), \(length)")
+            }
+        }
+    }
+
+    func testCommonWordsInBothLanguages() {
+        Setup().apply()
+        engineInitialize()
+        for text in ["cars ", "virus ", "for ", "first ", "was ", "market, ", "responsibilities "] {
+            XCTAssertEqual(document(typing: TypingSimulator.keys(text), in: "com.apple.TextEdit").text, "xin " + text)
+        }
+        XCTAssertEqual(document(typing: TypingSimulator.keys("chaof tieengs vieetj "), in: "com.apple.TextEdit").text, "xin chào tiếng việt ")
+    }
+
+    /// The key that gives the typed letters back can be Option on its own.
+    func testOptionGivesBackTheTypedLetters() {
+        Setup().apply()
+        engineInitialize()
+        let escapeKey = PHTVEngineRuntimeFacade.customEscapeKey()
+        defer { PHTVEngineRuntimeFacade.setCustomEscapeKey(escapeKey) }
+        PHTVEngineRuntimeFacade.setCustomEscapeKey(58)
+        let option = [Key(code: 58), Key(code: 58)]
+        for app in ["com.apple.TextEdit", "com.google.Chrome"] {
+            XCTAssertEqual(document(typing: TypingSimulator.keys("chaof") + option, in: app).text, "xin chaof", app)
+            XCTAssertEqual(document(typing: TypingSimulator.keys("chaof ") + option, in: app).text, "xin chào ", app)
+        }
+    }
+
+    func testSentencesStartWithACapitalInBothLanguages() {
+        for (language, keys, text) in [(Int32(1), "ok. xin chaof", "ok. Xin chào"), (0, "ok. hello", "ok. Hello")] {
+            Setup(capitalizesSentences: 1).apply()
+            engineInitialize()
+            PHTVEngineRuntimeFacade.setCurrentLanguage(language)
+            for app in ["com.apple.TextEdit", "com.google.Chrome"] {
+                XCTAssertEqual(document(typing: TypingSimulator.keys(keys), in: app).text, "xin " + text, app)
+            }
+        }
+    }
+
+    /// Return is not sent on: a launcher would open what it found for "btw".
+    func testAShortcutInALauncherKeepsTheKeyThatEndedIt() {
+        Setup(macros: [MacroItem(shortcut: "btw", expansion: "by the way")]).apply()
+        engineInitialize()
+        for app in ["com.apple.Spotlight", "com.raycast.macos"] {
+            XCTAssertEqual(document(typing: TypingSimulator.keys("btw x"), in: app).text, "xin by the way x", app)
+            XCTAssertEqual(document(typing: TypingSimulator.keys("btw,"), in: app).text, "xin by the way,", app)
+            XCTAssertEqual(document(typing: TypingSimulator.keys("btw") + [Key(code: KEY_RETURN)], in: app).text, "xin by the way", app)
+        }
+    }
+
+    func testEnglishModeOnlyExpandsShortcuts() {
+        Setup(macros: [MacroItem(shortcut: "btw", expansion: "by the way")]).apply()
+        engineInitialize()
+        PHTVEngineRuntimeFacade.setCurrentLanguage(0)
+        let usesMacros = PHTVEngineRuntimeFacade.useMacroInEnglishMode()
+        defer { PHTVEngineRuntimeFacade.setUseMacroInEnglishMode(usesMacros) }
+        PHTVEngineRuntimeFacade.setUseMacroInEnglishMode(1)
+        for app in ["com.apple.TextEdit", "com.google.Chrome", "com.apple.Terminal"] {
+            for (keys, text) in [("Tooi btw, ", "Tooi by the way, "), ("btx⌫w ", "by the way "), ("abtw ", "abtw "), ("vieetj ", "vieetj ")] {
+                XCTAssertEqual(document(typing: TypingSimulator.keys(keys), in: app).text, "xin " + text, app)
+            }
+        }
+        PHTVEngineRuntimeFacade.setUseMacroInEnglishMode(0)
+        XCTAssertEqual(document(typing: TypingSimulator.keys("btw "), in: "com.apple.TextEdit").text, "xin btw ")
+    }
+}

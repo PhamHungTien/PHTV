@@ -48,11 +48,6 @@ func phtvEngineSetCheckSpelling() {
     engineSetCheckSpelling()
 }
 
-@_cdecl("phtvEngineStartNewSession")
-func phtvEngineStartNewSession() {
-    engineStartNewSession()
-}
-
 @_cdecl("phtvEngineInitialize")
 func phtvEngineInitialize() {
     engineInitialize()

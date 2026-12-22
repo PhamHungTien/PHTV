@@ -23,6 +23,8 @@ private let trieNoChild: UInt32 = 0xFFFFFF
 // bit 26 = end-of-word) followed by one 32-bit section-relative byte offset
 // per present child in ascending letter order. ~10x smaller on disk.
 private let trieIsEndBit: UInt32 = 1 << 26
+// Bits 27-28 of a word's last node: how common the word is, 0 to 3.
+private let trieCommonnessShift: UInt32 = 27
 
 private enum BinaryTrieFormat {
     case pht4
@@ -167,23 +169,32 @@ private func trieContains(
     indices: UnsafePointer<UInt8>?,
     length: Int32
 ) -> Bool {
+    trieWordCommonness(state, indices: indices, length: length) != nil
+}
+
+/// Nil when the word is not in the dictionary.
+private func trieWordCommonness(
+    _ state: BinaryTrieRuntimeState?,
+    indices: UnsafePointer<UInt8>?,
+    length: Int32
+) -> Int32? {
     guard let state,
           let indices,
           length > 0,
           length <= 30 else {
-        return false
+        return nil
     }
 
     return state.data.withUnsafeBytes { rawBuffer in
         guard let baseAddress = rawBuffer.baseAddress?.assumingMemoryBound(to: UInt8.self) else {
-            return false
+            return nil
         }
 
         switch state.format {
         case .pht4:
-            return pht4Contains(state: state, baseAddress: baseAddress, indices: indices, length: Int(length))
+            return pht4Contains(state: state, baseAddress: baseAddress, indices: indices, length: Int(length)) ? 0 : nil
         case .pht5:
-            return pht5Contains(state: state, baseAddress: baseAddress, indices: indices, length: Int(length))
+            return pht5Commonness(state: state, baseAddress: baseAddress, indices: indices, length: Int(length))
         }
     }
 }
@@ -226,19 +237,19 @@ private func pht4Contains(
     return baseAddress[isEndOffset] != 0
 }
 
-private func pht5Contains(
+private func pht5Commonness(
     state: BinaryTrieRuntimeState,
     baseAddress: UnsafePointer<UInt8>,
     indices: UnsafePointer<UInt8>,
     length: Int
-) -> Bool {
+) -> Int32? {
     let sectionSize = state.data.count - trieHeaderSize
     var nodeOffset = 0
     var header: UInt32 = 0
 
     for i in 0...length {
         guard nodeOffset >= 0, nodeOffset + 4 <= sectionSize else {
-            return false
+            return nil
         }
         header = readUInt32LittleEndian(baseAddress, offset: trieHeaderSize + nodeOffset)
 
@@ -246,25 +257,26 @@ private func pht5Contains(
 
         let letter = indices[i]
         guard letter < 26 else {
-            return false
+            return nil
         }
 
         let letterBit = UInt32(1) << UInt32(letter)
         guard header & letterBit != 0 else {
-            return false
+            return nil
         }
 
         // Child slot = number of present children for letters below this one.
         let slot = (header & (letterBit - 1)).nonzeroBitCount
         let childFieldOffset = nodeOffset + 4 + slot * 4
         guard childFieldOffset + 4 <= sectionSize else {
-            return false
+            return nil
         }
 
         nodeOffset = Int(readUInt32LittleEndian(baseAddress, offset: trieHeaderSize + childFieldOffset))
     }
 
-    return header & trieIsEndBit != 0
+    guard header & trieIsEndBit != 0 else { return nil }
+    return Int32((header >> trieCommonnessShift) & 3)
 }
 
 @_cdecl("phtvDictionaryInitEnglish")
@@ -352,6 +364,16 @@ func phtvDictionaryContainsEnglishIndices(
     let state = dictionaryTrieState.englishTrieState
     dictionaryTrieLock.unlock()
     return trieContains(state, indices: indices, length: length) ? 1 : 0
+}
+
+/// 0 for a word that is rare or not in the dictionary, 3 for the most common.
+func phtvDictionaryEnglishCommonness(_ indices: [UInt8]) -> Int {
+    dictionaryTrieLock.lock()
+    let state = dictionaryTrieState.englishTrieState
+    dictionaryTrieLock.unlock()
+    return indices.withUnsafeBufferPointer {
+        Int(trieWordCommonness(state, indices: $0.baseAddress, length: Int32($0.count)) ?? 0)
+    }
 }
 
 @_cdecl("phtvDictionaryContainsVietnameseIndices")

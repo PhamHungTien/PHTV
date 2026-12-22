@@ -455,6 +455,7 @@ let vnVowelForMark: [UInt16: [[UInt16]]] = [
         [KEY_U, KEY_Y, KEY_T],
         [KEY_U, KEY_Y, KEY_P],
         [KEY_U, KEY_Y, KEY_N, KEY_H], [KEY_U, KEY_Y, KEY_H | END_CONSONANT_MASK],
+        [KEY_U, KEY_Y, KEY_C, KEY_H], [KEY_U, KEY_Y, KEY_K | END_CONSONANT_MASK],
         [KEY_U, KEY_T],
         [KEY_U, KEY_U],
         [KEY_U, KEY_A],
@@ -636,7 +637,6 @@ let vnQuickTelex: [UInt32: [UInt16]] = [
     UInt32(KEY_Q): [KEY_Q, KEY_U],
     UInt32(KEY_P): [KEY_P, KEY_H],
     UInt32(KEY_T): [KEY_T, KEY_H],
-    UInt32(KEY_U): [KEY_U, KEY_U],
 ]
 
 /// Character → engine key code map

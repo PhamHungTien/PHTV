@@ -66,6 +66,8 @@ final class PHTVVietnameseEngine {
 
     var keyStates: [UInt32] = Array(repeating: 0, count: ENGINE_MAX_BUFF)
     var stateIdx: Int = 0       // _stateIndex
+    /// False once the word took more keys than the buffer holds.
+    var keyStatesAreComplete = true
 
     var tempDisableKey: Bool = false
 
@@ -93,12 +95,18 @@ final class PHTVVietnameseEngine {
 
     var spaceCount: Int = 0
     var hasHandledMacro: Bool = false
+    /// macOS is about to put its own text in place of the current word.
+    var macOSReplacesWord = false
     var hasHandleQuickConsonant: Bool = false
     var willTempOffEngine: Bool = false
     var useSpellCheckingBefore: Bool = false
     var shouldUpperCaseEnglishRestore: Bool = false
     var autoEnglishSessionActive: Bool = false
     var hasQuickTelexExpansionInSession: Bool = false
+    /// A tone key was shown as a letter because it ends an English word.
+    private var tookToneKeyAsLetter = false
+    /// Off in the engine that tries the other reading of such a word.
+    private var takesToneKeysAsLetters = true
     var upperCaseStatus: UInt8 = 0
     var upperCaseNeedsSpaceConfirm: Bool = false
     var upperCaseEllipsisContinuation: Bool = false
@@ -188,8 +196,11 @@ final class PHTVVietnameseEngine {
         }
     }
 
+    /// The second key of a doubled consonant: cc → ch, nn → ng…
     @inline(__always)
-    func isQuickTelexKey(_ k: UInt16) -> Bool { vnQuickTelex[UInt32(k)] != nil }
+    func isQuickTelexKey(_ k: UInt16) -> Bool {
+        idx > 0 && chr(idx - 1) == k && vnQuickTelex[UInt32(k)] != nil
+    }
 
     // MARK: - Runtime bridge helpers
 
@@ -257,6 +268,7 @@ final class PHTVVietnameseEngine {
                 == EngineMacroSnippetType.systemTextReplacement,
            PHTVEngineRuntimeFacade.engineDataMatchedMacroIsExactMatch() {
             macroContent = []
+            macOSReplacesWord = true
             return false
         }
 
@@ -359,10 +371,15 @@ final class PHTVVietnameseEngine {
         return isVietnameseWordFromTypingWord(typingLength) || isVietnameseFromCanonicalTelex(typingLength)
     }
 
+    /// The raw keys can only stand in for the word when they cover all of it.
+    var canRestoreRawKeys: Bool {
+        idx > 0 && idx <= stateIdx && keyStatesAreComplete && longWordHelper.isEmpty
+    }
+
     func checkRestoreIfWrongSpelling(_ handleCode: Int32) -> Bool {
         // Never delete more composed characters than the retained raw keys can
         // reconstruct, including after focus changes or interrupted sessions.
-        guard idx > 0, idx <= stateIdx, idx <= typingWord.count,
+        guard canRestoreRawKeys, idx <= typingWord.count,
               stateIdx <= ENGINE_MAX_BUFF, stateIdx <= keyStates.count,
               stateIdx <= hData.count else { return false }
         for ii in 0..<min(idx, typingWord.count) {
@@ -647,10 +664,62 @@ final class PHTVVietnameseEngine {
         if stateIdx >= ENGINE_MAX_BUFF {
             for i in 0..<(ENGINE_MAX_BUFF - 1) { keyStates[i] = keyStates[i + 1] }
             keyStates[ENGINE_MAX_BUFF - 1] = UInt32(keyCode) | (isCaps ? CAPS_MASK : 0)
+            keyStatesAreComplete = false
         } else {
             keyStates[stateIdx] = UInt32(keyCode) | (isCaps ? CAPS_MASK : 0)
             stateIdx += 1
         }
+    }
+
+    /// The keys that type the word as it stands: every letter with its hat or
+    /// hook, then the tone. After a letter is deleted, or an earlier word is
+    /// picked up again, the keys really typed no longer match the text, and
+    /// restoring them would bring back letters the user took out.
+    func rebuildKeyStates() {
+        stateIdx = 0
+        keyStatesAreComplete = true
+        let isVNI = runtimeInputTypeSnapshot == 1
+        let word = typingWord.prefix(idx)
+        let allCaps = word.count > 1 && word.allSatisfy { ($0 & CAPS_MASK) != 0 }
+        var toneKey: UInt16?
+        for value in word {
+            let key = chrOf(value)
+            let isCaps = (value & CAPS_MASK) != 0
+            if (value & STANDALONE_MASK) != 0 && key == KEY_U && !isVNI {
+                insertState(KEY_W, isCaps)
+            } else {
+                insertState(key, isCaps)
+                if (value & TONE_MASK) != 0 {
+                    insertState(isVNI ? (key == KEY_D ? KEY_9 : KEY_6) : key, allCaps && !isVNI)
+                } else if (value & TONEW_MASK) != 0 {
+                    insertState(isVNI ? (key == KEY_A ? KEY_8 : KEY_7) : KEY_W, allCaps && !isVNI)
+                }
+            }
+            switch value & MARK_MASK {
+            case MARK1_MASK: toneKey = isVNI ? KEY_1 : KEY_S
+            case MARK2_MASK: toneKey = isVNI ? KEY_2 : KEY_F
+            case MARK3_MASK: toneKey = isVNI ? KEY_3 : KEY_R
+            case MARK4_MASK: toneKey = isVNI ? KEY_4 : KEY_X
+            case MARK5_MASK: toneKey = isVNI ? KEY_5 : KEY_J
+            default: break
+            }
+        }
+        if let toneKey { insertState(toneKey, allCaps && !isVNI) }
+    }
+
+    /// What a shortcut is compared with: all that was typed since the last
+    /// space. Rebuilt after an edit, when single steps can no longer follow it.
+    func rebuildMacroKeys() {
+        hMacroKey.removeAll()
+        hMacroRawKey.removeAll()
+        guard phtvRuntimeUseMacroEnabled() != 0, spaceCount == 0 else { return }
+        var earlier: [UInt32] = []
+        for state in typingStates.reversed() {
+            guard let first = state.first, chrOf(first) != KEY_SPACE else { break }
+            earlier.insert(contentsOf: state, at: 0)
+        }
+        hMacroKey = earlier + longWordHelper + typingWord.prefix(idx) + specialChar
+        hMacroRawKey = earlier + longWordHelper + keyStates.prefix(stateIdx) + specialChar
     }
 
     func saveWord() {
@@ -702,17 +771,19 @@ final class PHTVVietnameseEngine {
         guard !typingStates.isEmpty else { return }
         typingStatesData = typingStates.removeLast()
         guard !typingStatesData.isEmpty else { return }
-        let first = UInt16(typingStatesData[0] & CHAR_MASK)
-        if first == KEY_SPACE {
+        // Look at every character: a word can begin with a sign ("]giữa"),
+        // and so can the text of a shortcut.
+        if typingStatesData.allSatisfy({ $0 == UInt32(KEY_SPACE) }) {
             spaceCount = typingStatesData.count
             idx = 0
-        } else if kCharKeyCode.contains(first) {
+        } else if typingStatesData.allSatisfy({ $0 & ~(CAPS_MASK | CHAR_MASK) == 0 && kCharKeyCode.contains(chrOf($0)) }) {
             idx = 0
             specialChar = typingStatesData
             checkSpelling()
         } else {
             for i in 0..<typingStatesData.count { typingWord[i] = typingStatesData[i] }
             idx = typingStatesData.count
+            rebuildKeyStates()
             if isSpellCheckingEnabled() {
                 checkSpelling()
             } else {
@@ -721,20 +792,32 @@ final class PHTVVietnameseEngine {
         }
     }
 
-    func startNewSession() {
+    /// The word is finished: nothing typed next may change it. Only Backspace
+    /// opens it again, from the history.
+    private func closeWord() {
         idx = 0
-        hBPC = 0
-        hNCC = 0
-        tempDisableKey = false
         stateIdx = 0
+        keyStatesAreComplete = true
+        tempDisableKey = false
+        longWordHelper.removeAll()
         hasHandledMacro = false
         hasHandleQuickConsonant = false
         skipGrammarMarkNormalizationOnce = false
         shouldUpperCaseEnglishRestore = false
         autoEnglishSessionActive = false
         hasQuickTelexExpansionInSession = false
+        tookToneKeyAsLetter = false
+        if macOSReplacesWord {
+            typingStates.removeAll()
+            macOSReplacesWord = false
+        }
+    }
+
+    func startNewSession() {
+        closeWord()
+        hBPC = 0
+        hNCC = 0
         spaceCount = 0
-        longWordHelper.removeAll()
         upperCaseStatus = 0
         upperCaseNeedsSpaceConfirm = false
         upperCaseEllipsisContinuation = false
@@ -883,7 +966,8 @@ final class PHTVVietnameseEngine {
             outer: for i in stride(from: idx - 1, through: 0, by: -1) {
                 let c = chr(i)
                 if c == KEY_N || c == KEY_C || c == KEY_I || c == KEY_M || c == KEY_P || c == KEY_T {
-                    if i - 2 >= 0 && chr(i - 1) == KEY_O && chr(i - 2) == KEY_U {
+                    // "quới": the "u" belongs to "qu" and takes no hook.
+                    if i - 2 >= 0 && chr(i - 1) == KEY_O && chr(i - 2) == KEY_U && chr(i - 3) != KEY_Q {
                         let tonewI1 = typingWord[i - 1] & TONEW_MASK
                         let tonewI2 = typingWord[i - 2] & TONEW_MASK
                         if tonewI1 ^ tonewI2 != 0 {
@@ -977,16 +1061,14 @@ final class PHTVVietnameseEngine {
     func removeMark() {
         findAndCalculateVowel(forGrammar: true)
         isChanged = false
-        if idx > 0 {
-            for i in VSI...VEI {
-                if (typingWord[i] & MARK_MASK) != 0 {
-                    typingWord[i] &= ~MARK_MASK; isChanged = true
-                }
-            }
+        // A word whose only vowel is the "u" of "qu" has VSI after VEI.
+        let start = min(VSI, VEI)
+        for i in start..<min(idx, VEI + 1) where (typingWord[i] & MARK_MASK) != 0 {
+            typingWord[i] &= ~MARK_MASK; isChanged = true
         }
         if isChanged {
             hCode = HookCodeState.willProcess.rawValue; hBPC = 0
-            for i in stride(from: idx - 1, through: VSI, by: -1) {
+            for i in stride(from: idx - 1, through: start, by: -1) {
                 hBPC += 1; hData[idx - 1 - i] = get(typingWord[i])
             }
             hNCC = hBPC
@@ -1142,11 +1224,9 @@ final class PHTVVietnameseEngine {
 
         VWSM = VEI; hBPC = idx - VEI
 
-        if vowelCount == 3 && (
-            (chr(VSI) == KEY_O && chr(VSI+1) == KEY_A && chr(VSI+2) == KEY_I) ||
-            (chr(VSI) == KEY_U && chr(VSI+1) == KEY_Y && chr(VSI+2) == KEY_U) ||
-            (chr(VSI) == KEY_O && chr(VSI+1) == KEY_E && chr(VSI+2) == KEY_O) ||
-            (chr(VSI) == KEY_U && chr(VSI+1) == KEY_Y && chr(VSI+2) == KEY_A)) {
+        // Three vowels take the tone in the middle: "ngoáo", "khuỷu", "nguều".
+        // Only "uyê" takes it on the last one.
+        if vowelCount == 3 && !(chr(VSI) == KEY_U && chr(VSI+1) == KEY_Y && chr(VSI+2) == KEY_E) {
             VWSM = VSI + 1; hBPC = idx - VWSM
         } else if vowelCount >= 2 && chr(VEI) == KEY_Y {
             if vowelCount == 2 && chr(VSI) == KEY_U && chr(VSI + 1) == KEY_Y {
@@ -1269,7 +1349,9 @@ final class PHTVVietnameseEngine {
         findAndCalculateVowel()
         VWSM = 0
 
-        if vowelCount == 1 {
+        if vowelCount <= 1 {
+            // "gi" and "qu" inside a word leave the start of the vowel unset.
+            if vowelCount == 0 { VSI = VEI }
             VWSM = VEI; hBPC = idx - VEI
         } else {
             if phtvRuntimeUseModernOrthographyEnabled() == 0 { handleOldMark() } else { handleModernMark() }
@@ -1306,6 +1388,17 @@ final class PHTVVietnameseEngine {
 
     // MARK: - Insert D (EngineMarkHandlingInsertD.inc)
 
+    /// The word is a "d" and a whole rime, so a "d" typed last makes it "đ"
+    /// whatever the rime is: "duynhd", "điếng" as "diengsde".
+    private var takesLateD: Bool {
+        guard idx > 1, typingWord[0] & ~CAPS_MASK == UInt32(KEY_D) else { return false }
+        return PHTVVietnameseSyllable.bareRimes.contains(lowercaseText((1..<idx).map { chr($0) }))
+    }
+
+    private func lowercaseText(_ keys: [UInt16]) -> String {
+        String(decoding: keys.map { EngineMacroKeyMap.character(for: UInt32($0)) }, as: UTF16.self)
+    }
+
     func insertD(_ data: UInt16, _ isCaps: Bool) {
         hCode = HookCodeState.willProcess.rawValue; hBPC = 0
         var ii = idx - 1
@@ -1338,9 +1431,10 @@ final class PHTVVietnameseEngine {
             VEI == idx - 1 &&
             chr(idx - 1) == data &&
             (typingWord[idx - 1] & (MARK_MASK | TONE_MASK | TONEW_MASK)) == 0 &&
-            (data == KEY_A || data == KEY_E || data == KEY_O) &&
+            // "uê", "iê" and "uô" are rimes of their own and take the tone.
+            (data == KEY_A || (data == KEY_E && chr(idx - 2) == KEY_O)) &&
             (VSI..<(idx - 1)).contains { (typingWord[$0] & MARK_MASK) != 0 }
-        for ii in VSI...VEI { typingWord[ii] &= ~TONEW_MASK }
+        for ii in VSI...VEI { removeHook(at: ii) }
         hCode = HookCodeState.willProcess.rawValue; hBPC = 0
         var ii = idx - 1
         while ii >= 0 {
@@ -1370,6 +1464,16 @@ final class PHTVVietnameseEngine {
 
     // MARK: - Insert W (EngineMarkHandlingInsertW.inc)
 
+    /// Undoes the hook of one letter. A "w" typed on its own became "ư", so it
+    /// turns back into "w", not into a "u" nobody typed.
+    private func removeHook(at index: Int) {
+        if (typingWord[index] & STANDALONE_MASK) != 0 && chr(index) == KEY_U {
+            typingWord[index] = UInt32(KEY_W) | (typingWord[index] & CAPS_MASK)
+        } else {
+            typingWord[index] &= ~(TONEW_MASK | STANDALONE_MASK)
+        }
+    }
+
     func insertW(_ data: UInt16, _ isCaps: Bool) {
         isRestoredW = false
         findAndCalculateVowel()
@@ -1383,8 +1487,8 @@ final class PHTVVietnameseEngine {
             if both || withI || withA {
                 hCode = HookCodeState.restore.rawValue
                 for ii in VSI..<idx {
-                    typingWord[ii] &= ~TONEW_MASK
-                    hData[idx - 1 - ii] = get(typingWord[ii]) & ~STANDALONE_MASK
+                    removeHook(at: ii)
+                    hData[idx - 1 - ii] = get(typingWord[ii])
                 }
                 isRestoredW = true; tempDisableKey = true
             } else {
@@ -1427,8 +1531,8 @@ final class PHTVVietnameseEngine {
                 if shouldRestore {
                     hCode = HookCodeState.restore.rawValue
                     for ii in VSI..<idx {
-                        typingWord[ii] &= ~TONEW_MASK
-                        hData[idx - 1 - ii] = get(typingWord[ii]) & ~STANDALONE_MASK
+                        removeHook(at: ii)
+                        hData[idx - 1 - ii] = get(typingWord[ii])
                     }
                     isRestoredW = true; tempDisableKey = true
                 } else if hCode == HookCodeState.willProcess.rawValue {
@@ -1545,37 +1649,8 @@ final class PHTVVietnameseEngine {
     func handleMainKey(_ data: UInt16, _ isCaps: Bool) {
         if isKeyZ(data) {
             removeMark()
-            if !isChanged {
-                var hasToneW = false
-                for ii in 0..<idx where (typingWord[ii] & TONEW_MASK) != 0 { hasToneW = true; break }
-                if hasToneW {
-                    if isSpellCheckingEnabled() { checkSpelling(forceCheckVowel: true) }
-                    if spellingOK && spellingVowelOK {
-                        if isKeyS(data) { insertMark(MARK1_MASK) }
-                        else if isKeyF(data) { insertMark(MARK2_MASK) }
-                        else if isKeyR(data) { insertMark(MARK3_MASK) }
-                        else if isKeyX(data) { insertMark(MARK4_MASK) }
-                        else if isKeyJ(data) { insertMark(MARK5_MASK) }
-                        return
-                    }
-                    var markIndex = -1
-                    for ii in stride(from: idx - 1, through: 0, by: -1) where (typingWord[ii] & TONEW_MASK) != 0 {
-                        markIndex = ii; break
-                    }
-                    if markIndex >= 0 {
-                        typingWord[markIndex] &= ~MARK_MASK
-                        if isKeyS(data) { typingWord[markIndex] |= MARK1_MASK }
-                        else if isKeyF(data) { typingWord[markIndex] |= MARK2_MASK }
-                        else if isKeyR(data) { typingWord[markIndex] |= MARK3_MASK }
-                        else if isKeyX(data) { typingWord[markIndex] |= MARK4_MASK }
-                        else if isKeyJ(data) { typingWord[markIndex] |= MARK5_MASK }
-                        hCode = HookCodeState.willProcess.rawValue; hBPC = 0
-                        for ii in stride(from: idx - 1, through: 0, by: -1) { hBPC += 1; hData[idx - 1 - ii] = get(typingWord[ii]) }
-                        hNCC = hBPC; return
-                    }
-                }
-                insertKey(data, isCaps)
-            }
+            // No tone to remove: an ordinary letter (or digit).
+            if !isChanged { insertKey(data, isCaps) }
             return
         }
 
@@ -1592,7 +1667,9 @@ final class PHTVVietnameseEngine {
                 if !isCorect && idx - 2 >= 0 && chr(idx - 1) == KEY_D && isConsonant(chr(idx - 2)) { isCorect = true }
                 if isCorect { isChanged = true; insertD(data, isCaps); break }
             }
-            if !isChanged { insertKey(data, isCaps) }
+            if !isChanged {
+                if takesLateD { insertD(data, isCaps) } else { insertKey(data, isCaps) }
+            }
             return
         }
 
@@ -1704,7 +1781,7 @@ final class PHTVVietnameseEngine {
                         }
                         let cond7 = data == KEY_7 && chr(VEI) == KEY_A && (VEI - 1 >= 0 ? chr(VEI - 1) != KEY_U : true)
                         let cond8 = data == KEY_8 && (chr(VEI) == KEY_O || chr(VEI) == KEY_U)
-                        if cond7 || cond8 { break }
+                        if cond7 || cond8 { isChanged = false; break }
                     }
                     insertW(keyForAEO, isCaps)
                 }
@@ -1725,8 +1802,9 @@ final class PHTVVietnameseEngine {
     func handleQuickTelex(_ data: UInt16, _ isCaps: Bool) {
         guard let qt = vnQuickTelex[UInt32(data)] else { return }
         hasQuickTelexExpansionInSession = true
-        hCode = HookCodeState.willProcess.rawValue; hBPC = 1; hNCC = 2
-        hData[1] = UInt32(qt[0]) | (isCaps ? CAPS_MASK : 0)
+        // The first key of the pair is on screen already, with its own case.
+        hCode = HookCodeState.willProcess.rawValue
+        hBPC = 0; hNCC = 1; hExt = 4
         hData[0] = UInt32(qt[1]) | (isCaps ? CAPS_MASK : 0)
         insertKey(qt[1], isCaps, false)
     }
@@ -1736,17 +1814,16 @@ final class PHTVVietnameseEngine {
               let expansion = vnQuickTelex[UInt32(data)] else { return }
 
         let capsMask = isCaps ? CAPS_MASK : 0
-        // The transformed macro key mirrors the two characters visible in the
+        // The transformed macro key mirrors the characters visible in the
         // destination app, while the raw key preserves the shortcut the user
         // actually typed. If the raw shortcut matches, hMacroKey.count is also
         // the exact number of visible characters the hook must replace.
-        hMacroKey.append(UInt32(expansion[0]) | capsMask)
         hMacroKey.append(UInt32(expansion[1]) | capsMask)
         hMacroRawKey.append(UInt32(data) | capsMask)
     }
 
     func restoreToRawKeys() -> Bool {
-        guard stateIdx > 0 && idx > 0 else { return false }
+        guard canRestoreRawKeys else { return false }
         var hasTransforms = false
         for ii in 0..<idx where (typingWord[ii] & (MARK_MASK | TONE_MASK | TONEW_MASK | STANDALONE_MASK)) != 0 {
             hasTransforms = true; break
@@ -1773,6 +1850,7 @@ final class PHTVVietnameseEngine {
             hData[stateIdx - 1 - i] = rawKey
         }
         idx = stateIdx
+        rebuildMacroKeys()
         return true
     }
 
@@ -2315,7 +2393,106 @@ final class PHTVVietnameseEngine {
         return hasD
     }
 
-    func evaluateAutoRestoreEnglishDecision() -> (restoreStateIndex: Int, canAutoRestore: Bool, shouldRestore: Bool, customRestoreSlice: [UInt32]?) {
+    /// The keys spell an English word, and what Telex made of them says that
+    /// English was meant:
+    /// - no Vietnamese syllable is written like that: "market" is "mảket",
+    ///   "data" is "dât", "text" is "tẽt";
+    /// - it is a syllable no word uses, while the English one is common: "door";
+    /// - some keys left no trace: "cars" is "cá", "sorry" is "sory".
+    func prefersEnglishReading(_ keys: [UInt32], letterCount: Int, englishOnly: Bool) -> Bool {
+        // VNI marks are digits, so its letters always stay as typed.
+        guard runtimeInputTypeSnapshot != 1,
+              letterCount > 1, letterCount <= typingWord.count else { return false }
+        let word = Array(typingWord.prefix(letterCount))
+        guard word != keys,
+              detectorIsEnglishWord(keys, keys.count),
+              !detectorIsCustomVietnameseWord(keys) else { return false }
+        let commonness = detectorEnglishCommonness(keys)
+
+        guard hasVietnameseTransformsInTypingWord(letterCount) else {
+            let shownCommonness = detectorEnglishCommonness(word)
+            if commonness != shownCommonness { return commonness > shownCommonness }
+            // Typing a key twice is how its effect is undone: "off" for "of".
+            return commonness > 0 && !undoesOneKey(keys, word)
+        }
+
+        switch vietnameseSpelling(of: word, customOnsets: !englishOnly) {
+        case .impossible: return true
+        case .lacksTone where commonness > 0: return true
+        default: break
+        }
+        guard englishOnly, commonness > 0 else { return false }
+        return !isVietnameseFromCanonicalTelex(letterCount)
+            || hasUnusedKey(keys, word)
+            // "was": a "w" of its own is more often an English one than "ư".
+            || (commonness > 1 && (word[0] & STANDALONE_MASK) != 0)
+    }
+
+    private func undoesOneKey(_ keys: [UInt32], _ word: [UInt32]) -> Bool {
+        guard keys.count == word.count + 1 else { return false }
+        return (1..<keys.count).contains { index in
+            guard chrOf(keys[index]) == chrOf(keys[index - 1]) else { return false }
+            var once = keys
+            once.remove(at: index)
+            return once.map(chrOf) == word.map(chrOf)
+        }
+    }
+
+    /// Whether a key left nothing in the word: a tone that another one
+    /// replaced, or a hook that went away again.
+    private func hasUnusedKey(_ keys: [UInt32], _ word: [UInt32]) -> Bool {
+        let hookKeys = keys.count { chrOf($0) == KEY_W } - word.count { chrOf($0) == KEY_W }
+        var used = min(hookKeys, word.count { ($0 & TONEW_MASK) != 0 })
+        for value in word {
+            if (value & STANDALONE_MASK) == 0 || chrOf(value) != KEY_U { used += 1 }
+            if (value & TONE_MASK) != 0 { used += 1 }
+            if (value & MARK_MASK) != 0 { used += 1 }
+        }
+        return keys.count > used
+    }
+
+    private enum VietnameseSpelling {
+        case possible
+        /// Right but for the tone its ending asks for: "dât", "môt".
+        case lacksTone
+        case impossible
+    }
+
+    private func vietnameseSpelling(of word: [UInt32], customOnsets: Bool) -> VietnameseSpelling {
+        var letters = "", tone = PHTVVietnameseSyllable.Tone.level
+        for value in word {
+            let hat = (value & TONE_MASK) != 0, hook = (value & TONEW_MASK) != 0
+            switch chrOf(value) {
+            case KEY_A: letters += hat ? "â" : hook ? "ă" : "a"
+            case KEY_E: letters += hat ? "ê" : "e"
+            case KEY_O: letters += hat ? "ô" : hook ? "ơ" : "o"
+            case KEY_U: letters += hook ? "ư" : "u"
+            case KEY_D: letters += hat ? "đ" : "d"
+            case let key: letters += lowercaseText([key])
+            }
+            switch value & MARK_MASK {
+            case MARK1_MASK: tone = .acute
+            case MARK2_MASK: tone = .grave
+            case MARK3_MASK: tone = .hook
+            case MARK4_MASK: tone = .tilde
+            case MARK5_MASK: tone = .dot
+            default: break
+            }
+        }
+        var extraOnsets = customOnsets ? Set(phtvRuntimeCustomConsonantRows().map(lowercaseText)) : []
+        // A "w" typed first is an "ư", except in Simple Telex 1.
+        if runtimeInputTypeSnapshot != 2 { extraOnsets.remove("w") }
+        if PHTVVietnameseSyllable.isPossible(letters, tone: tone, extraOnsets: extraOnsets) { return .possible }
+        if tone == .level, PHTVVietnameseSyllable.isPossible(letters, tone: .acute, extraOnsets: extraOnsets) { return .lacksTone }
+        // Names such as "Đắk Lắk" are in the dictionary although no rule allows them.
+        return isVietnameseFromCanonicalTelex(word.count) ? .possible : .impossible
+    }
+
+    /// - Parameter wordIsFinished: a space or another break key ended the word;
+    ///   until then more letters may still make it Vietnamese.
+    func evaluateAutoRestoreEnglishDecision(
+        wordIsFinished: Bool
+    ) -> (restoreStateIndex: Int, canAutoRestore: Bool, shouldRestore: Bool, customRestoreSlice: [UInt32]?) {
         let englishStateIndex = getEnglishLookupStateLength()
         let isNonVietnameseMode = autoRestoreEnglishModeValue() == Int32(AutoRestoreEnglishMode.nonVietnamese.rawValue)
         let canRestoreAlphanumeric = isNonVietnameseMode && stateIdx > 1 && stateIdx <= keyStates.count &&
@@ -2332,6 +2509,7 @@ final class PHTVVietnameseEngine {
 
         guard phtvRuntimeAutoRestoreEnglishWordEnabled() != 0,
               idx > 0,
+              keyStatesAreComplete, longWordHelper.isEmpty,
               !isUppercaseDAbbreviation(),
               englishStateIndex > 1,
               canAutoRestore else {
@@ -2340,6 +2518,15 @@ final class PHTVVietnameseEngine {
 
         let keySlice = Array(keyStates.prefix(englishStateIndex))
         var shouldRestoreEnglish = false
+
+        if wordIsFinished, isPureLetter || isWithNumSuffix,
+           prefersEnglishReading(
+               keySlice,
+               letterCount: idx - (stateIdx - englishStateIndex),
+               englishOnly: !isNonVietnameseMode
+           ) {
+            return (restoreStateIndex, canAutoRestore, true, nil)
+        }
 
         let hasVietnameseDictionaryMatch = hasVietnameseDictionaryMatchForAutoRestore(
             keySlice,
@@ -2442,18 +2629,22 @@ final class PHTVVietnameseEngine {
             )
             return false
         }
+        let rawKeys = decision.customRestoreSlice ?? Array(keyStates.prefix(restoreCount))
+        // The word is on screen as typed: deleting and typing it again would
+        // only flicker.
+        guard rawKeys != Array(typingWord.prefix(idx)) else { return false }
 
         hCode = handleCode
         hBPC = idx
         hNCC = restoreCount
         hExt = extCode
-        for i in 0..<restoreCount {
-            let rawKey = decision.customRestoreSlice?[i] ?? keyStates[i]
+        for (i, rawKey) in rawKeys.enumerated() {
             typingWord[i] = rawKey
             hData[restoreCount - 1 - i] = rawKey
         }
         if snapshotUpperCaseFirstChar != 0 && phtvRuntimeUpperCaseExcludedForVietnamese() == 0 &&
            shouldUpperCaseEnglishRestore && restoreCount > 0 {
+            typingWord[0] |= CAPS_MASK
             hData[restoreCount - 1] |= CAPS_MASK
         }
         shouldUpperCaseEnglishRestore = false
@@ -2480,7 +2671,7 @@ final class PHTVVietnameseEngine {
             return nil
         }
 
-        let decision = evaluateAutoRestoreEnglishDecision()
+        let decision = evaluateAutoRestoreEnglishDecision(wordIsFinished: false)
         guard decision.canAutoRestore, decision.shouldRestore else {
             return nil
         }
@@ -2496,7 +2687,36 @@ final class PHTVVietnameseEngine {
         return restoreCount
     }
 
+    /// "hues" is an English word, so its "s" was shown as a letter. The "e"
+    /// of "huese" then says that Vietnamese was meant: compose the word after
+    /// all. Returns false when the keys do not add up to a Vietnamese word.
+    private func composeVietnameseAfterAll(_ data: UInt16) -> Bool {
+        guard tookToneKeyAsLetter, isKeyDouble(data) || isKeyW(data) || isKeyD(data),
+              keyStatesAreComplete, longWordHelper.isEmpty,
+              !detectorIsEnglishWord(Array(keyStates.prefix(stateIdx)), stateIdx) else { return false }
+
+        let other = PHTVVietnameseEngine()
+        other.takesToneKeysAsLetters = false
+        other.startNewSession()
+        var lengthBefore = 0
+        for key in keyStates.prefix(stateIdx) {
+            lengthBefore = other.idx
+            other.vKeyHandleEvent(event: .keyboard, state: .keyDown, data: chrOf(key),
+                                  capsStatus: (key & CAPS_MASK) != 0 ? 1 : 0, otherControlKey: false)
+        }
+        // The last key must have shaped a letter, not added one.
+        guard other.idx > 0, other.idx == lengthBefore,
+              other.isVietnameseFromCanonicalTelex(other.idx) else { return false }
+
+        typingWord = other.typingWord
+        idx = other.idx
+        tempDisableKey = other.tempDisableKey
+        tookToneKeyAsLetter = false
+        return true
+    }
+
     func shouldBypassSpecialKeyForEnglishWordConflict(_ data: UInt16) -> Bool {
+        guard takesToneKeysAsLetters else { return false }
         guard phtvRuntimeAutoRestoreEnglishWordEnabled() != 0 else { return false }
         guard autoRestoreEnglishModeValue() == Int32(AutoRestoreEnglishMode.englishOnly.rawValue) else {
             return false
@@ -2540,7 +2760,7 @@ final class PHTVVietnameseEngine {
             hMacroKey.removeAll(); hMacroRawKey.removeAll(); hasHandledMacro = false
             return
         }
-        if state == .mouseDown || (otherControlKey && !isCaps) {
+        if state == .mouseDown || otherControlKey {
             hMacroKey.removeAll(); hMacroRawKey.removeAll(); hasHandledMacro = false; willTempOffEngine = false
         } else if data == KEY_SPACE || isMacroBreakCode(data) {
             if !hasHandledMacro && (findMacro(&hMacroKey, &hMacroData) || (!hMacroRawKey.isEmpty && hMacroRawKey != hMacroKey && findMacro(&hMacroRawKey, &hMacroData))) {
@@ -2614,14 +2834,12 @@ final class PHTVVietnameseEngine {
             hCode = HookCodeState.doNothing.rawValue
         } else if phtvRuntimeAutoRestoreEnglishWordEnabled() != 0 && isAutoRestoreBreakKey {
             if isSpellCheckingEnabled() { checkSpelling(forceCheckVowel: true) }
-            let decision = evaluateAutoRestoreEnglishDecision()
+            let decision = evaluateAutoRestoreEnglishDecision(wordIsFinished: true)
             if applyAutoRestoreEnglishDecision(
                 decision,
                 handleCode: HookCodeState.restoreAndStartNewSession.rawValue
             ) {
-                idx = 0; stateIdx = 0
-            } else if decision.restoreStateIndex > 1 && decision.canAutoRestore && decision.shouldRestore {
-                startNewSession()
+                idx = hNCC
             } else if tempDisableKey && phtvRuntimeRestoreIfWrongSpellingEnabled() != 0 {
                 _ = checkRestoreIfWrongSpelling(HookCodeState.restoreAndStartNewSession.rawValue)
             }
@@ -2646,18 +2864,18 @@ final class PHTVVietnameseEngine {
         let previousUpperCaseNeedsSpaceConfirm = upperCaseNeedsSpaceConfirm
         let previousUpperCaseEllipsisContinuation = upperCaseEllipsisContinuation
 
-        if hCode == HookCodeState.doNothing.rawValue {
-            startNewSession(); setSpellCheckingEnabled(useSpellCheckingBefore); willTempOffEngine = false
-        } else if hCode == HookCodeState.replaceMacro.rawValue || hasHandleQuickConsonant {
-            idx = 0; hasHandledMacro = false
-        }
+        if hCode == HookCodeState.doNothing.rawValue { startNewSession() } else { closeWord() }
+        setSpellCheckingEnabled(useSpellCheckingBefore)
+        willTempOffEngine = false
 
         if phtvRuntimeUseMacroEnabled() != 0 {
-            if isCharKeyCode {
+            if !isCharKeyCode {
+                hMacroKey.removeAll(); hMacroRawKey.removeAll()
+            } else if hCode == HookCodeState.doNothing.rawValue {
                 hMacroKey.append(UInt32(data) | (isCaps ? CAPS_MASK : 0))
                 hMacroRawKey.append(UInt32(data) | (isCaps ? CAPS_MASK : 0))
             } else {
-                hMacroKey.removeAll(); hMacroRawKey.removeAll(); hasHandledMacro = false
+                rebuildMacroKeys()
             }
         }
 
@@ -2709,22 +2927,12 @@ final class PHTVVietnameseEngine {
             spaceCount += 1
         } else if phtvRuntimeAutoRestoreEnglishWordEnabled() != 0 && idx > 0 {
             if isSpellCheckingEnabled() { checkSpelling(forceCheckVowel: true) }
-            let decision = evaluateAutoRestoreEnglishDecision()
+            let decision = evaluateAutoRestoreEnglishDecision(wordIsFinished: true)
             if applyAutoRestoreEnglishDecision(
                 decision,
                 handleCode: HookCodeState.restore.rawValue
             ) {
-                // Save English raw key states so backspace can undo back through the word.
-                // Clear old history first (prevents mismatch when backspace restores prior words
-                // that are no longer at cursor position after the English restore).
-                typingStatesData.removeAll()
-                for i in 0..<hNCC { typingStatesData.append(typingWord[i]) }
-                typingStates.removeAll()
-                typingStates.append(typingStatesData)
-                spaceCount += 1; idx = 0; stateIdx = 0
-            } else if decision.restoreStateIndex > 1 && decision.canAutoRestore && decision.shouldRestore {
-                startNewSession()
-                hCode = HookCodeState.doNothing.rawValue
+                idx = hNCC
                 spaceCount += 1
             } else if tempDisableKey && !hasHandledMacro {
                 if !(phtvRuntimeRestoreIfWrongSpellingEnabled() != 0 && checkRestoreIfWrongSpelling(HookCodeState.restore.rawValue)) {
@@ -2761,6 +2969,7 @@ final class PHTVVietnameseEngine {
         if spaceCount == 1 {
             if !specialChar.isEmpty { saveSpecialChar() } else { saveWord() }
         }
+        closeWord()
         setSpellCheckingEnabled(useSpellCheckingBefore)
         willTempOffEngine = false
     }
@@ -2768,6 +2977,7 @@ final class PHTVVietnameseEngine {
     // MARK: - Delete handler
 
     func handleDelete() {
+        defer { rebuildMacroKeys() }
         hCode = HookCodeState.doNothing.rawValue; hExt = 2; tempDisableKey = false
         // After editing back into an auto-detected word, resume normal Telex
         // decisions for whatever the user types next.
@@ -2780,7 +2990,7 @@ final class PHTVVietnameseEngine {
             spaceCount -= 1
             if spaceCount == 0 { restoreLastTypingState() }
         } else {
-            if stateIdx > 0 { stateIdx -= 1 }
+            let shown = shownWord()
             if idx > 0 {
                 idx -= 1
                 if !longWordHelper.isEmpty {
@@ -2788,9 +2998,9 @@ final class PHTVVietnameseEngine {
                     typingWord[0] = longWordHelper.removeLast()
                     idx += 1
                 }
+                rebuildKeyStates()
                 if isSpellCheckingEnabled() { checkSpelling() }
             }
-            if phtvRuntimeUseMacroEnabled() != 0 && !hMacroKey.isEmpty { hMacroKey.removeLast(); if !hMacroRawKey.isEmpty { hMacroRawKey.removeLast() } }
             hBPC = 0; hNCC = 0; hExt = 2
             if idx == 0 {
                 let savedStatus = upperCaseStatus
@@ -2803,8 +3013,57 @@ final class PHTVVietnameseEngine {
                 specialChar.removeAll(); restoreLastTypingState()
             } else {
                 checkGrammar(deltaBackSpace: 1)
+                alignOutput(withShown: shown, key: KEY_DELETE)
             }
         }
+    }
+
+    // MARK: - Output check
+
+    /// The current word as the codes the app receives.
+    func shownWord() -> [UInt32] {
+        (longWordHelper + typingWord.prefix(idx)).map { value in
+            let code = get(value)
+            // Flags left on a plain letter would make the app drop it.
+            if (code & PURE_CHARACTER_MASK) != 0 { return code }
+            return (code & CHAR_CODE_MASK) != 0 ? code & (CHAR_CODE_MASK | CHAR_MASK) : code & (CAPS_MASK | CHAR_MASK)
+        }
+    }
+
+    /// The app must show exactly what the buffer holds. Every branch reports
+    /// its own edit, and one wrong count deletes text typed before this word
+    /// or leaves letters behind. So follow the reported edit on the word that
+    /// was shown; when it does not lead to the buffer, send the difference.
+    private func alignOutput(withShown shown: [UInt32], key: UInt16) {
+        let wanted = shownWord()
+        var result = shown
+        switch hCode {
+        case HookCodeState.doNothing.rawValue:
+            if key == KEY_DELETE { result.removeLast(min(1, result.count)) } else { result.append(UInt32(key) | (isCaps ? CAPS_MASK : 0)) }
+        case HookCodeState.willProcess.rawValue, HookCodeState.restore.rawValue:
+            guard hBPC <= result.count, hNCC <= hData.count else { result = []; break }
+            result.removeLast(hBPC)
+            for i in stride(from: hNCC - 1, through: 0, by: -1) { result.append(hData[i]) }
+            if hCode == HookCodeState.restore.rawValue { result.append(UInt32(key) | (isCaps ? CAPS_MASK : 0)) }
+        default:
+            return
+        }
+        guard result != wanted else { return }
+
+        let kept = zip(shown, wanted).prefix { $0 == $1 }.count
+        let deleted = shown.count - kept
+        let added = Array(wanted[kept...])
+        guard deleted <= ENGINE_MAX_BUFF, added.count <= hData.count else {
+            // Too long to replace: let the key through and forget the word.
+            startNewSession()
+            hCode = HookCodeState.doNothing.rawValue
+            return
+        }
+        hCode = HookCodeState.willProcess.rawValue
+        hBPC = deleted
+        hNCC = added.count
+        for (i, code) in added.reversed().enumerated() { hData[i] = code }
+        rebuildMacroKeys()
     }
 
     // MARK: - Main flow handler
@@ -2837,7 +3096,15 @@ final class PHTVVietnameseEngine {
     }
 
     func handleMainFlow(state: VKeyEventState, data: UInt16, otherControlKey: Bool) {
-        if willTempOffEngine { hCode = HookCodeState.doNothing.rawValue; hExt = 3; return }
+        if willTempOffEngine {
+            // These letters are not followed, so what came before them no
+            // longer says what is next to the cursor.
+            startNewSession()
+            specialChar.removeAll(); typingStates.removeAll()
+            hMacroKey.removeAll(); hMacroRawKey.removeAll()
+            hCode = HookCodeState.doNothing.rawValue; hExt = 3
+            return
+        }
 
         if spaceCount > 0 {
             hBPC = 0; hNCC = 0; hExt = 0
@@ -2854,6 +3121,7 @@ final class PHTVVietnameseEngine {
             saveSpecialChar()
         }
 
+        let shown = shownWord()
         insertState(data, isCaps)
         // Runs after the session bookkeeping above: a key typed right after a
         // space belongs to a new word, not to the one before it (issue #244).
@@ -2872,7 +3140,8 @@ final class PHTVVietnameseEngine {
                 allowVowelChangeDespiteTempDisable = hasToneOrDiacritic
             }
         }
-        var allowSpecialDespiteTempDisable = allowMarkDespiteTempDisable || allowVowelChangeDespiteTempDisable
+        var allowSpecialDespiteTempDisable = allowMarkDespiteTempDisable || allowVowelChangeDespiteTempDisable ||
+            (isKeyD(data) && takesLateD)
         if isSpellCheckingEnabled() && allowSpecialDespiteTempDisable {
             checkSpelling(forceCheckVowel: true)
             if tempDisableKey && allowMarkDespiteTempDisable {
@@ -2919,6 +3188,10 @@ final class PHTVVietnameseEngine {
             insertKey(data, isCaps)
         } else if immediateEnglishRestoreCount != nil {
             // The hook data already contains the complete raw English word.
+        } else if !bypassSpecialForEnglishConflict, composeVietnameseAfterAll(data) {
+            // `alignOutput` below sends what changes on screen.
+            hCode = HookCodeState.doNothing.rawValue; hBPC = 0; hNCC = 0; hExt = 3
+            isChanged = true
         } else if bypassSpecialForEnglishConflict || !isSpecialKey(data) || (tempDisableKey && !allowSpecialDespiteTempDisable) {
             if quickTelexEnabled && isQuickTelexKey(data) {
                 handleQuickTelex(data, isCaps)
@@ -2927,6 +3200,7 @@ final class PHTVVietnameseEngine {
             } else {
                 hCode = HookCodeState.doNothing.rawValue; hBPC = 0; hNCC = 0; hExt = 3
                 insertKey(data, isCaps)
+                if bypassSpecialForEnglishConflict && isMarkKey(data) { tookToneKeyAsLetter = true }
             }
         } else {
             hCode = HookCodeState.doNothing.rawValue; hBPC = 0; hNCC = 0; hExt = 3
@@ -2978,6 +3252,8 @@ final class PHTVVietnameseEngine {
             upperCaseNeedsSpaceConfirm = false
             upperCaseEllipsisContinuation = false
         }
+
+        alignOutput(withShown: shown, key: data)
 
         if isBracketKey(data) && (isBracketKey(UInt16(hData[0] & CHAR_MASK)) || runtimeInputTypeSnapshot == 2 || runtimeInputTypeSnapshot == 3) {
             if idx - (hCode == HookCodeState.willProcess.rawValue ? hBPC : 0) > 0 {

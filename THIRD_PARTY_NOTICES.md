@@ -14,6 +14,13 @@ dụng cho thành phần tương ứng.
 - [OpenKey](https://github.com/tuyenvm/OpenKey) — tham khảo engine bộ gõ tiếng
   Việt; xem giấy phép trong repository gốc.
 
+## Dữ liệu từ điển
+
+- [SCOWL](http://wordlist.aspell.net) — danh sách từ tiếng Anh thông dụng trong
+  `docs/dictionary/en_common.txt`, dùng để biết khi nào nên trả lại từ tiếng
+  Anh. Copyright 2000-2016 by Kevin Atkinson; toàn văn bản quyền và giấy phép:
+  [SCOWL_COPYRIGHT.txt](docs/dictionary/SCOWL_COPYRIGHT.txt).
+
 ## Nội dung và dịch vụ
 
 - [Unicode Emoji](https://unicode.org/emoji/) — dữ liệu và tên emoji theo

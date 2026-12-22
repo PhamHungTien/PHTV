@@ -18,6 +18,8 @@ import Darwin
 // Versus PHT4's fixed 79-byte nodes this shrinks the shipped dictionary ~10x.
 private let trieMagic = "PHT5"
 private let trieIsEndBit: UInt32 = 1 << 26
+// Bits 27-28 of a word's last node: how common the word is, 0 to 3.
+private let trieCommonnessShift: UInt32 = 27
 private let maxEnglishWords = Int.max
 private let maxEnglishLength = 45
 private let maxTelexLength = 30
@@ -69,6 +71,7 @@ private func printSection(_ title: String) {
 private struct TrieNode {
     var children: [Int?] = Array(repeating: nil, count: 26)
     var isEnd: Bool = false
+    var commonness: UInt32 = 0
 }
 
 private final class Trie {
@@ -76,7 +79,7 @@ private final class Trie {
     private(set) var wordCount = 0
 
     @discardableResult
-    func insert(_ word: String) -> Bool {
+    func insert(_ word: String, commonness: UInt32 = 0) -> Bool {
         var currentIndex = 0
 
         for scalar in word.unicodeScalars {
@@ -95,6 +98,7 @@ private final class Trie {
             }
         }
 
+        nodes[currentIndex].commonness = commonness
         if !nodes[currentIndex].isEnd {
             nodes[currentIndex].isEnd = true
             wordCount += 1
@@ -119,7 +123,7 @@ private final class Trie {
         var data = Data()
         data.reserveCapacity(runningOffset)
         for node in nodes {
-            var header: UInt32 = node.isEnd ? trieIsEndBit : 0
+            var header: UInt32 = node.isEnd ? trieIsEndBit | node.commonness << trieCommonnessShift : 0
             for (letter, child) in node.children.enumerated() where child != nil {
                 header |= UInt32(1) << UInt32(letter)
             }
@@ -327,6 +331,24 @@ private func parseLocalEnglishWordFile(_ fileURL: URL) -> (Set<String>, LocalSou
     )
 }
 
+/// `en_common.txt`: one word a line, followed by how common it is (1 to 3).
+/// Nil when a line cannot be read or a word appears twice.
+private func parseCommonEnglishWordFile(_ fileURL: URL) -> [String: UInt32]? {
+    guard let text = try? String(contentsOf: fileURL, encoding: .utf8) else { return nil }
+    var words: [String: UInt32] = [:]
+    for line in text.split(whereSeparator: \.isNewline) where !line.hasPrefix("#") {
+        let parts = line.split(separator: " ")
+        guard parts.count == 2,
+              let commonness = UInt32(parts[1]), (1...3).contains(commonness),
+              isASCIIAlphabetic(String(parts[0])), parts[0] == parts[0].lowercased(),
+              words.updateValue(commonness, forKey: String(parts[0])) == nil else {
+            print("  ✗ \(fileURL.lastPathComponent): cannot use the line \(line)")
+            return nil
+        }
+    }
+    return words
+}
+
 private func parseLocalVietnameseWordFile(_ fileURL: URL) -> (Set<String>, LocalSourceDiagnostics) {
     guard let text = try? String(contentsOf: fileURL, encoding: .utf8) else {
         return ([], LocalSourceDiagnostics(totalEntries: 0, uniqueEntries: 0, duplicateEntries: 0, invalidEntries: 0))
@@ -448,7 +470,10 @@ private func checkLocalDictionarySources(dictionarySourceDir: URL, strict: Bool)
     printLocalSourceDiagnostics(name: "en_words.txt", diagnostics: englishDiagnostics)
     printLocalSourceDiagnostics(name: "vi_words.txt", diagnostics: vietnameseDiagnostics)
 
-    let hasWords = !englishWords.isEmpty && !vietnameseWords.isEmpty
+    let commonWords = parseCommonEnglishWordFile(dictionarySourceDir.appendingPathComponent("en_common.txt")) ?? [:]
+    print("  en_common.txt: \(commonWords.count.formatted()) words")
+
+    let hasWords = !englishWords.isEmpty && !vietnameseWords.isEmpty && !commonWords.isEmpty
     if !hasWords {
         print("  ✗ Dictionary source files must contain at least one valid word each")
     }
@@ -529,13 +554,17 @@ private func buildEnglishDictionary(resourcesDir: URL, dictionarySourceDir: URL)
         return (false, [])
     }
 
-    let filteredWords = words
-    print("  No trimming needed: \(filteredWords.count.formatted()) words")
+    guard let commonWords = parseCommonEnglishWordFile(dictionarySourceDir.appendingPathComponent("en_common.txt")) else {
+        return (false, [])
+    }
+
+    let filteredWords = words.union(commonWords.keys)
+    print("  No trimming needed: \(filteredWords.count.formatted()) words, \(commonWords.count.formatted()) of them common")
 
     print("  Building trie with \(filteredWords.count.formatted()) unique words...")
     let trie = Trie()
     for word in filteredWords.sorted() {
-        trie.insert(word)
+        trie.insert(word, commonness: commonWords[word] ?? 0)
     }
 
     do {

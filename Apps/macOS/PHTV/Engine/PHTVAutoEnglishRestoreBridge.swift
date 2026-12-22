@@ -701,6 +701,22 @@ func phtvDetectorIsEnglishWordFromKeyStates(
     return detectorContainsEnglish(decoded.indices, length: length) ? 1 : 0
 }
 
+/// How common the English word typed by these keys is, 0 (rare or none) to 3.
+func detectorEnglishCommonness(_ keys: [UInt32]) -> Int {
+    guard let word = keys.withUnsafeBufferPointer({ buffer in
+        buffer.baseAddress.flatMap { decodeDetectorWord(keyStates: $0, length: buffer.count) }
+    }) else { return 0 }
+    return phtvDictionaryEnglishCommonness(word.indices)
+}
+
+/// The user added this word to their own Vietnamese dictionary.
+func detectorIsCustomVietnameseWord(_ keys: [UInt32]) -> Bool {
+    guard let word = keys.withUnsafeBufferPointer({ buffer in
+        buffer.baseAddress.flatMap { decodeDetectorWord(keyStates: $0, length: buffer.count) }
+    }) else { return false }
+    return detectorContainsCustomVietnamese(word.cString)
+}
+
 @_cdecl("phtvDetectorIsVietnameseWordFromKeyStates")
 func phtvDetectorIsVietnameseWordFromKeyStates(
     _ keyStates: UnsafePointer<UInt32>?,

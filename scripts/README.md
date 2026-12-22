@@ -53,6 +53,8 @@ Nguồn chuẩn được lưu tại:
 
 - `docs/dictionary/en_words.txt`
 - `docs/dictionary/vi_words.txt`
+- `docs/dictionary/en_common.txt`: từ tiếng Anh thông dụng và mức thông dụng
+  (3 cao nhất), ghi kèm vào `en_dict.bin`
 
 Các lệnh bảo trì:
 

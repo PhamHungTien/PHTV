@@ -1304,16 +1304,14 @@ final class EngineRegressionTests: XCTestCase {
         runSpaceCase("noob", customEnglish: ["noob"], expectRestore: true)
     }
 
-    func testBootDoesNotRestoreOnSpace() {
-        runSpaceCase("boot", expectRestore: false)
+    func testBootRestoresOnSpace() {
+        // "bôt" and "dât" lack the tone their endings ask for, so they are not Vietnamese.
+        runSpaceCase("boot", expectRestore: true)
     }
 
-    func testDataDoesNotRestoreOnSpace() {
-        runSpaceCase("data", expectRestore: false)
-    }
-
-    func testDataDoesNotRestoreOnComma() {
-        runWordBreakCase("data", expectRestore: false, breakKey: KEY_COMMA)
+    func testDataRestoresOnSpaceAndComma() {
+        runSpaceCase("data", expectRestore: true)
+        runWordBreakCase("data", expectRestore: true, breakKey: KEY_COMMA)
     }
 
     func testNoobRestoresOnComma() {
@@ -1331,12 +1329,10 @@ final class EngineRegressionTests: XCTestCase {
         runWordBreakCase("goodnotes", customEnglish: ["goodnotes"], expectRestore: true, breakKey: KEY_COMMA)
     }
 
-    func testAlnumInt1234RestoresOnSpaceInNonVietnameseMode() {
-        runSpaceCase("int1234", customEnglish: ["int"], expectRestore: true, autoRestoreMode: .nonVietnamese)
-    }
-
-    func testAlnumInt1234RestoresOnDotInNonVietnameseMode() {
-        runWordBreakCase("int1234", customEnglish: ["int"], expectRestore: true, autoRestoreMode: .nonVietnamese)
+    /// Nothing to restore: the word is on screen as it was typed.
+    func testAlnumInt1234IsLeftAloneInNonVietnameseMode() {
+        runSpaceCase("int1234", customEnglish: ["int"], expectRestore: false, autoRestoreMode: .nonVietnamese)
+        runWordBreakCase("int1234", customEnglish: ["int"], expectRestore: false, autoRestoreMode: .nonVietnamese)
     }
 
     func testUnknownNonEnglishWordRestoresOnlyInNonVietnameseMode() {
