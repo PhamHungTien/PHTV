@@ -141,21 +141,11 @@ extension TISInputSource {
 final class PHTVVietnameseInputMethodGuard {
     static let shared = PHTVVietnameseInputMethodGuard()
 
-    /// What the PHTV menu says about the other input method.
-    struct Notice: Equatable {
-        let title: String
-        let hint: String
-        /// The layout the menu offers to change to.
+    /// PHTV stands aside and only the user can change that.
+    struct Conflict: Equatable {
+        let explanation: String
+        /// The plain layout to change to; nil when none is turned on.
         let layoutName: String?
-    }
-
-    /// How long the menu explains a change PHTV made on its own.
-    static let noticeDuration: TimeInterval = 15 * 60
-
-    private struct Switch {
-        let date: Date
-        let from: PHTVInputSourceDescriptor
-        let to: PHTVInputSourceDescriptor
     }
 
     private let control: PHTVInputSourceControl
@@ -165,7 +155,6 @@ final class PHTVVietnameseInputMethodGuard {
     /// The other input method was chosen again and again: leave it alone
     /// until the user changes back from the menu.
     private var otherIsPreferred = false
-    private var lastSwitch: Switch?
     private(set) var switchCount = 0
 
     init(
@@ -235,26 +224,16 @@ final class PHTVVietnameseInputMethodGuard {
             return
         }
         switchCount += 1
-        lastSwitch = Switch(date: date, from: current, to: layout)
         publish(isSelected: false, stepsAside: false)
         log("\(reason): \(current.identifier) was on with PHTV, keyboard changed to \(layout.identifier)")
     }
 
-    var notice: Notice? {
-        if Self.stepsAside, let current = control.current(), current.composesVietnamese {
-            let layout = control.latinLayout()
-            return Notice(
-                title: L("Bộ gõ \(current.name) của macOS đang bật"),
-                hint: layout == nil
-                    ? L("PHTV đang nhường để không gõ trùng. Thêm bàn phím ABC trong Cài đặt hệ thống › Bàn phím rồi chọn nó.")
-                    : L("PHTV đang nhường để không gõ trùng."),
-                layoutName: layout?.name)
-        }
-        guard let lastSwitch, now().timeIntervalSince(lastSwitch.date) < Self.noticeDuration else { return nil }
-        return Notice(
-            title: L("Đã chuyển bàn phím macOS về \(lastSwitch.to.name)"),
-            hint: L("Bộ gõ \(lastSwitch.from.name) bật cùng PHTV làm sai chữ. Muốn dùng nó thì chọn Tiếng Anh ở dưới."),
-            layoutName: nil)
+    /// What the menu offers. A change PHTV made on its own is not shown.
+    var conflict: Conflict? {
+        guard Self.stepsAside, let current = control.current(), current.composesVietnamese else { return nil }
+        return Conflict(
+            explanation: L("Bộ gõ \(current.name) của macOS đang bật nên PHTV nhường để không gõ trùng."),
+            layoutName: control.latinLayout()?.name)
     }
 
     /// One line for bug reports: a report is written from PHTV's own window,

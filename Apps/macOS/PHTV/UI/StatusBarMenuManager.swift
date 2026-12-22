@@ -263,8 +263,12 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
     // MARK: - Menu Structure
 
     private func populate(_ menu: NSMenu) {
-        addSecureInputWarningIfNeeded(to: menu)
-        addOtherInputMethodNoticeIfNeeded(to: menu)
+        let alerts = alertItems()
+        if !alerts.isEmpty {
+            alerts.forEach(menu.addItem)
+            menu.addItem(.separator())
+        }
+
         addLanguagePicker(to: menu)
         menu.addItem(.separator())
 
@@ -305,75 +309,64 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         menu.addItem(quitItem)
     }
 
+    /// What keeps PHTV from typing right now, each with the step that ends it.
+    /// Nothing else may interrupt the menu: whatever PHTV can put right by
+    /// itself belongs in the log, not here.
+    private func alertItems() -> [NSMenuItem] {
+        var items: [NSMenuItem] = []
+        if appState.typingRuntimeHealth.phase == .accessibilityRequired {
+            items.append(actionItem(
+                L("Cấp quyền để gõ tiếng Việt..."), image: "exclamationmark.shield", sel: #selector(openAccessibilityPrefs)))
+        }
+        PHTVSecureInputMonitor.shared.refresh()
+        if let warning = PHTVSecureInputMonitor.shared.warning() {
+            items += self.items(for: warning)
+        }
+        if let conflict = PHTVVietnameseInputMethodGuard.shared.conflict {
+            items.append(item(for: conflict))
+        }
+        return items
+    }
+
     /// macOS withholds keystrokes from input methods while Secure Event Input
     /// is on. Name the app holding it and offer what usually releases it.
-    private func addSecureInputWarningIfNeeded(to menu: NSMenu) {
-        let monitor = PHTVSecureInputMonitor.shared
-        monitor.refresh()
-        guard let warning = monitor.warning() else { return }
-
+    func items(for warning: PHTVSecureInputWarning) -> [NSMenuItem] {
         let header = NSMenuItem(title: warning.title, action: nil, keyEquivalent: "")
         header.isEnabled = false
         header.image = sfImage("lock.fill")
-        header.toolTip = L("Khi Nhập liệu bảo mật bật, macOS chặn phím tới bộ gõ nên PHTV không thêm dấu được, khởi động lại PHTV cũng vậy. Thoát ứng dụng đang giữ chế độ này là cách chắc chắn để gõ lại.")
-        menu.addItem(header)
-
-        if let pid = warning.quitTargetPID, let name = warning.quitTargetName,
-           NSRunningApplication(processIdentifier: pid) != nil {
-            let item = NSMenuItem(
-                title: L("Thoát \(name)"),
-                action: #selector(quitSecureInputHolder(_:)),
-                keyEquivalent: "")
-            item.target = self
-            item.representedObject = NSNumber(value: pid)
-            item.indentationLevel = 1
-            menu.addItem(item)
-        }
+        var items = [header]
 
         if let pid = warning.switchTargetPID, let name = warning.switchTargetName,
            NSRunningApplication(processIdentifier: pid)?.bundleURL != nil {
-            let item = NSMenuItem(
-                title: L("Chuyển qua \(name) rồi quay lại"),
-                action: #selector(bounceSecureInputHolder(_:)),
-                keyEquivalent: "")
-            item.target = self
+            let item = actionItem(L("Mở \(name) rồi quay lại"), sel: #selector(bounceSecureInputHolder(_:)))
             item.representedObject = NSNumber(value: pid)
-            item.indentationLevel = 1
-            menu.addItem(item)
+            items.append(item)
         }
-
-        let hint = NSMenuItem(title: warning.hint, action: nil, keyEquivalent: "")
-        hint.isEnabled = false
-        hint.indentationLevel = 1
-        menu.addItem(hint)
-        menu.addItem(.separator())
+        if let pid = warning.quitTargetPID, let name = warning.quitTargetName,
+           NSRunningApplication(processIdentifier: pid) != nil {
+            let item = actionItem(L("Thoát \(name)"), sel: #selector(quitSecureInputHolder(_:)))
+            item.representedObject = NSNumber(value: pid)
+            items.append(item)
+        }
+        items.forEach { $0.toolTip = warning.hint }
+        return items
     }
 
-    /// The Vietnamese input method built into macOS cannot share keys with
-    /// PHTV. Say which one gives way, and offer the plain layout when it is PHTV.
-    private func addOtherInputMethodNoticeIfNeeded(to menu: NSMenu) {
-        guard let notice = PHTVVietnameseInputMethodGuard.shared.notice else { return }
-
-        let header = NSMenuItem(title: notice.title, action: nil, keyEquivalent: "")
-        header.isEnabled = false
-        header.image = sfImage("keyboard.badge.ellipsis")
-        menu.addItem(header)
-
-        if let layoutName = notice.layoutName {
-            let item = NSMenuItem(
-                title: L("Chuyển sang bàn phím \(layoutName)"),
-                action: #selector(useLatinLayout),
-                keyEquivalent: "")
-            item.target = self
-            item.indentationLevel = 1
-            menu.addItem(item)
+    /// PHTV stands aside for another Vietnamese input method: offer the plain
+    /// keyboard, which gives the keys back to PHTV.
+    func item(for conflict: PHTVVietnameseInputMethodGuard.Conflict) -> NSMenuItem {
+        let item = if let layoutName = conflict.layoutName {
+            actionItem(L("Chuyển sang bàn phím \(layoutName)"), image: "keyboard.badge.ellipsis", sel: #selector(useLatinLayout))
+        } else {
+            actionItem(L("Thêm bàn phím ABC..."), image: "keyboard.badge.ellipsis", sel: #selector(openKeyboardSettings))
         }
+        item.toolTip = conflict.explanation
+        return item
+    }
 
-        let hint = NSMenuItem(title: notice.hint, action: nil, keyEquivalent: "")
-        hint.isEnabled = false
-        hint.indentationLevel = 1
-        menu.addItem(hint)
-        menu.addItem(.separator())
+    @objc private func openKeyboardSettings() {
+        guard let url = phtvKeyboardSettingsURL else { return }
+        NSWorkspace.shared.open(url)
     }
 
     @objc private func useLatinLayout() {
@@ -440,7 +433,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
 
         if isEnglishLocked {
             let lockItem = NSMenuItem(
-                title: L("Đang khóa tiếng Anh trong ứng dụng này"),
+                title: L("Ứng dụng này luôn gõ tiếng Anh"),
                 action: nil,
                 keyEquivalent: ""
             )

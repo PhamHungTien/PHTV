@@ -82,8 +82,8 @@ final class VietnameseInputMethodGuardTests: XCTestCase {
         XCTAssertEqual(keyboard.selected, [Self.abc.identifier])
         XCTAssertEqual(keyboard.current, Self.abc)
         XCTAssertFalse(PHTVVietnameseInputMethodGuard.leavesKeyToOtherInputMethod())
-        XCTAssertEqual(inputGuard.notice?.title, L("Đã chuyển bàn phím macOS về \(Self.abc.name)"))
-        XCTAssertNil(inputGuard.notice?.layoutName)
+        // Put right without a word: nothing for the user to do.
+        XCTAssertNil(inputGuard.conflict)
     }
 
     func testEnglishModeLeavesTheOtherInputMethodAlone() {
@@ -94,7 +94,7 @@ final class VietnameseInputMethodGuardTests: XCTestCase {
         inputGuard.refresh(reason: "test")
 
         XCTAssertTrue(keyboard.selected.isEmpty)
-        XCTAssertNil(inputGuard.notice)
+        XCTAssertNil(inputGuard.conflict)
     }
 
     /// Without Accessibility access PHTV cannot type, and the input method of
@@ -127,8 +127,8 @@ final class VietnameseInputMethodGuardTests: XCTestCase {
         inputGuard.refresh(reason: "test")
 
         XCTAssertTrue(PHTVVietnameseInputMethodGuard.leavesKeyToOtherInputMethod())
-        XCTAssertNotNil(inputGuard.notice)
-        XCTAssertNil(inputGuard.notice?.layoutName)
+        XCTAssertNotNil(inputGuard.conflict)
+        XCTAssertNil(inputGuard.conflict?.layoutName)
     }
 
     func testPHTVStepsAsideWhenMacOSRefusesTheChange() {
@@ -139,7 +139,7 @@ final class VietnameseInputMethodGuardTests: XCTestCase {
         inputGuard.refresh(reason: "test")
 
         XCTAssertTrue(PHTVVietnameseInputMethodGuard.leavesKeyToOtherInputMethod())
-        XCTAssertEqual(inputGuard.notice?.layoutName, Self.abc.name)
+        XCTAssertEqual(inputGuard.conflict?.layoutName, Self.abc.name)
     }
 
     func testChoosingTheOtherInputMethodAgainAndAgainIsRespected() {
@@ -168,8 +168,9 @@ final class VietnameseInputMethodGuardTests: XCTestCase {
         XCTAssertTrue(PHTVVietnameseInputMethodGuard.leavesKeyToOtherInputMethod())
 
         // The menu item gives the keyboard back to PHTV.
-        XCTAssertEqual(inputGuard.notice?.layoutName, Self.abc.name)
+        XCTAssertEqual(inputGuard.conflict?.layoutName, Self.abc.name)
         inputGuard.useLatinLayout()
+        XCTAssertNil(inputGuard.conflict)
         XCTAssertEqual(keyboard.current, Self.abc)
         XCTAssertFalse(PHTVVietnameseInputMethodGuard.leavesKeyToOtherInputMethod())
     }
@@ -184,16 +185,6 @@ final class VietnameseInputMethodGuardTests: XCTestCase {
             keyboard.now += PHTVVietnameseInputMethodPolicy.switchWindow + 1
         }
         XCTAssertEqual(inputGuard.switchCount, 20)
-    }
-
-    func testMenuNoticeGoesAwayAfterAWhile() {
-        let keyboard = Keyboard(current: Self.simpleTelex)
-        let inputGuard = makeGuard(keyboard)
-        inputGuard.refresh(reason: "test")
-        XCTAssertNotNil(inputGuard.notice)
-
-        keyboard.now += PHTVVietnameseInputMethodGuard.noticeDuration + 1
-        XCTAssertNil(inputGuard.notice)
     }
 
     func testBugReportNamesTheOtherInputMethod() {

@@ -57,4 +57,33 @@ final class StatusBarMenuCoverageTests: VietnameseInterfaceTestCase {
         verify(menu)
     }
 
+    /// A menu is as wide as its longest title. 3.7.20 put a whole sentence at
+    /// the top and the menu became 656 points wide.
+    @MainActor
+    func testMenuStaysNarrowInEveryState() {
+        let me = ProcessInfo.processInfo.processIdentifier
+        for language in PHTVInterfaceLanguage.allCases {
+            PHTVLocalization.setChoice(.fixed(language))
+            PHTVLocalization.refresh()
+            let menu = NSMenu()
+            StatusBarMenuManager.shared.menuNeedsUpdate(menu)
+            XCTAssertLessThanOrEqual(menu.size.width, 300, language.rawValue)
+
+            var tracker = PHTVSecureInputTracker()
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            let holder = PHTVSecureInputService.Status(
+                isEnabled: true, ownerPID: me, ownerName: "Citrix Workspace for Universal Windows")
+            _ = tracker.observe(holder, frontmostPID: 1, frontmostName: "Finder", at: start)
+            let warning = tracker.warning(at: start.addingTimeInterval(60), frontmostPID: 1)
+            let blocked = StatusBarMenuManager.shared.items(for: warning!)
+            XCTAssertEqual(blocked.count, 3, "the app, opening it, quitting it")
+
+            let conflicts = ["ABC", "U.S. International – PC", nil].map {
+                StatusBarMenuManager.shared.item(for: .init(explanation: "", layoutName: $0))
+            }
+            let alerts = NSMenu()
+            (blocked + conflicts).forEach(alerts.addItem)
+            XCTAssertLessThanOrEqual(alerts.size.width, 340, language.rawValue)
+        }
+    }
 }

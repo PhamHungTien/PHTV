@@ -281,7 +281,7 @@ struct MacTextSettingsStepView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         Button(L("Mở Cài đặt Bàn phím")) {
-                            if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") {
+                            if let url = phtvKeyboardSettingsURL {
                                 openURL(url)
                             }
                         }

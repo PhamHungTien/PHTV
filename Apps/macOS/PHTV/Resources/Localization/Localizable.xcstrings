@@ -128,42 +128,12 @@
         }
       }
     },
-    "%@ giữ Nhập liệu bảo mật nên phím gõ trong đó không tới được PHTV. Thoát hẳn %@ (⌘Q) rồi mở lại." : {
+    "%@ đang chặn bộ gõ" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ holds Secure Input, so keys typed there never reach PHTV. Quit %@ completely (⌘Q) and open it again."
-          }
-        }
-      }
-    },
-    "%@ đang bật Nhập liệu bảo mật%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ turned on Secure Input%@"
-          }
-        }
-      }
-    },
-    "%@ đang chặn bộ gõ%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ is blocking typing%@"
-          }
-        }
-      }
-    },
-    "%@ đang giữ Nhập liệu bảo mật%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ is holding Secure Input%@"
+            "value" : "%@ is blocking typing"
           }
         }
       }
@@ -220,16 +190,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld h"
-          }
-        }
-      }
-    },
-    "%lld giờ %lld phút" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld h %lld min"
           }
         }
       }
@@ -996,22 +956,12 @@
         }
       }
     },
-    "Bộ gõ %@ bật cùng PHTV làm sai chữ. Muốn dùng nó thì chọn Tiếng Anh ở dưới." : {
+    "Bộ gõ %@ của macOS đang bật nên PHTV nhường để không gõ trùng." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Using the %@ input method together with PHTV garbles text. To type with it instead, choose English below."
-          }
-        }
-      }
-    },
-    "Bộ gõ %@ của macOS đang bật" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The %@ input method in macOS is on"
+            "value" : "The %@ input method in macOS is on, so PHTV stands aside: both would handle the same keys."
           }
         }
       }
@@ -1165,16 +1115,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quick clipboard conversion"
-          }
-        }
-      }
-    },
-    "Chuyển qua %@ rồi quay lại" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Switch to %@ and back"
           }
         }
       }
@@ -2058,12 +1998,12 @@
         }
       }
     },
-    "Có thể %@ đang giữ Nhập liệu bảo mật%@" : {
+    "Có thể %@ đang chặn bộ gõ" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ may be holding Secure Input%@"
+            "value" : "%@ may be blocking typing"
           }
         }
       }
@@ -2135,6 +2075,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grant the typing permission in Settings to start using PHTV."
+          }
+        }
+      }
+    },
+    "Cấp quyền để gõ tiếng Việt..." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grant typing permission..."
           }
         }
       }
@@ -3255,16 +3205,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Import/export text shortcuts"
-          }
-        }
-      }
-    },
-    "Khi Nhập liệu bảo mật bật, macOS chặn phím tới bộ gõ nên PHTV không thêm dấu được, khởi động lại PHTV cũng vậy. Thoát ứng dụng đang giữ chế độ này là cách chắc chắn để gõ lại." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "While Secure Input is on, macOS keeps keys away from input methods, so PHTV can't add tone marks, even after a restart. Quitting the app that holds it is the sure way to type again."
           }
         }
       }
@@ -4404,6 +4344,16 @@
         }
       }
     },
+    "Mở %@ rồi quay lại" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open %@ and return"
+          }
+        }
+      }
+    },
     "Mở Clipboard" : {
       "localizations" : {
         "en" : {
@@ -4937,12 +4887,12 @@
         }
       }
     },
-    "Nhập liệu bảo mật đang bật%@" : {
+    "Nhập liệu bảo mật đang bật" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Secure Input is on%@"
+            "value" : "Secure Input is on"
           }
         }
       }
@@ -5254,26 +5204,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "PHTV reopens by itself. If it doesn't, open PHTV once more."
-          }
-        }
-      }
-    },
-    "PHTV đang nhường để không gõ trùng." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PHTV is standing aside so that keys are not handled twice."
-          }
-        }
-      }
-    },
-    "PHTV đang nhường để không gõ trùng. Thêm bàn phím ABC trong Cài đặt hệ thống › Bàn phím rồi chọn nó." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PHTV is standing aside so that keys are not handled twice. Add the ABC keyboard in System Settings › Keyboard, then select it."
           }
         }
       }
@@ -6120,6 +6050,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add"
+          }
+        }
+      }
+    },
+    "Thêm bàn phím ABC..." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add the ABC keyboard..."
           }
         }
       }
@@ -8153,16 +8093,6 @@
         }
       }
     },
-    "Đang khóa tiếng Anh trong ứng dụng này" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "English is locked in this app"
-          }
-        }
-      }
-    },
     "Đang khởi động lại để nhận quyền mới" : {
       "localizations" : {
         "en" : {
@@ -8260,16 +8190,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Set the beep volume"
-          }
-        }
-      }
-    },
-    "Đã chuyển bàn phím macOS về %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS keyboard changed to %@"
           }
         }
       }
@@ -8812,36 +8732,6 @@
         }
       }
     },
-    "Ở đây vẫn gõ được. App nào không gõ được tiếng Việt thì thoát hẳn app đó rồi mở lại." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can still type here. If an app can't type Vietnamese, quit that app completely and open it again."
-          }
-        }
-      }
-    },
-    "Ở đây vẫn gõ được. Trong %@ thì không: thoát hẳn %@ (⌘Q) rồi mở lại." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can still type here, but not in %@: quit %@ completely (⌘Q) and open it again."
-          }
-        }
-      }
-    },
-    "Ở đây vẫn gõ được. Ứng dụng nào không gõ được tiếng Việt thì thoát hẳn %@ (⌘Q)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can still type here. In any app where Vietnamese doesn't work, quit %@ completely (⌘Q)."
-          }
-        }
-      }
-    },
     "Ủng hộ PHTV" : {
       "localizations" : {
         "en" : {
@@ -8918,6 +8808,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apps without auto-capitalization"
+          }
+        }
+      }
+    },
+    "Ứng dụng này luôn gõ tiếng Anh" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app always uses English"
           }
         }
       }

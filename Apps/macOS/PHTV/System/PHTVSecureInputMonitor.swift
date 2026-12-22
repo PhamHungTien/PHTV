@@ -49,9 +49,10 @@ enum PHTVKeyEvidence: Equatable {
     case missedTap
 }
 
-/// What the menu shows while Secure Input is on.
+/// What the menu shows while Secure Input keeps PHTV from typing.
 struct PHTVSecureInputWarning: Equatable {
     var title: String
+    /// The whole explanation, for tooltips.
     var hint: String
     /// The likely holder to bring forward and back, when it is not in front.
     var switchTargetPID: pid_t?
@@ -152,72 +153,55 @@ struct PHTVSecureInputTracker {
         return true
     }
 
+    /// What the menu says. Nothing before the lock shows, and nothing where
+    /// PHTV still gets the keys: there is no problem to solve then.
     func warning(at date: Date, frontmostPID: pid_t?, holderIsQuittable: Bool = true) -> PHTVSecureInputWarning? {
-        guard let hold else { return nil }
-        let held = heldDuration(at: date) ?? 0
-        let suffix = held >= Self.attentionDelay ? " · \(Self.menuDuration(held))" : ""
-        let frontPasses = frontmostPID.map { hold.passing[$0] != nil } ?? false
+        guard let hold, needsAttention(at: date, frontmostPID: frontmostPID) else { return nil }
         // The registry names the real holder: that app, wherever it is, is the
         // one to quit. Several blocked apps mean the block is system-wide.
-        if let holder = hold.reportedName, let holderPID = hold.reportedPID, !frontPasses {
+        if let holder = hold.reportedName, let holderPID = hold.reportedPID {
             let inFront = holderPID == frontmostPID
             let everywhere = hold.blocked.count >= 2 || !inFront
-            let quit = holderIsQuittable && held >= Self.attentionDelay
             var warning = PHTVSecureInputWarning(
-                title: L("\(holder) đang chặn bộ gõ\(suffix)"),
+                title: L("\(Self.menuName(holder)) đang chặn bộ gõ"),
                 hint: everywhere
                     ? L("\(holder)\(inFront ? "" : L(" (chạy nền)")) giữ Nhập liệu bảo mật nên mọi ứng dụng đều không gõ được tiếng Việt. Thoát hẳn \(holder) (⌘Q) để gõ lại.")
                     : L("Thường do ô mật khẩu trong \(holder). Rời ô đó mà vẫn vậy thì thoát hẳn \(holder) (⌘Q) rồi mở lại."))
-            if quit {
+            if holderIsQuittable {
                 warning.quitTargetPID = holderPID
-                warning.quitTargetName = holder
+                warning.quitTargetName = Self.menuName(holder)
             }
             if !inFront {
                 warning.switchTargetPID = holderPID
-                warning.switchTargetName = holder
+                warning.switchTargetName = Self.menuName(holder)
             }
             return warning
         }
-        if let pid = frontmostPID, let name = hold.blocked[pid] {
+        if let blocked = frontmostPID.flatMap({ hold.blocked[$0] }) ?? hold.blocked.values.sorted().first {
             return PHTVSecureInputWarning(
-                title: L("\(name) đang chặn bộ gõ\(suffix)"),
-                hint: L("\(name) giữ Nhập liệu bảo mật nên phím gõ trong đó không tới được PHTV. Thoát hẳn \(name) (⌘Q) rồi mở lại."))
-        }
-        if let pid = frontmostPID, hold.passing[pid] != nil {
-            if let holder = hold.reportedName, hold.reportedPID != pid {
-                return PHTVSecureInputWarning(
-                    title: L("\(holder) đang giữ Nhập liệu bảo mật\(suffix)"),
-                    hint: L("Ở đây vẫn gõ được. Ứng dụng nào không gõ được tiếng Việt thì thoát hẳn \(holder) (⌘Q)."))
-            }
-            if let blocked = hold.blocked.values.sorted().first {
-                return PHTVSecureInputWarning(
-                    title: L("\(blocked) đang chặn bộ gõ\(suffix)"),
-                    hint: L("Ở đây vẫn gõ được. Trong \(blocked) thì không: thoát hẳn \(blocked) (⌘Q) rồi mở lại."))
-            }
-            return PHTVSecureInputWarning(
-                title: L("Nhập liệu bảo mật đang bật\(suffix)"),
-                hint: L("Ở đây vẫn gõ được. App nào không gõ được tiếng Việt thì thoát hẳn app đó rồi mở lại."))
-        }
-        if let blocked = hold.blocked.values.sorted().first {
-            return PHTVSecureInputWarning(
-                title: L("\(blocked) đang chặn bộ gõ\(suffix)"),
+                title: L("\(Self.menuName(blocked)) đang chặn bộ gõ"),
                 hint: L("Phím gõ trong \(blocked) không tới được PHTV. Thoát hẳn \(blocked) (⌘Q) rồi mở lại."))
         }
         guard let name = hold.startName else {
             return PHTVSecureInputWarning(
-                title: L("Nhập liệu bảo mật đang bật\(suffix)"),
+                title: L("Nhập liệu bảo mật đang bật"),
                 hint: L("Đóng ô mật khẩu đang mở, hoặc khoá rồi mở khoá màn hình."))
         }
         if hold.startPID == frontmostPID {
             return PHTVSecureInputWarning(
-                title: L("\(name) đang bật Nhập liệu bảo mật\(suffix)"),
+                title: L("\(Self.menuName(name)) đang chặn bộ gõ"),
                 hint: L("Thường do ô mật khẩu hoặc Secure Keyboard Entry trong \(name)."))
         }
         return PHTVSecureInputWarning(
-            title: L("Có thể \(name) đang giữ Nhập liệu bảo mật\(suffix)"),
+            title: L("Có thể \(Self.menuName(name)) đang chặn bộ gõ"),
             hint: L("Chưa được thì thoát hẳn \(name), hoặc khoá rồi mở khoá màn hình."),
             switchTargetPID: hold.startPID,
-            switchTargetName: name)
+            switchTargetName: Self.menuName(name))
+    }
+
+    /// A menu is as wide as its longest title, so a long app name is cut.
+    static func menuName(_ name: String, limit: Int = 20) -> String {
+        name.count <= limit ? name : name.prefix(limit - 1).trimmingCharacters(in: .whitespaces) + "…"
     }
 
     /// One line for bug reports.
@@ -247,14 +231,6 @@ struct PHTVSecureInputTracker {
         if total < 60 { return "\(total)s" }
         if total < 3600 { return "\(total / 60)m \(total % 60)s" }
         return "\(total / 3600)h \(total % 3600 / 60)m"
-    }
-
-    static func menuDuration(_ seconds: TimeInterval) -> String {
-        let total = Int(seconds.rounded(.down))
-        if total < 60 { return L("\(total) giây") }
-        if total < 3600 { return L("\(total / 60) phút") }
-        let minutes = total % 3600 / 60
-        return minutes == 0 ? L("\(total / 3600) giờ") : L("\(total / 3600) giờ \(minutes) phút")
     }
 
     private mutating func record(_ changes: [String], at date: Date) -> [String] {

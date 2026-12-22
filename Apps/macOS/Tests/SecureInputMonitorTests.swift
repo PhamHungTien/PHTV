@@ -34,7 +34,7 @@ final class SecureInputMonitorTests: VietnameseInterfaceTestCase {
 
         XCTAssertTrue(tracker.needsAttention(at: at(62), frontmostPID: 10874))
         let warning = tracker.warning(at: at(125), frontmostPID: 10874)
-        XCTAssertEqual(warning?.title, "Google Chrome đang chặn bộ gõ · 2 phút")
+        XCTAssertEqual(warning?.title, "Google Chrome đang chặn bộ gõ")
         XCTAssertEqual(warning?.hint,
                        "Google Chrome (chạy nền) giữ Nhập liệu bảo mật nên mọi ứng dụng đều không gõ được tiếng Việt. Thoát hẳn Google Chrome (⌘Q) để gõ lại.")
         XCTAssertEqual(warning?.quitTargetPID, 40109)
@@ -48,20 +48,20 @@ final class SecureInputMonitorTests: VietnameseInterfaceTestCase {
             ["off after 2m 10s; keys were blocked in Microsoft Edge (pid 647), Terminal (pid 10874)"])
     }
 
-    /// A password field in the app in front: no lock for the first seconds,
-    /// no offer to quit, and the hint points at the password field.
+    /// A password field in the app in front: nothing for the first seconds,
+    /// then the hint points at the password field.
     func testHolderInFrontWithAPasswordField() {
         var tracker = PHTVSecureInputTracker()
         let edge = held(by: 647, "Microsoft Edge")
         _ = tracker.observe(edge, frontmostPID: 647, frontmostName: "Microsoft Edge", at: start)
         XCTAssertFalse(tracker.needsAttention(at: at(8), frontmostPID: 647))
-        let early = tracker.warning(at: at(8), frontmostPID: 647)
-        XCTAssertEqual(early?.title, "Microsoft Edge đang chặn bộ gõ")
-        XCTAssertTrue(early?.hint.hasPrefix("Thường do ô mật khẩu") == true)
-        XCTAssertNil(early?.quitTargetPID)
-        XCTAssertNil(early?.switchTargetPID)
+        XCTAssertNil(tracker.warning(at: at(8), frontmostPID: 647))
         // Long enough to be stuck: offer to quit.
-        XCTAssertEqual(tracker.warning(at: at(30), frontmostPID: 647)?.quitTargetPID, 647)
+        let warning = tracker.warning(at: at(30), frontmostPID: 647)
+        XCTAssertEqual(warning?.title, "Microsoft Edge đang chặn bộ gõ")
+        XCTAssertTrue(warning?.hint.hasPrefix("Thường do ô mật khẩu") == true)
+        XCTAssertEqual(warning?.quitTargetPID, 647)
+        XCTAssertNil(warning?.switchTargetPID)
         // loginwindow and other system holders are never offered to quit.
         XCTAssertNil(tracker.warning(at: at(30), frontmostPID: 647, holderIsQuittable: false)?.quitTargetPID)
     }
@@ -77,7 +77,7 @@ final class SecureInputMonitorTests: VietnameseInterfaceTestCase {
         XCTAssertTrue(tracker.observe(held(by: 720, "Terminal"), frontmostPID: 610, frontmostName: "Google Chrome", at: at(7)).isEmpty)
     }
 
-    /// Where keys still reach PHTV there is no lock, and the menu says so.
+    /// Where keys still reach PHTV there is no lock and nothing in the menu.
     func testAppThatStillTypesShowsNoLock() {
         var tracker = PHTVSecureInputTracker()
         let chrome = held(by: 610, "Google Chrome")
@@ -86,7 +86,7 @@ final class SecureInputMonitorTests: VietnameseInterfaceTestCase {
             tracker.observe(chrome, frontmostPID: 900, frontmostName: "Notes", keys: .reachedTap, at: at(30)),
             ["keys still reach PHTV in Notes (pid 900)"])
         XCTAssertFalse(tracker.needsAttention(at: at(30), frontmostPID: 900))
-        XCTAssertEqual(tracker.warning(at: at(30), frontmostPID: 900)?.title, "Google Chrome đang giữ Nhập liệu bảo mật · 30 giây")
+        XCTAssertNil(tracker.warning(at: at(30), frontmostPID: 900))
     }
 
     func testOneMissedSampleIsNotEnough() {
@@ -120,11 +120,11 @@ final class SecureInputMonitorTests: VietnameseInterfaceTestCase {
             tracker.observe(unknown, frontmostPID: 610, frontmostName: "Google Chrome", at: start),
             ["on, held by unknown, front: Google Chrome (pid 610)"])
         let early = tracker.warning(at: at(65), frontmostPID: 720)
-        XCTAssertEqual(early?.title, "Có thể Google Chrome đang giữ Nhập liệu bảo mật · 1 phút")
+        XCTAssertEqual(early?.title, "Có thể Google Chrome đang chặn bộ gõ")
         XCTAssertEqual(early?.switchTargetPID, 610)
         _ = tracker.observe(unknown, frontmostPID: 720, frontmostName: "Microsoft Edge", keys: .missedTap, at: at(70))
         _ = tracker.observe(unknown, frontmostPID: 720, frontmostName: "Microsoft Edge", keys: .missedTap, at: at(72))
-        XCTAssertEqual(tracker.warning(at: at(72), frontmostPID: 720)?.title, "Microsoft Edge đang chặn bộ gõ · 1 phút")
+        XCTAssertEqual(tracker.warning(at: at(72), frontmostPID: 720)?.title, "Microsoft Edge đang chặn bộ gõ")
     }
 
     func testHolderIsReadFromTheRegistryConsoleUser() {
@@ -154,7 +154,10 @@ final class SecureInputMonitorTests: VietnameseInterfaceTestCase {
 
     func testDurations() {
         XCTAssertEqual(PHTVSecureInputTracker.logDuration(65), "1m 5s")
-        XCTAssertEqual(PHTVSecureInputTracker.menuDuration(25), "25 giây")
-        XCTAssertEqual(PHTVSecureInputTracker.menuDuration(7200), "2 giờ")
+    }
+
+    func testLongAppNamesAreCutInTheMenu() {
+        XCTAssertEqual(PHTVSecureInputTracker.menuName("Google Chrome"), "Google Chrome")
+        XCTAssertEqual(PHTVSecureInputTracker.menuName("Citrix Workspace for Universal Windows"), "Citrix Workspace fo…")
     }
 }

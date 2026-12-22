@@ -74,6 +74,10 @@ extension PHTVInterfaceLanguageChoice {
 /// a language for each app.
 let phtvLanguageAndRegionSettingsURL = URL(string: "x-apple.systempreferences:com.apple.Localization-Settings.extension")
 
+/// System Settings › Keyboard, which holds the input sources and the text
+/// replacements of macOS.
+let phtvKeyboardSettingsURL = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension")
+
 /// PHTV keeps its language where macOS keeps every app's own language: the
 /// `AppleLanguages` value in PHTV's defaults. System Settings › General ›
 /// Language & Region › Applications writes the same value, so the two
