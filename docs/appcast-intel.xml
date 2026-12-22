@@ -7,6 +7,22 @@
         <language>vi</language>
         <!-- Intel (x86_64) feed — Most recent version first -->
         <item>
+            <title>3.7.20</title>
+            <pubDate>Tue, 22 Dec 2026 21:33:17 +0700</pubDate>
+            <sparkle:version>356</sparkle:version>
+            <sparkle:shortVersionString>3.7.20</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.20</h2>
+                <ul>
+                <li><strong>Sửa lỗi mất dấu trong trang web trên Safari</strong> (ví dụ ô mô tả của YouTube Studio: gõ &quot;báo tiền&quot; ra &quot;bao tiin&quot;). Lỗi xảy ra khi bộ gõ tiếng Việt có sẵn của macOS (Telex, Simple Telex, VNI, VIQR) đang được chọn trong lúc PHTV cũng đang gõ: hai bộ gõ cùng xử lý một phím, phím xoá của PHTV tới sau chữ có dấu nên xoá luôn chữ đó. Ứng dụng nào hiển thị trang web bằng WebKit đều có thể gặp.</li>
+                <li>Khi PHTV ở chế độ Tiếng Việt, PHTV tự chuyển bàn phím macOS về bàn phím thường dùng gần nhất (ABC, U.S.…), và menu PHTV cho biết đã chuyển. Muốn gõ bằng bộ gõ của macOS thì chọn <strong>Tiếng Anh</strong> trong PHTV. Nếu bạn chọn lại bộ gõ đó nhiều lần liền nhau, PHTV nhường hẳn để không gõ trùng, và menu có nút để chuyển lại.</li>
+                <li>Báo lỗi ghi rõ bàn phím đang dùng và bộ gõ tiếng Việt khác có trong macOS.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.20/PHTV-3.7.20-intel.dmg" length="11226394" type="application/octet-stream" sparkle:edSignature="3etZK09WpZmeGhqoaE0S/Bn8qzJCp/OIiFzVq+pBbT6+LpDKErfi90Ks8dEE3AEDS+WTLZ0Zr4MHzzfOArG4Cg=="/>
+        </item>
+        <item>
             <title>3.7.19</title>
             <pubDate>Sat, 19 Dec 2026 11:49:05 +0700</pubDate>
             <sparkle:version>355</sparkle:version>
@@ -578,35 +594,6 @@
                 </ul>
             ]]></description>
             <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.6.0/PHTV-3.6.0-intel.dmg" length="10203823" type="application/octet-stream" sparkle:edSignature="URL5gcNuwChAp+6kpvIaBnaO+8K2NbTUppL6BiJcKw3L491fbDFgUl7drYQQO+bgJiXQvxfqwoIUu0lk+SmMAg=="/>
-        </item>
-        <item>
-            <title>3.5.9</title>
-            <pubDate>Thu, 24 Sep 2026 20:34:26 +0700</pubDate>
-            <sparkle:version>326</sparkle:version>
-            <sparkle:shortVersionString>3.5.9</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>PHTV 3.5.9</h2>
-                <h3>Tổng quan</h3>
-                <p>PHTV 3.5.9 tăng tốc xử lý Text Replacements của macOS khi người dùng có nhiều shortcut, đồng thời cho phép gõ tiếng Việt trực tiếp trong iPhone Mirroring.</p>
-                <h3>Performance</h3>
-                <ul>
-                <li>Thay phép quét toàn bộ Text Replacements trên mỗi phím bằng prefix trie bất biến theo từng bảng mã. Trong benchmark với 2.000 shortcut và 1.000 lượt tra cứu, thời gian giảm từ khoảng 1,55 giây xuống 0,00056 giây.</li>
-                <li>Xây dựng chỉ mục khi nạp macro và tái sử dụng snapshot theo bảng mã, giúp thời gian tra cứu chỉ phụ thuộc vào độ dài shortcut và giữ mức sử dụng bộ nhớ tuyến tính.</li>
-                </ul>
-                <h3>Fixed</h3>
-                <ul>
-                <li>Loại bỏ iPhone Mirroring (<code>com.apple.ScreenContinuity</code>) khỏi danh sách ứng dụng tự động vô hiệu hóa tiếng Việt; App Launcher vẫn giữ hành vi hiện tại.</li>
-                <li>Xóa đầy đủ shortcut macro đang nhập dở khi chuyển vào hoặc rời ứng dụng bị loại trừ Gõ tắt, tránh macro cũ được mở rộng nhầm sau khi đổi ứng dụng.</li>
-                </ul>
-                <h3>Chất lượng</h3>
-                <ul>
-                <li>Bổ sung kiểm thử vi sai cho prefix lookup, reload macro, khóa trùng, viết hoa, chuyển bảng mã, truy cập đồng thời và shortcut dài 200 ký tự.</li>
-                <li>Bổ sung kiểm thử hồi quy cho iPhone Mirroring và benchmark hiệu năng opt-in.</li>
-                <li>Toàn bộ <strong>557 kiểm thử</strong> đạt; static analyzer và kiểm tra metadata đều thành công.</li>
-                </ul>
-            ]]></description>
-            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.5.9/PHTV-3.5.9-intel.dmg" length="10203386" type="application/octet-stream" sparkle:edSignature="a/Td9BMAEcf63Yk1SYE5dBNWNTJuREKh9VM04dUV6jLuhlOVbJYptHLawO7UIiTC69no1ZMV7H6YFzuBq8HAAw=="/>
         </item>
         <item>
             <title>2.8.9</title>
