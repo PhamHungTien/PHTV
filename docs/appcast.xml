@@ -7,6 +7,55 @@
         <language>vi</language>
         <!-- Most recent version first -->
         <item>
+            <title>3.7.21</title>
+            <pubDate>Wed, 23 Dec 2026 01:07:15 +0700</pubDate>
+            <sparkle:version>357</sparkle:version>
+            <sparkle:shortVersionString>3.7.21</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.21</h2>
+                <p>Bản này rà lại toàn bộ đường đi của một phím, từ bàn phím tới ứng dụng.</p>
+                <p><strong>Menu</strong></p>
+                <ul>
+                <li>Menu trên thanh menu gọn trở lại như trước bản 3.7.20. Dòng thông báo chỉ hiện khi cần bạn làm gì đó: cấp quyền, ô mật khẩu đang chặn bàn phím, hoặc một bộ gõ tiếng Việt khác đang bật.</li>
+                </ul>
+                <p><strong>Phím tắt và chuyển ngôn ngữ</strong></p>
+                <ul>
+                <li>Phím tắt của ứng dụng khác không còn làm đổi ngôn ngữ. Trước đây chụp màn hình bằng ⌃⇧⌘3 hoặc ⌃⇧⌘4 rồi nhả ⌘ trước thì PHTV tính là ⌃⇧.</li>
+                <li><strong>Tạm dừng khi giữ phím</strong>: gõ xong và nhả phím là về lại Tiếng Việt ngay. Trước đây PHTV kẹt ở Tiếng Anh cho tới khi bấm phím đó thêm lần nữa.</li>
+                <li>Giữ phím tắt lâu chỉ đổi ngôn ngữ một lần, không đổi qua đổi lại.</li>
+                <li><strong>Chuyển thông minh theo ứng dụng</strong> ghi đúng ứng dụng, kể cả khi bạn đổi ngôn ngữ rồi chuyển sang ứng dụng khác ngay. <strong>Nhớ bảng mã theo ứng dụng</strong> chạy được cả khi tắt Chuyển thông minh.</li>
+                <li>PHTV cập nhật, hoặc máy khởi động lại, trong lúc bạn đang ở ứng dụng có quy tắc tiếng Anh hay đang dùng bàn phím Nhật, Trung, Hàn: lần mở sau vẫn đúng ngôn ngữ bạn đã chọn.</li>
+                <li>Chuyển từ bàn phím Nhật, Trung, Hàn về ABC là gõ được dấu ngay từ chữ đầu.</li>
+                </ul>
+                <p><strong>Gõ tiếng Việt</strong></p>
+                <ul>
+                <li>Gõ được các vần trước đây bỏ dấu sai: &quot;ngoáo&quot;, &quot;huỵch&quot;, &quot;nguều&quot;. Chữ đ gõ ở cuối từ dùng được với mọi vần (&quot;doatjd&quot; ra &quot;đoạt&quot;), và dấu thanh gõ trước dấu mũ cũng ra đúng (&quot;huese&quot; ra &quot;huế&quot;, &quot;muonso&quot; ra &quot;muốn&quot;).</li>
+                <li><strong>Gõ nhanh Telex</strong> (cc → ch, nn → ng…) hoạt động lại.</li>
+                <li><strong>Phụ âm cuối nhanh</strong> (g → ng, h → nh, k → ch) hoạt động cả khi kết thúc từ bằng dấu cách.</li>
+                <li>Nhấn ESC sau dấu cách không còn sửa nhầm từ vừa gõ xong.</li>
+                <li>Bảng mã CP1258: sửa dấu và xoá lùi không còn để lại ký tự thừa.</li>
+                </ul>
+                <p><strong>Khôi phục từ tiếng Anh</strong></p>
+                <ul>
+                <li>Nhận ra nhiều từ thông dụng hơn: &quot;text&quot;, &quot;next&quot;, &quot;market&quot;, &quot;part&quot;, &quot;data&quot;, &quot;photo&quot;, &quot;sorry&quot;, &quot;offer&quot;… không còn thành &quot;tẽt&quot;, &quot;nẽt&quot;, &quot;mảket&quot;, &quot;sory&quot;. Những từ gõ giống hệt một từ tiếng Việt, như &quot;there&quot; và &quot;thể&quot;, thì vẫn ra tiếng Việt.</li>
+                <li>Chế độ <strong>Khôi phục nếu không phải là tiếng Việt</strong> hoạt động cả khi kết thúc từ bằng dấu cách.</li>
+                </ul>
+                <p><strong>Gõ tắt</strong></p>
+                <ul>
+                <li>Đổi bảng mã không còn làm mất các mục Text Replacements của macOS.</li>
+                <li>Trong Spotlight và Raycast, dấu cách hoặc dấu câu gõ sau từ gõ tắt không còn bị mất.</li>
+                <li>Chữ do ứng dụng khác tự gõ vào (Espanso, KeePassXC, ứng dụng đọc chính tả…) được giữ nguyên. Trước đây &quot;aa&quot; bị đổi thành &quot;â&quot;, và câu dài có thể mất gần hết, nhất là trong Terminal.</li>
+                </ul>
+                <p><strong>Ổn định</strong></p>
+                <ul>
+                <li>Sửa hai lỗi có thể làm PHTV tự thoát: gõ &quot;quz&quot;, và chuyển ứng dụng đúng lúc đang gõ phím.</li>
+                <li>Bộ kiểm tra tự động giờ gõ thử qua toàn bộ PHTV với cách xử lý riêng của 31 ứng dụng, so từng chữ với kết quả mong đợi.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.21/PHTV-3.7.21-arm64.dmg" length="10908648" type="application/octet-stream" sparkle:edSignature="mWYagwIUO/6uHIuTEGksc+DjHf2jc4f59/+e+5M6ylfKwEp1sy/4+fbNtLRJZiotPQjV8GynSjsAoYgu/+6jBA=="/>
+        </item>
+        <item>
             <title>3.7.20</title>
             <pubDate>Tue, 22 Dec 2026 21:33:18 +0700</pubDate>
             <sparkle:version>356</sparkle:version>
@@ -559,41 +608,6 @@
                 </ul>
             ]]></description>
             <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.6.1/PHTV-3.6.1-arm64.dmg" length="9948616" type="application/octet-stream" sparkle:edSignature="/ArxliO7gWqYExRTLUbMA5njW1PBYJUu0LQfXrfKB/Or1wFgjVwwC/coIEPsCmifop+PIOLhyTsjCscB1XC+BA=="/>
-        </item>
-        <item>
-            <title>3.6.0</title>
-            <pubDate>Sun, 27 Sep 2026 23:11:17 +0700</pubDate>
-            <sparkle:version>327</sparkle:version>
-            <sparkle:shortVersionString>3.6.0</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>PHTV 3.6.0</h2>
-                <h3>Tổng quan</h3>
-                <p>PHTV 3.6.0 đơn giản hóa thiết lập trên macOS xuống còn đúng một quyền nhập liệu, đồng thời cải thiện quy trình gửi báo lỗi để đính kèm báo cáo chẩn đoán tự động.</p>
-                <h3>Changed</h3>
-                <ul>
-                <li>Chỉ yêu cầu quyền <strong>Trợ năng</strong> trên macOS 26 trở xuống hoặc <strong>Device Control and Data Access</strong> trên macOS 27 trở lên; không còn yêu cầu <strong>Input Monitoring</strong>.</li>
-                <li>Đồng bộ onboarding, Settings, menu trạng thái, Keyboard Cleaning, diagnostics và tài liệu theo mô hình một quyền, với tên quyền tự đổi theo phiên bản macOS.</li>
-                <li>Dùng chung cấu hình active keyboard event tap giữa bước kiểm tra quyền và tap production; chỉ báo sẵn sàng sau khi tap production được tạo và enable thành công.</li>
-                <li>Cập nhật địa chỉ liên hệ và nơi nhận báo lỗi thành <code>contact@phamhungtien.com</code>.</li>
-                <li>Bo tròn bốn góc ảnh QR ủng hộ trong popover.</li>
-                </ul>
-                <h3>Added</h3>
-                <ul>
-                <li>Báo lỗi qua email giờ mở trình soạn thư của macOS và đính kèm file Markdown chứa báo cáo đầy đủ, log và crash log mà người dùng đã chọn; nếu không mở được ứng dụng email, báo cáo vẫn được sao chép vào clipboard.</li>
-                <li>Bổ sung kiểm thử cho tên quyền theo phiên bản macOS, readiness của active event tap, retry khi tạo/enable tap thất bại và các trạng thái runtime một quyền.</li>
-                </ul>
-                <h3>Fixed</h3>
-                <ul>
-                <li>Dọn sạch event tap đã tạo nhưng không enable được để các lần khôi phục sau bắt đầu từ trạng thái nhất quán.</li>
-                <li>Giữ luồng relaunch, watchdog và recovery hoạt động chỉ dựa trên Accessibility, trạng thái tap và Secure Input, tránh chuyển người dùng sang mục quyền không cần thiết.</li>
-                </ul>
-                <h3>Chất lượng</h3>
-                <ul>
-                <li>Toàn bộ <strong>556 kiểm thử</strong> hoàn tất với 2 kiểm thử tự bỏ qua và không có lỗi; Debug/Release build, static analyzer, metadata/privacy và kiểm tra định dạng diff đều thành công.</li>
-                </ul>
-            ]]></description>
-            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.6.0/PHTV-3.6.0-arm64.dmg" length="9937579" type="application/octet-stream" sparkle:edSignature="2U+HBi5XuKOiAosyuUDN6nl0C5OJo89v9+KQgUVExH3I/GjxZyKNs0rDOSUPskmCyVT3H/JYIhYLBPqq8CbkBg=="/>
         </item>
         <item>
             <title>2.8.9</title>
