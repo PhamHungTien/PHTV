@@ -16,13 +16,16 @@ final class TypingPipelineTests: XCTestCase {
         private var selected = 0
         /// Chrome and others delete a letter together with its marks.
         private let deletesMarksWithLetter: Bool
+        /// Completes what is typed with the rest of an earlier entry, selected,
+        /// as address bars and spreadsheets do.
+        var completes = false
 
         init(_ text: String, deletesMarksWithLetter: Bool = false) {
             units = Array(text.utf16)
             self.deletesMarksWithLetter = deletesMarksWithLetter
         }
 
-        var text: String { String(decoding: units, as: UTF16.self) }
+        var text: String { String(decoding: units.dropLast(completes ? selected : 0), as: UTF16.self) }
 
         private func deleteBackward() {
             guard selected == 0 else {
@@ -55,6 +58,11 @@ final class TypingPipelineTests: XCTestCase {
                 units.append(EngineMacroKeyMap.character(for: UInt32(code) | (isShifted ? EngineBitMask.caps : 0)))
             }
             selected = 0
+            // What was deleted is not offered again at once.
+            if completes, code != KEY_DELETE, let last = units.last.flatMap(UnicodeScalar.init), last.properties.isAlphabetic {
+                units += Array("xyz".utf16)
+                selected = 3
+            }
         }
     }
 
@@ -65,8 +73,10 @@ final class TypingPipelineTests: XCTestCase {
         "net.whatsapp.WhatsApp", "notion.id", "com.figma.Desktop", "com.microsoft.VSCode", "com.qoder.ide",
         "com.jetbrains.intellij", "com.sublimetext.3", "texstudio", "com.adobe.Photoshop", "com.blackmagic-design.DaVinciResolve",
         "com.apple.Spotlight", "com.raycast.macos", "com.alfredapp.Alfred", "com.apple.launchpad",
-        "com.apple.Terminal", "com.mitchellh.ghostty",
+        "com.apple.Terminal", "com.mitchellh.ghostty", winport,
     ]
+    /// Windows and Linux in a window of the Mac's.
+    private static let winport = "com.phamhungtien.Winport.engine"
 
     /// For a longer search, or for other keys:
     /// TEST_RUNNER_PHTV_ROUNDS=300 TEST_RUNNER_PHTV_SEED=1 xcodebuild test …
@@ -115,10 +125,19 @@ final class TypingPipelineTests: XCTestCase {
         try await super.tearDown()
     }
 
-    private func document(typing keys: [Key], in app: String, startsNewWord: Bool = true) -> TextField {
+    private func document(
+        typing keys: [Key], in app: String, startsNewWord: Bool = true, completes: Bool = false,
+        sending: @escaping (CGEvent) -> Void = { _ in }
+    ) -> TextField {
         nextPID += 1
         let field = TextField("xin ", deletesMarksWithLetter: PHTVAppDetectionService.containsUnicodeCompound(app))
-        PHTVKeyEventSenderService.testReceiver.withLockUnchecked { $0 = { field.receive($0, $0.type) } }
+        field.completes = completes
+        PHTVKeyEventSenderService.testReceiver.withLockUnchecked {
+            $0 = { event in
+                sending(event)
+                field.receive(event, event.type)
+            }
+        }
         if startsNewWord { PHTVEngineSessionService.requestNewSessionInternal(allowUppercasePrime: false) }
         var isOptionDown = false
         for key in keys {
@@ -212,6 +231,46 @@ final class TypingPipelineTests: XCTestCase {
                 check(setup, in: app, rounds: isTerminal ? 1 : rounds)
             }
             check(Setup(name: "step by step", macros: macros), in: app, rounds: isTerminal ? 1 : rounds, stepByStep: true)
+        }
+    }
+
+    /// What the keys go to in a virtual machine may be a browser's address bar
+    /// or a spreadsheet, which put a suggestion after what is typed. PHTV cannot
+    /// see that from outside, and has to come out right all the same.
+    func testSuggestionsInsideAVirtualMachine() {
+        for (setup, keys, text) in [
+            (Setup(), "chaof tieengs vieetj ", "chào tiếng việt "),
+            (Setup(), "dduwowngf TRUWOWNGF", "đường TRƯỜNG"),
+            (Setup(), "market soos", "market số"),
+            (Setup(name: "VNI", inputType: 1), "d9u7o7ng2 ha2 no65i ", "đường hà nội "),
+        ] {
+            setup.apply()
+            engineInitialize()
+            let field = document(typing: TypingSimulator.keys(keys), in: Self.winport, completes: true)
+            XCTAssertEqual(field.text, "xin " + text, setup.name)
+        }
+    }
+
+    /// Winport types what PHTV sends inside the machine: a word in one piece
+    /// comes there as fast as a letter, also for those who chose key by key.
+    func testAWordGoesIntoAVirtualMachineAtOnce() {
+        Setup().apply()
+        engineInitialize()
+        PHTVEngineRuntimeFacade.setSendKeyStepByStepEnabled(true)
+        for codeTable in [0, 3] {
+            PHTVEngineRuntimeFacade.setCurrentCodeTable(Int32(codeTable))
+            var texts: [String] = []
+            let field = document(typing: TypingSimulator.keys("dduwowcj"), in: Self.winport) { event in
+                var length = 0
+                var typed = [UniChar](repeating: 0, count: 64)
+                event.keyboardGetUnicodeString(maxStringLength: 64, actualStringLength: &length, unicodeString: &typed)
+                if event.type == .keyDown, event.getIntegerValueField(.keyboardEventKeycode) == Int64(KEY_A) {
+                    texts.append(String(decoding: typed.prefix(length), as: UTF16.self))
+                }
+            }
+            XCTAssertEqual(field.text, "xin được")
+            // The placeholder that a suggestion gives way to, then the letters.
+            XCTAssertEqual(texts.suffix(2), ["\u{202F}", "ược"], "code table \(codeTable)")
         }
     }
 

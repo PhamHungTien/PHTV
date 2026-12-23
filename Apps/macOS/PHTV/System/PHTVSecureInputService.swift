@@ -23,6 +23,9 @@ enum PHTVSecureInputService {
         let isEnabled: Bool
         let ownerPID: pid_t?
         let ownerName: String?
+        /// The holder wants the keys as they are and lets go by itself: a
+        /// virtual machine, while a game or its sign-in screen has them.
+        var isDeliberate = false
 
         static let disabled = Status(isEnabled: false, ownerPID: nil, ownerName: nil)
 
@@ -71,9 +74,13 @@ enum PHTVSecureInputService {
         let session = CGSessionCopyCurrentDictionary() as? [String: Any]
         let pid = ownerPID(fromConsoleUsers: consoleUsers(), userID: getuid())
             ?? ownerPID(fromSessionDictionary: session)
-        let name = pid.flatMap { NSRunningApplication(processIdentifier: $0)?.localizedName }
-            ?? pid.flatMap(processName(forPID:))
-        return Status(isEnabled: true, ownerPID: pid, ownerName: name)
+        let app = pid.flatMap { NSRunningApplication(processIdentifier: $0) }
+        let name = app?.localizedName ?? pid.flatMap(processName(forPID:))
+        return Status(
+            isEnabled: true,
+            ownerPID: pid,
+            ownerName: name,
+            isDeliberate: PHTVAppDetectionService.isVirtualMachineApp(app?.bundleIdentifier))
     }
 
     private static func processName(forPID pid: pid_t) -> String? {

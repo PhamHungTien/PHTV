@@ -35,6 +35,8 @@ struct PHTVSecureInputHold: Equatable {
     /// What macOS reports as the holder at the last sample.
     var reportedPID: pid_t?
     var reportedName: String?
+    /// That holder means to keep the keys, and nothing is stuck.
+    var isDeliberate = false
     /// Apps whose keys reached PHTV during this hold.
     var passing: [pid_t: String] = [:]
     /// Apps whose keys did not reach PHTV during this hold.
@@ -113,6 +115,7 @@ struct PHTVSecureInputTracker {
         }
         current.reportedPID = status.ownerPID
         current.reportedName = status.ownerName
+        current.isDeliberate = status.isDeliberate
 
         if let pid = frontmostPID, let keys {
             let name = frontmostName ?? "pid \(pid)"
@@ -148,14 +151,21 @@ struct PHTVSecureInputTracker {
     /// password's worth of typing, unless PHTV still sees the keys typed in
     /// the app in front.
     func needsAttention(at date: Date, frontmostPID: pid_t?) -> Bool {
-        guard let hold, (heldDuration(at: date) ?? 0) >= Self.attentionDelay else { return false }
+        guard let hold, !hold.isDeliberate, (heldDuration(at: date) ?? 0) >= Self.attentionDelay else { return false }
         if let frontmostPID, hold.passing[frontmostPID] != nil { return false }
         return true
     }
 
     /// What the menu says. Nothing before the lock shows, and nothing where
-    /// PHTV still gets the keys: there is no problem to solve then.
+    /// PHTV still gets the keys: there is no problem to solve then. Nor is
+    /// there one with a virtual machine that keeps the keys for a game, so it
+    /// is only named, without anything to quit.
     func warning(at date: Date, frontmostPID: pid_t?, holderIsQuittable: Bool = true) -> PHTVSecureInputWarning? {
+        if let hold, hold.isDeliberate, let holder = hold.reportedName {
+            return PHTVSecureInputWarning(
+                title: L("\(Self.menuName(holder)) đang nhận phím trực tiếp"),
+                hint: L("Trò chơi, màn hình đăng nhập và máy Linux trong \(holder) cần đúng phím bạn nhấn nên PHTV tạm nghỉ. Trở lại màn hình Windows là gõ được tiếng Việt."))
+        }
         guard let hold, needsAttention(at: date, frontmostPID: frontmostPID) else { return nil }
         // The registry names the real holder: that app, wherever it is, is the
         // one to quit. Several blocked apps mean the block is system-wide.

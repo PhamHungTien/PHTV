@@ -299,6 +299,15 @@ final class PHTVAppDetectionService: NSObject {
         "com.adobe.Photoshop*"
     ])
 
+    /// The window of a virtual machine (Winport). The keys go to a program
+    /// inside it: Accessibility knows nothing of its text fields, and macOS
+    /// applies no Text Replacements there. Winport has what PHTV sends typed in
+    /// that program as text, in order with the keys, so a word goes at once.
+    private static let virtualMachineApps = BundlePatternSet([
+        "com.phamhungtien.Winport",
+        "com.phamhungtien.Winport.*"
+    ])
+
     private static let stepByStepApps = BundlePatternSet([
         "com.apple.loginwindow",
         "com.apple.SecurityAgent",
@@ -522,8 +531,12 @@ final class PHTVAppDetectionService: NSObject {
         forcePrecomposedApps.contains(bundleId)
     }
 
+    @objc class func isVirtualMachineApp(_ bundleId: String?) -> Bool {
+        virtualMachineApps.contains(bundleId)
+    }
+
     @objc class func needsPrecomposedBatched(_ bundleId: String?) -> Bool {
-        precomposedBatchedApps.contains(bundleId)
+        precomposedBatchedApps.contains(bundleId) || isVirtualMachineApp(bundleId)
     }
 
     @objc class func needsStepByStep(_ bundleId: String?) -> Bool {
@@ -543,7 +556,7 @@ final class PHTVAppDetectionService: NSObject {
     }
 
     @objc class func prefersLowLatencyEventContext(_ bundleId: String?) -> Bool {
-        lowLatencyEventContextApps.contains(bundleId)
+        lowLatencyEventContextApps.contains(bundleId) || isVirtualMachineApp(bundleId)
     }
 
     static func isZaloContext(
@@ -638,7 +651,8 @@ final class PHTVAppDetectionService: NSObject {
            isMicrosoftTeamsApp(normalized) ||
            isTerminalApp(normalized) ||
            isIDEApp(normalized) ||
-           isSpotlightLikeApp(normalized) {
+           isSpotlightLikeApp(normalized) ||
+           isVirtualMachineApp(normalized) {
             return false
         }
 
