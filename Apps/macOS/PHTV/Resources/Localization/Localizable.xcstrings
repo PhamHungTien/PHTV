@@ -8046,7 +8046,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS needs your confirmation once. PHTV shows you each step right beside %@."
+            "value" : "macOS asks you once. PHTV shows each step right beside %@."
           }
         }
       }
