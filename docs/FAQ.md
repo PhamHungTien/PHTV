@@ -22,27 +22,15 @@ Quyền này cho phép PHTV dùng active event tap để nhận, xử lý và g�
 
 ### 2. Tôi đã cấp quyền nhưng PHTV vẫn không gõ được?
 
-Quyền AX là điều kiện cần; PHTV còn phải tạo và enable event tap production thành công trước khi báo sẵn sàng:
+Trên macOS 27.3 trở lên, hay gặp nhất là bấm nhầm nút **Chọn ứng dụng**: PHTV có tên trong danh sách nhưng macOS chỉ cho nó vài ứng dụng, nên gõ không ra dấu. Bấm **ⓘ** cạnh PHTV, bật **Điều khiển toàn bộ máy Mac và tất cả các ứng dụng của bạn** rồi bấm **OK** ở từng mục. PHTV cũng tự nhận ra và nhắc bạn đúng việc này.
 
-1. Mở **PHTV > Settings** hoặc màn hình onboarding.
-2. Nếu đang thiếu quyền, bấm nút mở quyền mà PHTV hiển thị (tên theo phiên bản macOS).
-3. Nếu trạng thái là đang khởi tạo, bấm **Thử lại ngay** hoặc mở lại PHTV.
+Trường hợp khác: mở menu của PHTV. Thấy dòng **Cấp quyền để gõ tiếng Việt…** thì bấm vào đó và làm theo bảng hướng dẫn cạnh Cài đặt hệ thống. Xem [hình từng bước](INSTALL.md#cấp-quyền-macos).
 
-Nếu PHTV vẫn báo thiếu quyền dù đã bật, bấm lại nút mở quyền trong PHTV. Ứng dụng sẽ làm mới entry TCC Accessibility rồi mở đúng mục System Settings để bạn bật lại.
+### 3. PHTV báo mất quyền sau khi cập nhật, phải làm gì?
 
-### 3. PHTV báo mất quyền Trợ năng sau khi cập nhật, phải làm gì?
+macOS có thể còn giữ quyền của bản PHTV cũ. Mở màn hình cấp quyền trong PHTV, bấm **Mở Cài đặt hệ thống** và kiểm tra PHTV đã được bật. Nếu đã bật mà vẫn báo thiếu, bấm **Đã bật mà PHTV vẫn báo thiếu quyền?** để xoá quyền cũ rồi cấp lại từ đầu.
 
-Đây thường là trạng thái TCC cũ/hỏng của macOS, đặc biệt sau khi app được ký lại hoặc cập nhật lớn.
-
-Khuyên dùng:
-
-1. Mở PHTV.
-2. Bấm **Mở quyền nhập liệu** trong onboarding/Settings.
-3. PHTV sẽ reset entry `Accessibility` cho bundle hiện tại.
-4. Bật lại PHTV trong **System Settings > Privacy & Security > Accessibility**.
-5. Thoát hẳn PHTV và mở lại nếu macOS chưa áp dụng ngay.
-
-Không cần tự chạy lệnh Terminal trong trường hợp thông thường.
+Không cần tự chạy lệnh Terminal.
 
 ### 4. PHTV có theo dõi nội dung tôi gõ không?
 

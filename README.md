@@ -41,7 +41,7 @@ open /Applications/PHTV.app
 **Quan trọng:** Trước khi sử dụng, bạn nên tắt các tính năng tự động sửa lỗi của macOS (Correct spelling, Capitalize words, inline predictive text,...) trong **System Settings > Keyboard > Edit Input Sources** để tránh xung đột. Xem [hướng dẫn chi tiết](docs/INSTALL.md#chuẩn-bị-trước-khi-cài-đặt).
 
 **Sau khi cài:**
-1. Mở PHTV và cấp đúng một quyền theo phiên bản hệ điều hành: **System & App Protection Override** trên macOS 27.3 trở lên, **Device Control and Data Access** trên macOS 27.0–27.2, hoặc **Trợ năng** trên macOS cũ hơn.
+1. Mở PHTV. Màn hình thiết lập có hình chỉ từng bước để macOS cho phép PHTV gõ; bấm **Mở Cài đặt hệ thống** thì bảng hướng dẫn đi theo bạn tới khi xong. Từ macOS 27.3 có bốn bước, xem [hình bên dưới](#cấp-quyền-từ-macos-273).
 2. Click icon **En** trên menu bar, chọn **Vi** để bật tiếng Việt.
 3. Nhấn **Control + Shift** để chuyển đổi Việt/Anh (có thể tùy chỉnh trong Settings).
 4. Bắt đầu gõ.
@@ -62,9 +62,23 @@ PHTV chỉ cần đúng một quyền của macOS để hoạt động:
 | **macOS 27.0 – 27.2** | **Device Control and Data Access** | Cho phép PHTV nhận phím và đưa chữ đã xử lý vào ứng dụng đang dùng. |
 | **macOS 26 trở xuống** | **Trợ năng** | Cho phép PHTV nhận phím và đưa chữ đã xử lý vào ứng dụng đang dùng. |
 
-Các kiểm tra Accessibility/AX và event tap là trạng thái vận hành nội bộ, không phải quyền bổ sung mà người dùng phải cấp.
+### Cấp quyền từ macOS 27.3
 
-Engine xử lý dữ liệu gõ **offline trên máy** và không gửi nội dung bạn gõ trong ứng dụng khác ra máy chủ. Sparkle cần mạng để cập nhật; GIF/Sticker chỉ kết nối Klipy khi người dùng mở hoặc tìm nội dung. Xem đầy đủ tại [Quyền riêng tư](docs/PRIVACY.md). Nếu trạng thái quyền chưa cập nhật, PHTV sẽ hướng dẫn mở đúng mục trong System Settings cho phiên bản macOS đang dùng.
+macOS 27.3 bỏ công tắc bật/tắt. Bạn tự thêm PHTV rồi xác nhận một lần:
+
+| 1. Bấm dấu **+** rồi chọn **PHTV** | 2. Bấm nút bên trái |
+| --- | --- |
+| ![Menu dấu +, PHTV nằm dưới dòng Đã yêu cầu gần đây](docs/images/permission/macos-27.3-step-1.png) | ![Nút Ghi đè biện pháp bảo vệ hệ thống ở bên trái](docs/images/permission/macos-27.3-step-2.png) |
+| PHTV nằm dưới dòng “Đã yêu cầu gần đây”. Không thấy thì bấm “Chọn ứng dụng…” và chọn PHTV trong thư mục Ứng dụng. | Bấm **Ghi đè biện pháp bảo vệ hệ thống**. Đừng bấm nút **Chọn ứng dụng** sáng màu ở bên phải, vì bộ gõ cần hoạt động trong mọi ứng dụng. |
+
+| 3. Bấm **OK** ở cả 5 mục | 4. Chạm Touch ID hoặc nhập mật khẩu |
+| --- | --- |
+| ![Năm mục đã bấm OK và nút Cho phép ở dưới cùng](docs/images/permission/macos-27.3-step-3.png) | ![Bảng xác nhận bằng Touch ID](docs/images/permission/macos-27.3-step-4.png) |
+| Cuộn xuống để thấy hết, rồi bấm **Cho phép Ghi đè biện pháp bảo vệ hệ thống & ứng dụng** ở dưới cùng. | Xong là gõ được ngay, không cần mở lại PHTV. |
+
+macOS hiện cùng một lời cảnh báo cho mọi công cụ bàn phím. PHTV chỉ dùng quyền này để nhận phím và sửa chữ ở ô bạn đang gõ, xử lý ngay trên máy, không lưu và không gửi phím bạn gõ đi đâu.
+
+Engine xử lý dữ liệu gõ **offline trên máy** và không gửi nội dung bạn gõ trong ứng dụng khác ra máy chủ. Sparkle cần mạng để cập nhật; GIF/Sticker chỉ kết nối Klipy khi người dùng mở hoặc tìm nội dung. Xem đầy đủ tại [Quyền riêng tư](docs/PRIVACY.md).
 
 ## Tính năng
 

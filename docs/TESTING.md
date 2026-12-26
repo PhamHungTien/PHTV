@@ -116,6 +116,10 @@ Dùng [COMPATIBILITY.md](COMPATIBILITY.md) và ghi lại:
 - chữ thường, Shift, Caps Lock, Backspace, Space và dấu câu;
 - Terminal/CLI, trình duyệt, IDE, ứng dụng chat và editor đặc biệt;
 - mất/khôi phục quyền Accessibility và event tap;
+- cấp quyền lần đầu theo bảng hướng dẫn trên macOS 27.3 trở lên và trên một bản
+  macOS cũ hơn: bảng đứng cạnh System Settings, tự chuyển bước, tự đóng khi gõ
+  được; thử cả nút **Chọn ứng dụng** để thấy lời nhắc riêng;
+- mở PHTV ngay trong DMG: PHTV đề nghị chuyển vào Applications;
 - Control+V/PHTV Picker khi mở đóng nhanh;
 - cập nhật Sparkle từ bản public trước đó.
 

@@ -88,13 +88,19 @@ Engine chỉ dùng Foundation và không gọi vào Input/, Context/, System/ ha
 - `PHTVSmartSwitchBridgeService.swift` — Bridge cho Smart Switch
 
 ### System/
+- `PHTVTypingPermission.swift` — Nơi duy nhất trả lời PHTV có quyền gõ hay chưa (thiếu, chỉ vài ứng dụng, đủ)
+- `PHTVKeyboardTapSelfTest.swift` — Gửi một phím có đánh dấu qua tap riêng để biết macOS có thật sự giao phím không
+- `PHTVSystemSettingsLabels.swift` — Đọc tên nút của System Settings theo ngôn ngữ máy
+- `PHTVSystemSettingsWindowTracker.swift` — Nhận ra người dùng đang ở bước nào qua kích thước và vị trí cửa sổ
+- `PHTVInstallLocation.swift` — Đề nghị chuyển PHTV ra khỏi DMG vào Applications
+- `PHTVSheetQuitPolicy.swift` — Cho phép thoát PHTV khi một sheet đang mở
 - `PHTVPermissionService.swift` — Kiểm tra AX trust và readiness của active event tap
 - `PHTVTCCMaintenanceService.swift` — Query/reset TCC entry, restart `tccd` khi cần
 - `PHTVTCCNotificationService.swift` — Lắng nghe thay đổi TCC và kích hoạt recovery
 - `PHTVBinaryIntegrityService.swift` — Kiểm tra tính toàn vẹn binary
 - `PHTVCacheStateService.swift` — Cache state
 - `PHTVConvertToolTextConversionService.swift` — Convert bảng mã
-- `PHTVAccessibilityService.swift` — AX API, mở System Settings và guided permission repair
+- `PHTVAccessibilityService.swift` — AX API và mở System Settings đúng mục
 - `PHTVCliProfileService.swift` — CLI profile (ổn định Terminal/IDE/Claude Code)
 
 ### Manager/
@@ -109,7 +115,7 @@ Engine chỉ dùng Foundation và không gọi vào Input/, Context/, System/ ha
 AppDelegate được chia thành nhiều extension:
 - `AppDelegate+Lifecycle` — applicationDidFinishLaunching, terminate
 - `AppDelegate+Accessibility` — Runtime permission monitoring, event tap recovery, relaunch policy
-- `AppDelegate+PermissionFlow` — Điều hướng onboarding/System Settings theo quyền còn thiếu
+- `AppDelegate+PermissionFlow` — Hỏi quyền khi thiếu; System Settings chỉ mở khi người dùng bấm
 - `AppDelegate+InputSourceMonitoring` — Theo dõi input source
 - `AppDelegate+AppMonitoring` — NSWorkspace notifications
 - `PHTVTemporarySettings` — Giữ lựa chọn của người dùng khi quy tắc ứng dụng tạm đổi ngôn ngữ
@@ -117,6 +123,9 @@ AppDelegate được chia thành nhiều extension:
 
 ### UI/
 SwiftUI views nhận state từ `State/` và gọi action qua `Services/`.
+`PermissionGuide/` là hướng dẫn cấp quyền: `PermissionGuideFlow` giữ các bước
+theo phiên bản macOS, `PermissionGuideScene` vẽ hình, `PermissionGuidePanel` là
+bảng đặt cạnh System Settings và `PermissionGuideController` đi theo người dùng.
 `SystemSettingsView`/`MacroSettingsView` phụ trách hộp thoại và refresh runtime;
 `SettingsBackupSchema`, `SettingsBackupService` và `MacroTransferCodec` sở hữu
 validation, codec, sao lưu và giao dịch persistence có journal/rollback.
@@ -137,9 +146,13 @@ Xem phạm vi và ranh giới tại [BACKUP.md](BACKUP.md).
 
 ## Runtime Permission Flow
 
-PHTV chỉ cần một quyền macOS: **Trợ năng** trên macOS 26 trở xuống, **Device Control and Data Access** trên macOS 27.0–27.2 hoặc **System & App Protection Override** trên macOS 27.3+. Đây là cùng một Accessibility/AX TCC service; app vẫn kiểm tra bằng `AXIsProcessTrusted()` và prompt bằng `AXIsProcessTrustedWithOptions`.
+PHTV chỉ cần một quyền macOS: **Trợ năng** trên macOS 26 trở xuống, **Device Control and Data Access** trên macOS 27.0–27.2 hoặc **System & App Protection Override** trên macOS 27.3+. Đây là cùng một Accessibility/AX TCC service. Mọi nơi hỏi quyền đều qua `PHTVTypingPermission`.
 
-Mọi truy vấn AX đi qua `PHTVAXQueryGate`, không bao giờ nhắm vào chính cửa sổ của PHTV: AppKit trả lời truy vấn tới tiến trình của mình ngay trên event-tap thread và crash.
+Từ macOS 27.3, `AXIsProcessTrusted()` trả lời đúng cả khi người dùng chỉ cho vài ứng dụng (“Choose Apps”): tap vẫn tạo được nhưng không nhận phím nào. `PHTVTypingPermission` vì thế hỏi thêm về quyền cho mọi ứng dụng. Câu trả lời “chỉ vài ứng dụng” chưa đủ để dừng gõ; PHTV chỉ tin khi `PHTVKeyboardTapSelfTest` cũng không nhận được phím hai lần liên tiếp.
+
+macOS 27.3 không còn hộp thoại xin quyền, công tắc hay kéo thả. Lời gọi `AXIsProcessTrustedWithOptions` với tùy chọn prompt chỉ đưa PHTV vào mục “Recently Requested” của menu +.
+
+Mọi truy vấn AX đi qua `PHTVAXQueryGate`: không gửi khi chưa có quyền, và không bao giờ nhắm vào chính cửa sổ của PHTV, vì AppKit trả lời truy vấn tới tiến trình của mình ngay trên event-tap thread và crash.
 
 PHTV dùng active `.defaultTap` tại `.cgSessionEventTap`. AX trust chỉ cho phép thử; probe và production tap đều phải tạo, gắn run loop và enable thành công thì mới sẵn sàng.
 
@@ -152,13 +165,13 @@ PHTV dùng active `.defaultTap` tại `.cgSessionEventTap`. AX trust chỉ cho p
 
 Các phase này là nguồn sự thật cho onboarding, Settings status card, menu bar và bug report.
 
-Khi người dùng chủ động mở quyền còn thiếu, `AppDelegate+PermissionFlow` gọi guided repair:
+Khi người dùng bấm mở System Settings, `PermissionGuideController` mở đúng pane, đặt bảng hướng dẫn cạnh cửa sổ và theo dõi 300 ms một lần:
 
-- `tccutil reset Accessibility <bundleID>` nếu entry Accessibility bị kẹt.
-- Invalidate permission cache và restart `tccd` khi reset thành công.
-- Mở đúng pane trong System Settings.
+- Bước hiện tại suy ra từ danh sách cửa sổ trên màn hình (`CGWindowListCopyWindowInfo`, chỉ vị trí và kích thước, không cần quyền nào).
+- Có quyền thì tap khởi động ngay trong tiến trình đang chạy. PHTV chỉ tự mở lại khi tự kiểm tra vẫn không nhận được phím.
+- Bảng tự ẩn khi người dùng chuyển sang ứng dụng khác.
 
-Luồng này xử lý các case TCC bị kẹt sau khi app được cập nhật, ký lại hoặc người dùng đã bật quyền nhưng macOS vẫn trả về trạng thái Denied.
+`tccutil reset Accessibility <bundleID>` chỉ chạy khi người dùng bấm làm lại từ đầu. Ngay sau khi khởi động máy macOS có thể trả lời Denied dù quyền vẫn còn; tự reset lúc đó sẽ làm mất quyền thật.
 
 ## Quy tắc thiết kế
 

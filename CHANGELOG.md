@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.22] - 2026-12-26
+
+Bản này làm lại phần cấp quyền. macOS 27.3 đổi hẳn cách cho phép một bộ gõ,
+và nhiều người mở ra không biết phải bấm nút nào.
+
+**Cấp quyền**
+
+- Màn hình thiết lập có hình chỉ từng bước, dùng đúng tên nút trên máy bạn.
+  Bấm **Mở Cài đặt hệ thống** thì một bảng nhỏ đứng cạnh cửa sổ đó, tự chuyển
+  bước khi bạn bấm và tự đóng khi gõ được.
+- Lỡ bấm **Chọn ứng dụng** trên macOS 27.3 thì PHTV có trong danh sách mà gõ
+  không ra dấu. PHTV giờ nhận ra việc này và chỉ cách sửa.
+- Cấp quyền xong là gõ được ngay. Trước đây PHTV phải tự mở lại, mà màn hình
+  thiết lập đang mở thì macOS không cho thoát, nên chữ vẫn chưa có dấu cho tới
+  khi bạn đóng màn hình đó.
+- Cài đặt hệ thống chỉ mở khi bạn bấm. Khi máy vừa khởi động, PHTV đợi macOS
+  trả lời chắc chắn rồi mới hỏi quyền.
+- PHTV không còn tự xoá quyền cũ. Đã bật mà vẫn báo thiếu thì bấm **Đã bật mà
+  PHTV vẫn báo thiếu quyền?** để làm lại từ đầu.
+
+**Cài đặt**
+
+- Mở PHTV ngay trong tệp cài đặt (DMG) thì PHTV đề nghị chuyển vào thư mục
+  Ứng dụng rồi mở lại từ đó.
+- **Thoát PHTV** và khởi động lại để cập nhật dùng được cả khi màn hình thiết
+  lập hay ghi chú phát hành đang mở.
+
+**Ứng dụng**
+
+- Skydive của ChatGPT: đổi cách đưa chữ vào ô nhập để dấu tiếng Việt hiện đúng
+  (#247).
+
 ## [3.7.21] - 2026-12-23
 
 Bản này rà lại toàn bộ đường đi của một phím, từ bàn phím tới ứng dụng.

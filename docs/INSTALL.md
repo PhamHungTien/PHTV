@@ -115,6 +115,9 @@ System Settings như hướng dẫn bên dưới. Nếu lệnh cài chưa tìm t
 3. Mở DMG và kéo `PHTV.app` vào thư mục `Applications`.
 4. Mở PHTV từ Launchpad, Spotlight hoặc `/Applications`.
 
+Nếu bạn mở PHTV ngay trong DMG, PHTV sẽ hỏi để tự chuyển vào `Applications` rồi
+mở lại từ đó.
+
 ### Build Từ Source
 
 ```bash
@@ -143,29 +146,6 @@ Project hiện chỉ còn app target `PHTV` và test target `PHEngineTests`. Kh�
 
 ---
 
-## Hướng Dẫn Có Ảnh
-
-<div align="center">
-
-**Bước 1: Tải về**
-<img src="images/setup/step1-download.png" alt="Tải PHTV" width="70%">
-
-**Bước 2: Mở ứng dụng**
-<img src="images/setup/step2-open.png" alt="Mở PHTV" width="70%">
-
-**Bước 3: PHTV hướng dẫn cấp quyền**
-<img src="images/setup/step3-permissions.png" alt="Yêu cầu quyền macOS" width="70%">
-
-**Bước 4: Bật PHTV trong System Settings**
-<img src="images/setup/step4-grant-access.png" alt="Cấp quyền cho PHTV" width="70%">
-
-**Bước 5: Hoàn tất**
-<img src="images/setup/step5-complete.png" alt="Hoàn tất cài đặt" width="70%">
-
-</div>
-
----
-
 ## Cấp Quyền macOS
 
 PHTV chỉ cần một quyền để bắt phím và gửi chữ đã xử lý vào ứng dụng bạn đang dùng. Tên hiển thị là **Trợ năng** trên macOS 26 trở xuống, **Device Control and Data Access** trên macOS 27.0–27.2 và **System & App Protection Override** trên macOS 27.3 trở lên.
@@ -176,22 +156,34 @@ PHTV chỉ cần một quyền để bắt phím và gửi chữ đã xử lý v
 
 PHTV chỉ báo sẵn sàng sau khi quyền đã được cấp và event tap production đã tạo, enable thành công.
 
-### Luồng cấp quyền khuyên dùng
+Mở PHTV, tới bước **Cho phép PHTV gõ tiếng Việt** và bấm **Mở Cài đặt hệ thống**. PHTV mở đúng mục và đặt một bảng hướng dẫn cạnh cửa sổ đó. Bảng này tự chuyển sang bước tiếp theo khi bạn bấm, và tự đóng khi gõ được.
 
-1. Mở PHTV.
-2. Khi onboarding hiện trạng thái quyền, bấm nút mở quyền đang thiếu.
-3. PHTV sẽ mở đúng mục trong System Settings.
-4. Bật PHTV trong danh sách.
-5. Nếu macOS yêu cầu mở lại ứng dụng, hãy cho phép.
-6. PHTV sẽ tự kiểm tra lại và chuyển sang bước tiếp theo.
+### macOS 27.3 trở lên
 
-### Khi quyền bị kẹt
+| 1. Bấm dấu **+** rồi chọn **PHTV** | 2. Bấm nút bên trái |
+| --- | --- |
+| ![Menu dấu +, PHTV nằm dưới dòng Đã yêu cầu gần đây](images/permission/macos-27.3-step-1.png) | ![Nút Ghi đè biện pháp bảo vệ hệ thống ở bên trái](images/permission/macos-27.3-step-2.png) |
+| PHTV nằm dưới dòng “Đã yêu cầu gần đây”. Không thấy thì bấm “Chọn ứng dụng…” và chọn PHTV trong thư mục Ứng dụng. | Bấm **Ghi đè biện pháp bảo vệ hệ thống**. Đừng bấm nút **Chọn ứng dụng** sáng màu ở bên phải, vì bộ gõ cần hoạt động trong mọi ứng dụng. |
 
-Một số phiên bản macOS có thể giữ lại entry TCC cũ sau khi app được cập nhật hoặc ký lại. Khi bạn bấm mở quyền đang thiếu, PHTV sẽ làm mới riêng entry TCC của quyền đó trước khi mở System Settings:
+| 3. Bấm **OK** ở cả 5 mục | 4. Chạm Touch ID hoặc nhập mật khẩu |
+| --- | --- |
+| ![Năm mục đã bấm OK và nút Cho phép ở dưới cùng](images/permission/macos-27.3-step-3.png) | ![Bảng xác nhận bằng Touch ID](images/permission/macos-27.3-step-4.png) |
+| Cuộn xuống để thấy hết, rồi bấm **Cho phép Ghi đè biện pháp bảo vệ hệ thống & ứng dụng** ở dưới cùng. | Xong là gõ được ngay, không cần mở lại PHTV. |
 
-- `Accessibility` là tên service TCC nội bộ của quyền này, kể cả khi macOS 27+ hiển thị tên khác.
+macOS hiện cùng một lời cảnh báo cho mọi công cụ bàn phím. PHTV chỉ dùng quyền này để nhận phím và sửa chữ ở ô bạn đang gõ, xử lý ngay trên máy, không lưu và không gửi phím bạn gõ đi đâu.
 
-Nếu vẫn chưa hoạt động sau khi bật quyền, hãy thoát hẳn PHTV và mở lại một lần để macOS áp dụng trạng thái TCC mới.
+**Lỡ bấm “Chọn ứng dụng”?** PHTV có tên trong danh sách nhưng gõ không ra dấu, vì macOS chỉ cho nó vài ứng dụng. Bấm **ⓘ** cạnh PHTV, bật **Điều khiển toàn bộ máy Mac và tất cả các ứng dụng của bạn** rồi bấm **OK** ở từng mục.
+
+### macOS 27.2 trở xuống
+
+<img src="images/permission/macos-switch.png" alt="Công tắc cạnh PHTV trong danh sách Trợ năng" width="480">
+
+1. Bật công tắc cạnh **PHTV** trong danh sách **Device Control and Data Access** (macOS 27.0–27.2) hoặc **Trợ năng** (macOS 26 trở xuống). Chưa thấy PHTV thì kéo biểu tượng PHTV từ bảng hướng dẫn thả vào danh sách.
+2. Chạm Touch ID hoặc nhập mật khẩu nếu macOS hỏi.
+
+### Đã bật mà PHTV vẫn báo thiếu quyền
+
+macOS có thể còn giữ quyền của một bản PHTV cũ. Ở bước cấp quyền trong PHTV, bấm **Đã bật mà PHTV vẫn báo thiếu quyền?** để xoá quyền cũ của PHTV rồi cấp lại từ đầu. PHTV không tự xoá quyền khi bạn chưa bấm.
 
 ---
 
@@ -223,12 +215,9 @@ cấp quyền macOS trên máy đích và kiểm tra cảnh báo Login Items/ph�
 Kiểm tra theo thứ tự:
 
 1. Menu bar đang ở trạng thái **Vi**, không phải **En**.
-2. Quyền **Trợ năng** (tên mới trên macOS 27+: **Device Control and Data Access**, từ 27.3 là **System & App Protection Override**) đã bật PHTV.
+2. PHTV có quyền gõ. Khi thiếu quyền, menu của PHTV có dòng **Cấp quyền để gõ tiếng Việt…**; bấm vào đó và làm theo [hướng dẫn cấp quyền](#cấp-quyền-macos).
 3. Tắt các tính năng tự sửa chữ của macOS trong Keyboard settings.
 4. Thử gõ trong Notes hoặc TextEdit để loại trừ lỗi riêng của ứng dụng đang dùng.
-6. Thoát hẳn PHTV và mở lại nếu bạn vừa cấp quyền.
-
-Nếu PHTV vẫn báo thiếu quyền dù đã bật, mở Settings của PHTV hoặc onboarding và bấm lại nút mở quyền. Ứng dụng sẽ làm mới entry TCC của quyền đang thiếu rồi mở đúng mục System Settings.
 
 ### macOS báo "PHTV is damaged" hoặc "can't be opened"
 
