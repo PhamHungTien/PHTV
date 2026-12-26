@@ -347,6 +347,9 @@ final class PHTVEventCallbackService {
 
     private static let keyTarget = OSAllocatedUnfairLock(initialState: KeyTarget())
 
+    /// The process that got the last key.
+    static var keyTargetPID: pid_t { keyTarget.withLock { $0.current } }
+
     /// Another process gets the keys than before. Whatever brought it to the
     /// front, the word typed in the last one is not next to its cursor. Should
     /// one text field ever report two processes in turn, words stay whole.

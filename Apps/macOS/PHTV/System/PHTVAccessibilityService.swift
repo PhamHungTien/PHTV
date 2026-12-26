@@ -343,24 +343,19 @@ final class PHTVAccessibilityService: NSObject {
     @objc(replaceFocusedTextViaAX:insertText:verify:)
     class func replaceFocusedTextViaAX(_ backspaceCount: Int, insertText: String?, verify: Bool) -> Bool {
         let textToInsert = insertText ?? ""
-        let systemWide = AXUIElementCreateSystemWide()
-        guard let focusedElement = elementAttribute(systemWide, kAXFocusedUIElementAttribute) else { return false }
+        guard let focusedElement = elementReceivingKeys() else { return false }
 
-        var valueRef: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(focusedElement, kAXValueAttribute as CFString, &valueRef) == .success,
-              let valueRef, CFGetTypeID(valueRef) == CFStringGetTypeID(),
-              let valueStr = valueRef as? String else { return false }
-
-        // Never guess an end-of-field caret if the selected range is unavailable.
-        // In that case let the existing keyboard fallback operate at the real caret.
-        var rangeRef: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(focusedElement, kAXSelectedTextRangeAttribute as CFString, &rangeRef) == .success,
-              let rangeRef, CFGetTypeID(rangeRef) == AXValueGetTypeID() else { return false }
-        var selection = CFRange()
-        guard AXValueGetValue(unsafeDowncast(rangeRef, to: AXValue.self), .cfRange, &selection),
-              let plan = AXTextReplacementPlan.make(
-                value: valueStr, selection: NSRange(location: selection.location, length: selection.length),
-                backspaceCount: backspaceCount, insertion: textToInsert) else { return false }
+        // The letters typed a moment ago reach the field on their own way.
+        // Editing before they are there would take away the wrong ones.
+        var settledPlan: AXTextReplacementPlan?
+        for attempt in 0..<4 {
+            guard let plan = replacementPlan(
+                in: focusedElement, backspaceCount: backspaceCount, insertion: textToInsert) else { return false }
+            settledPlan = plan
+            if backspaceCount == 0 || plan.looksSettled(insertion: textToInsert) { break }
+            if attempt < 3 { usleep(3000) }
+        }
+        guard let plan = settledPlan else { return false }
         let newValue = plan.value
         let selectionAtEnd = plan.includesTrailingSelection
 
@@ -408,6 +403,49 @@ final class PHTVAccessibilityService: NSObject {
         }
 
         return false
+    }
+
+    /// The focused field of the app that gets the keys. A floating panel can
+    /// have them while another app stays in front, and then the system-wide
+    /// answer may name a field of that app.
+    private class func elementReceivingKeys() -> AXUIElement? {
+        let focused = elementAttribute(AXUIElementCreateSystemWide(), kAXFocusedUIElementAttribute)
+        let target = PHTVEventCallbackService.keyTargetPID
+        guard let bundleId = PHTVEventRuntimeContextService.effectiveTargetBundleIdValue(),
+              PHTVAXQueryGate.canQuery(pid: target) else { return focused }
+
+        func belongsToTarget(_ pid: pid_t) -> Bool {
+            pid == target || PHTVAppContextService.bundleId(fromPID: pid, skipAccessibility: true) == bundleId
+        }
+        var owner: pid_t = 0
+        if let focused, AXUIElementGetPid(focused, &owner) == .success, belongsToTarget(owner) { return focused }
+        guard PHTVAppContextService.bundleId(fromPID: target, skipAccessibility: true) == bundleId else { return focused }
+        return elementAttribute(AXUIElementCreateApplication(target), kAXFocusedUIElementAttribute) ?? focused
+    }
+
+    private class func replacementPlan(
+        in element: AXUIElement,
+        backspaceCount: Int,
+        insertion: String
+    ) -> AXTextReplacementPlan? {
+        var valueRef: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXValueAttribute as CFString, &valueRef) == .success,
+              let valueRef, CFGetTypeID(valueRef) == CFStringGetTypeID(),
+              let value = valueRef as? String else { return nil }
+
+        // Never guess an end-of-field caret if the selected range is unavailable.
+        // In that case let the existing keyboard fallback operate at the real caret.
+        var rangeRef: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &rangeRef) == .success,
+              let rangeRef, CFGetTypeID(rangeRef) == AXValueGetTypeID() else { return nil }
+        var selection = CFRange()
+        guard AXValueGetValue(unsafeDowncast(rangeRef, to: AXValue.self), .cfRange, &selection) else { return nil }
+        return AXTextReplacementPlan.make(
+            value: value,
+            selection: NSRange(location: selection.location, length: selection.length),
+            backspaceCount: backspaceCount,
+            insertion: insertion
+        )
     }
 
     private class func stringAttribute(_ element: AXUIElement, _ attribute: String) -> String? {

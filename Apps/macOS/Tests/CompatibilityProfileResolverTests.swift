@@ -30,6 +30,26 @@ final class CompatibilityProfileResolverTests: XCTestCase {
         }
     }
 
+    /// Skydive drops keys that a program sends, so its prompt is edited
+    /// through Accessibility like Spotlight (issue #247).
+    func testSkydivePromptIsEditedThroughAccessibility() {
+        let profile = PHTVCompatibilityProfileResolver.resolve(forBundleId: "com.openai.sky.dive")
+
+        XCTAssertEqual(profile.kind, .spotlightLike)
+        XCTAssertTrue(profile.shouldPostToHIDTap)
+        XCTAssertFalse(profile.isBrowser)
+        XCTAssertEqual(
+            PHTVAppContextService.effectiveBundleId(
+                eventTarget: "com.google.Chrome", focused: "com.openai.sky.dive", spotlightActive: false),
+            "com.openai.sky.dive"
+        )
+        XCTAssertEqual(
+            PHTVAppContextService.effectiveBundleId(
+                eventTarget: "com.openai.sky.dive", focused: "com.google.Chrome", spotlightActive: false),
+            "com.openai.sky.dive"
+        )
+    }
+
     func testEditorProfileForVSCode() {
         let profile = PHTVCompatibilityProfileResolver.resolve(forBundleId: "com.microsoft.VSCode")
 

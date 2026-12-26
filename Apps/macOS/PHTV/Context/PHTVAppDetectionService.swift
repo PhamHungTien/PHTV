@@ -271,9 +271,13 @@ final class PHTVAppDetectionService: NSObject {
         "com.qoder.ide",
     ])
 
+    // Fields that drop synthetic keys: PHTV edits their text through
+    // Accessibility. ChatGPT's Skydive tells typing people from programs that
+    // type, so its prompt only ever took the plain letters (issue #247).
     private static let forcePrecomposedApps = BundlePatternSet([
         "com.apple.Spotlight",
         "com.apple.systemuiserver",
+        "com.openai.sky.dive",
         "com.raycast.*"
     ])
 
@@ -356,10 +360,11 @@ final class PHTVAppDetectionService: NSObject {
     private static let disableVietnameseApps = BundlePatternSet([])
 
     /// Apps that show their window as a panel over the app in front
-    /// (Slidepad). While one of them owns the focused element, it is where
-    /// the keys go, even if the key event or the front app names the app
-    /// underneath.
+    /// (Slidepad, Skydive). While one of them owns the focused element, it is
+    /// where the keys go, even if the key event or the front app names the
+    /// app underneath.
     private static let overlayPanelApps = BundlePatternSet([
+        "com.openai.sky.dive",
         "com.slidepad.slidepad"
     ])
 

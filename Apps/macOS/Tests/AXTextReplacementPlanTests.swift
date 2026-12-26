@@ -35,4 +35,21 @@ final class AXTextReplacementPlanTests: XCTestCase {
             XCTAssertNil(AXTextReplacementPlan.make(value: "abc", selection: selection, backspaceCount: 1, insertion: "á"))
         }
     }
+
+    /// A field that has not shown the last letter yet must not be edited.
+    func testEditWaitsForTheLettersItReplaces() throws {
+        func isSettled(_ value: String, _ backspaces: Int, _ insertion: String) throws -> Bool {
+            let caret = (value as NSString).length
+            let plan = try XCTUnwrap(AXTextReplacementPlan.make(
+                value: value, selection: NSRange(location: caret, length: 0), backspaceCount: backspaces, insertion: insertion))
+            return plan.looksSettled(insertion: insertion)
+        }
+        XCTAssertTrue(try isSettled("na", 1, "ă"))
+        XCTAssertFalse(try isSettled("n", 1, "ă"))
+        XCTAssertTrue(try isSettled("sau", 2, "áu"))
+        XCTAssertFalse(try isSettled("sa", 2, "áu"))
+        XCTAssertTrue(try isSettled("bay", 2, "ảy"))
+        XCTAssertTrue(try isSettled("d", 1, "đ"))
+        XCTAssertTrue(try isSettled("NGUO", 2, "ƯƠ"))
+    }
 }
