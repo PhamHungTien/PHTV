@@ -83,8 +83,9 @@ struct PermissionStepView: View {
         .task(id: autoplayID) {
             await autoplay()
         }
-        .onChange(of: guide.currentStepIndex) { _, index in
-            if guide.isGuideVisible { show(index) }
+        // Beside System Settings the guide leads; this drawing goes with it.
+        .onChange(of: guide.isGuideVisible ? guide.currentStepIndex : nil, initial: true) { _, index in
+            if let index { show(index) }
         }
     }
 
