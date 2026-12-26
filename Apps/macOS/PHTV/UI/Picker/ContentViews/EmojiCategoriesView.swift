@@ -12,6 +12,26 @@ import Carbon
 
 // MARK: - Emoji Categories View
 
+/// Names of the emoji groups in the interface language; the database keeps the
+/// English ones as identifiers.
+enum EmojiCategoryTitle {
+    static func title(for category: String) -> String {
+        switch category {
+        case "Smileys": return L("Mặt cười")
+        case "People": return L("Con người")
+        case "Animals": return L("Động vật")
+        case "Food": return L("Đồ ăn")
+        case "Nature": return L("Thiên nhiên")
+        case "Activities": return L("Hoạt động")
+        case "Travel": return L("Du lịch")
+        case "Objects": return L("Đồ vật")
+        case "Symbols": return L("Ký hiệu")
+        case "Flags": return L("Cờ")
+        default: return category
+        }
+    }
+}
+
 struct EmojiCategoriesView: View {
     var onEmojiSelected: (String) -> Void
 
@@ -118,7 +138,7 @@ struct EmojiCategoriesView: View {
                                     HStack(spacing: 6) {
                                         Text(database.categories[index].icon)
                                             .font(.system(size: 16))
-                                        Text(database.categories[index].name)
+                                        Text(EmojiCategoryTitle.title(for: database.categories[index].name))
                                             .font(.system(size: 11, weight: selectedSubCategory == index ? .semibold : .regular))
                                     }
                                     .padding(.horizontal, 10)

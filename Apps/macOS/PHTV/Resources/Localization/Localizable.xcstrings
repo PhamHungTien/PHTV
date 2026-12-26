@@ -4,6 +4,96 @@
     "" : {
       "shouldTranslate" : false
     },
+    "Biểu tượng" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icon"
+          }
+        }
+      }
+    },
+    "Con người" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People"
+          }
+        }
+      }
+    },
+    "Cờ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flags"
+          }
+        }
+      }
+    },
+    "Du lịch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travel"
+          }
+        }
+      }
+    },
+    "Hoạt động" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activities"
+          }
+        }
+      }
+    },
+    "Ký hiệu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbols"
+          }
+        }
+      }
+    },
+    "Mặt cười" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smileys"
+          }
+        }
+      }
+    },
+    "Thiên nhiên" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nature"
+          }
+        }
+      }
+    },
+    "Thư mục Ứng dụng" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applications"
+          }
+        }
+      }
+    },
     "\nCó %lld tham chiếu tới file bên ngoài chưa được PHTV lưu bản sao; cần giữ hoặc chuyển các file gốc riêng." : {
       "localizations" : {
         "en" : {
@@ -298,7 +388,7 @@
         }
       }
     },
-    "%lld mục khả dụng trong Text Replacements" : {
+    "%lld mục trong Thay thế văn bản" : {
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1913,7 +2003,7 @@
         }
       }
     },
-    "Chọn trong Applications…" : {
+    "Chọn trong Ứng dụng…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1923,7 +2013,7 @@
         }
       }
     },
-    "Chọn từ thư mục Applications" : {
+    "Chọn từ thư mục Ứng dụng" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2474,7 +2564,7 @@
         }
       }
     },
-    "Dùng Text Replacements của macOS" : {
+    "Dùng Thay thế văn bản của macOS" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4704,7 +4794,7 @@
         }
       }
     },
-    "Mục này được nhập tự động từ Text Replacements của macOS" : {
+    "Mục này được nhập tự động từ Thay thế văn bản của macOS" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5237,7 +5327,7 @@
         }
       }
     },
-    "Nội dung từ macOS Text Replacements" : {
+    "Nội dung từ Thay thế văn bản của macOS" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -6736,12 +6826,12 @@
         }
       }
     },
-    "Tìm icons, GIFs, stickers..." : {
+    "Tìm emoji, GIF, sticker…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Search icons, GIFs, stickers..."
+            "value" : "Search emoji, GIFs, stickers…"
           }
         }
       }
@@ -8912,12 +9002,32 @@
         }
       }
     },
-    "Đọc từ Keyboard > Text Replacements, không ghi đè macro riêng" : {
+    "Đọc từ Bàn phím › Thay thế văn bản, không ghi đè gõ tắt của bạn" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Read from Keyboard > Text Replacements; your own shortcuts are not overwritten"
+          }
+        }
+      }
+    },
+    "Đồ vật" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objects"
+          }
+        }
+      }
+    },
+    "Đồ ăn" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Food"
           }
         }
       }
@@ -8968,6 +9078,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rename group"
+          }
+        }
+      }
+    },
+    "Động vật" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animals"
           }
         }
       }

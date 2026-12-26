@@ -242,7 +242,7 @@ struct SettingsItem: Identifiable {
         SettingsItem(title: "Tạm dừng gõ tiếng Việt", iconName: SettingsTab.hotkeys.iconName, tab: .hotkeys, keywords: []),
         SettingsItem(title: "Thiết lập gõ tắt", iconName: SettingsTab.macro.iconName, tab: .macro, keywords: []),
         SettingsItem(title: "Tự động viết hoa", iconName: SettingsTab.macro.iconName, tab: .macro, keywords: []),
-        SettingsItem(title: "Dùng Text Replacements của macOS", iconName: SettingsTab.macro.iconName, tab: .macro, keywords: []),
+        SettingsItem(title: "Dùng Thay thế văn bản của macOS", iconName: SettingsTab.macro.iconName, tab: .macro, keywords: ["text replacements"]),
         SettingsItem(title: "Danh mục", iconName: SettingsTab.macro.iconName, tab: .macro, keywords: []),
         SettingsItem(title: "Danh sách gõ tắt", iconName: SettingsTab.macro.iconName, tab: .macro, keywords: []),
         SettingsItem(title: "Loại trừ gõ tắt khỏi ứng dụng", iconName: SettingsTab.macro.iconName, tab: .macro, keywords: []),

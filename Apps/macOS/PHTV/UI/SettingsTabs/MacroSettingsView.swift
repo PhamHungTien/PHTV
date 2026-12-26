@@ -96,10 +96,10 @@ struct MacroSettingsView: View {
                         SettingsToggleRow(
                             icon: "keyboard.badge.eye",
                             iconColor: .compatTeal,
-                            title: L("Dùng Text Replacements của macOS"),
+                            title: L("Dùng Thay thế văn bản của macOS"),
                             subtitle: appState.useSystemTextReplacements
                                 ? L("Đang ghép \(systemReplacementCount) mục từ System Settings vào runtime")
-                                : L("Đọc từ Keyboard > Text Replacements, không ghi đè macro riêng"),
+                                : L("Đọc từ Bàn phím › Thay thế văn bản, không ghi đè gõ tắt của bạn"),
                             isOn: bindable.useSystemTextReplacements
                         )
                         .disabled(!appState.useMacro)
@@ -112,7 +112,7 @@ struct MacroSettingsView: View {
                                 Text(L("Làm mới từ macOS"))
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(.primary)
-                                Text(L("\(systemReplacementCount) mục khả dụng trong Text Replacements"))
+                                Text(L("\(systemReplacementCount) mục trong Thay thế văn bản"))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -120,7 +120,7 @@ struct MacroSettingsView: View {
                             Spacer()
 
                             Button(action: refreshSystemTextReplacements) {
-                                Label("Refresh", systemImage: "arrow.clockwise")
+                                Label(L("Làm mới"), systemImage: "arrow.clockwise")
                                     .font(.subheadline)
                             }
                             .adaptiveBorderedButtonStyle()

@@ -230,7 +230,7 @@ struct UpperCaseExcludedAppsSection: View {
                     }
 
                     Button(action: { showingFilePicker = true }) {
-                        Label(L("Chọn từ thư mục Applications"), systemImage: "folder")
+                        Label(L("Chọn từ thư mục Ứng dụng"), systemImage: "folder")
                     }
 
                     Divider()
@@ -337,7 +337,7 @@ private struct UpperCaseEmptyAppsView: View {
                         .font(.system(size: 11))
                         .foregroundStyle(.tertiary)
 
-                    Button("Applications") {
+                    Button(L("Thư mục Ứng dụng")) {
                         onPickFromApplications()
                     }
                     .buttonStyle(.plain)

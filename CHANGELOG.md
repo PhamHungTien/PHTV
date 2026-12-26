@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Biểu tượng trên thanh menu khi gõ tiếng Việt giờ là chữ **V**, cùng kiểu với
+  chữ **E** khi gõ tiếng Anh. Muốn dùng lại ngôi sao thì vào **Cài đặt › Hệ
+  thống › Thanh menu**, tắt **Hiển thị biểu tượng chữ V**.
+- Những chỗ còn chữ tiếng Anh trong giao diện tiếng Việt nay đã là tiếng Việt:
+  tên các nhóm emoji, nút **Làm mới**, **Thư mục Ứng dụng**, **Thay thế văn bản**
+  của macOS.
+
 ## [3.7.22] - 2026-12-26
 
 Bản này làm lại phần cấp quyền. macOS 27.3 đổi hẳn cách cho phép một bộ gõ,

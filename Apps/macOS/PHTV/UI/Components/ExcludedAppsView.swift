@@ -39,7 +39,7 @@ struct AppSelectionAddMenu: View {
             Button {
                 onSelect(.applicationsFolder)
             } label: {
-                Label(L("Chọn trong Applications…"), systemImage: "folder")
+                Label(L("Chọn trong Ứng dụng…"), systemImage: "folder")
             }
 
             Divider()
@@ -281,7 +281,7 @@ struct AppSelectionEmptyStateView: View {
                             .font(.system(size: 11))
                             .foregroundStyle(.tertiary)
 
-                        Button("Applications") {
+                        Button(L("Thư mục Ứng dụng")) {
                             onPickFromApplications()
                         }
                         .buttonStyle(.plain)

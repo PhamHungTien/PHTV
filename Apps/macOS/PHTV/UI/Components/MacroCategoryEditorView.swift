@@ -90,7 +90,7 @@ struct MacroCategoryEditorView: View {
 
                     // Icon picker
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Icon")
+                        Text(L("Biểu tượng"))
                             .font(.subheadline)
                             .fontWeight(.medium)
                             .foregroundStyle(.secondary)

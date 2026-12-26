@@ -82,7 +82,7 @@ enum SnippetType: String, Codable, CaseIterable {
         case .clipboard: return L("(Sẽ dán nội dung từ clipboard)")
         case .random: return L("giá trị 1, giá trị 2, giá trị 3")
         case .counter: return "prefix"
-        case .systemTextReplacement: return L("Nội dung từ macOS Text Replacements")
+        case .systemTextReplacement: return L("Nội dung từ Thay thế văn bản của macOS")
         }
     }
 
@@ -95,7 +95,7 @@ enum SnippetType: String, Codable, CaseIterable {
         case .clipboard: return L("Dán nội dung hiện tại từ clipboard")
         case .random: return L("Chọn ngẫu nhiên từ danh sách, phân cách bằng dấu phẩy")
         case .counter: return L("Số tự động tăng. VD: prefix → prefix1, prefix2...")
-        case .systemTextReplacement: return L("Mục này được nhập tự động từ Text Replacements của macOS")
+        case .systemTextReplacement: return L("Mục này được nhập tự động từ Thay thế văn bản của macOS")
         }
     }
 }
