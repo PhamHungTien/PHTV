@@ -121,6 +121,8 @@ enum UserDefaultsKey {
     static let beepVolume = "vBeepVolume"
     static let menuBarIconSize = "vMenuBarIconSize"
     static let useVietnameseMenubarIcon = "vUseVietnameseMenubarIcon"
+    /// Set once the letter V has replaced the star older versions wrote down.
+    static let menuBarIconSwitchedToV = "vMenuBarIconSwitchedToV"
     static let grayIcon = "GrayIcon"
 
     // MARK: - App Lists
@@ -523,7 +525,7 @@ enum Defaults {
     // MARK: - Audio & Display
     static let beepVolume = 0.5
     static let menuBarIconSize = 18.0
-    static let useVietnameseMenubarIcon = false
+    static let useVietnameseMenubarIcon = true
 
     // MARK: - Updates
     static let updateCheckInterval = 86400  // 1 day in seconds

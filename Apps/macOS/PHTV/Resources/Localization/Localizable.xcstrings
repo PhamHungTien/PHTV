@@ -600,6 +600,16 @@
         }
       }
     },
+    "Biểu tượng khi gõ tiếng Việt. Tắt để dùng ngôi sao." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The icon while typing Vietnamese. Turn it off for the star."
+          }
+        }
+      }
+    },
     "Bundle ID của ứng dụng" : {
       "localizations" : {
         "en" : {
@@ -2490,16 +2500,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use smart quotes and dashes"
-          }
-        }
-      }
-    },
-    "Dùng icon chữ V khi đang ở chế độ Tiếng Việt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use the V icon in Vietnamese mode"
           }
         }
       }

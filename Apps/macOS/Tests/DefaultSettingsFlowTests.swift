@@ -40,6 +40,7 @@ final class DefaultSettingsFlowTests: XCTestCase {
         UserDefaultsKey.beepVolume,
         UserDefaultsKey.menuBarIconSize,
         UserDefaultsKey.useVietnameseMenubarIcon,
+        UserDefaultsKey.menuBarIconSwitchedToV,
         UserDefaultsKey.enableClipboardHistory,
         UserDefaultsKey.clipboardHotkeyModifiers,
         UserDefaultsKey.clipboardHotkeyKeyCode,

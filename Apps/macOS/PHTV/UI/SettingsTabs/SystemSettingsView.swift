@@ -230,10 +230,10 @@ struct SystemSettingsView: View {
         ) {
             VStack(spacing: 0) {
                 SettingsToggleRow(
-                    icon: "flag.fill",
+                    icon: "v.square.fill",
                     iconColor: .accentColor,
                     title: L("Hiển thị biểu tượng chữ V"),
-                    subtitle: L("Dùng icon chữ V khi đang ở chế độ Tiếng Việt"),
+                    subtitle: L("Biểu tượng khi gõ tiếng Việt. Tắt để dùng ngôi sao."),
                     isOn: bindable.useVietnameseMenubarIcon
                 )
 

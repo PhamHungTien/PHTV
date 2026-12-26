@@ -18,7 +18,8 @@ final class AutoRestoreSettingsPersistenceTests: XCTestCase {
         UserDefaultsKey.quickTelex,
         UserDefaultsKey.menuBarIconSize,
         UserDefaultsKey.switchKeyStatus,
-        UserDefaultsKey.useVietnameseMenubarIcon
+        UserDefaultsKey.useVietnameseMenubarIcon,
+        UserDefaultsKey.menuBarIconSwitchedToV
     ]
 
     private var savedValues: [String: Any] = [:]
@@ -288,6 +289,29 @@ final class AutoRestoreSettingsPersistenceTests: XCTestCase {
 
         XCTAssertTrue(persistedValue)
         XCTAssertTrue(defaults.bool(forKey: UserDefaultsKey.useVietnameseMenubarIcon))
+    }
+
+    /// Older versions saved the star for everyone: V replaces it once, and a
+    /// star chosen after that stays.
+    func testLetterVReplacesTheSavedStarOnce() async {
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: UserDefaultsKey.menuBarIconSwitchedToV)
+        defaults.set(false, forKey: UserDefaultsKey.useVietnameseMenubarIcon)
+        await MainActor.run {
+            let updated = UIState()
+            updated.isLoadingSettings = true
+            updated.loadSettings()
+            XCTAssertTrue(updated.useVietnameseMenubarIcon)
+        }
+        XCTAssertTrue(defaults.bool(forKey: UserDefaultsKey.useVietnameseMenubarIcon))
+
+        defaults.set(false, forKey: UserDefaultsKey.useVietnameseMenubarIcon)
+        await MainActor.run {
+            let next = UIState()
+            next.isLoadingSettings = true
+            next.loadSettings()
+            XCTAssertFalse(next.useVietnameseMenubarIcon)
+        }
     }
 
     func testFirstSwitchHotkeyChangeAfterObserverSetupPersists() async throws {

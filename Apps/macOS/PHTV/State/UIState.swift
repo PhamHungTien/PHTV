@@ -148,7 +148,8 @@ final class UIState {
             scheduleMenuBarIconSizeSave()
         }
     }
-    var useVietnameseMenubarIcon: Bool = false {  // Use Vietnamese menubar icon in Vietnamese mode
+    /// The letter V while typing Vietnamese; off shows the star.
+    var useVietnameseMenubarIcon: Bool = Defaults.useVietnameseMenubarIcon {
         didSet {
             handleObservedChange(oldValue: oldValue, newValue: useVietnameseMenubarIcon) {
                 NotificationCenter.default.post(
@@ -351,6 +352,7 @@ final class UIState {
         }
         liveLog("Loaded menuBarIconSize: \(menuBarIconSize)")
 
+        switchMenuBarIconToVOnce(in: defaults)
         useVietnameseMenubarIcon = defaults.bool(
             forKey: UserDefaultsKey.useVietnameseMenubarIcon,
             default: Defaults.useVietnameseMenubarIcon
@@ -387,6 +389,16 @@ final class UIState {
         SettingsObserver.shared.suspendNotifications()
         let defaults = UserDefaults.standard
         defaults.set(singleModifierSwitchKeys, forKey: UserDefaultsKey.singleModifierSwitchKeys)
+    }
+
+    /// The letter V became the default icon in 3.7.23. Every version before
+    /// it saved the star for people who never chose it, so V takes its place
+    /// once; whoever prefers the star turns V off again and it stays off.
+    private func switchMenuBarIconToVOnce(in defaults: UserDefaults) {
+        guard !defaults.bool(forKey: UserDefaultsKey.menuBarIconSwitchedToV) else { return }
+        SettingsObserver.shared.suspendNotifications()
+        defaults.set(true, forKey: UserDefaultsKey.menuBarIconSwitchedToV)
+        defaults.set(Defaults.useVietnameseMenubarIcon, forKey: UserDefaultsKey.useVietnameseMenubarIcon)
     }
 
     private func persistVietnameseMenubarIconPreference(_ value: Bool) {
