@@ -103,6 +103,21 @@ enum PHTVTypingPermission {
     static func request() {
         // Literal value of kAXTrustedCheckOptionPrompt (the global is not concurrency-safe in Swift 6).
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt" as CFString: true] as CFDictionary)
+        recentRequest.withLock { $0.requestedAt = Date() }
+    }
+
+    private static let recentRequest = OSAllocatedUnfairLock(initialState: PHTVRecentPermissionRequest())
+
+    /// The + menu of macOS 27.3 still offers PHTV.
+    static var isRecentlyRequested: Bool {
+        recentRequest.withLock { $0.isListed(now: Date()) }
+    }
+
+    /// Asks again before macOS stops offering PHTV. Only for macOS 27.3 and
+    /// later, where asking shows nothing on screen.
+    static func renewRequestIfNeeded() {
+        guard recentRequest.withLock({ $0.needsRenewal(now: Date()) }) else { return }
+        request()
     }
 
     // MARK: - Settling an unclear answer

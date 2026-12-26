@@ -32,7 +32,7 @@ final class PermissionGuideController {
     let labels: PHTVSystemSettingsLabels
     let appName: String
     /// Written anew each time: people can switch PHTV's language in the setup.
-    var steps: [PermissionGuideStep] { flow.steps(labels: labels, appName: appName) }
+    var steps: [PermissionGuideStep] { flow.steps(labels: labels, appName: appName, picksFile: picksFile) }
 
     private(set) var phase: Phase = .guiding
     private(set) var stage: PHTVSystemSettingsStage = .closed
@@ -44,6 +44,8 @@ final class PermissionGuideController {
     private(set) var isSettingsClosed = false
     /// The person opened System Settings from here at least once.
     private(set) var hasStarted = false
+    /// The + button opens a window to choose a file instead of its menu.
+    private(set) var picksFile = false
 
     @ObservationIgnored private var panel: PermissionGuidePanel?
     @ObservationIgnored private var followTask: Task<Void, Never>?
@@ -92,6 +94,7 @@ final class PermissionGuideController {
         guard phase != .ready else { return }
 
         PHTVAccessibilityService.openAccessibilityPreferences()
+        picksFile = !PHTVTypingPermission.isRecentlyRequested
         showGuide()
         follow()
     }
@@ -134,6 +137,7 @@ final class PermissionGuideController {
 
                 self.updatePhase()
                 self.updateStage(PHTVSystemSettingsWindowTracker.current())
+                self.stayListed()
                 if self.phase == .starting {
                     // The one-second monitor would get there too; this is sooner.
                     AppDelegate.current()?.checkAccessibilityStatus()
@@ -168,8 +172,21 @@ final class PermissionGuideController {
         if phase != newPhase { phase = newPhase }
     }
 
+    /// macOS drops PHTV from "Recently Requested" after a few minutes, and
+    /// not everyone gets to the + button by then.
+    private func stayListed() {
+        guard flow == .addWithOverride, phase == .guiding, stage == .list else { return }
+        PHTVTypingPermission.renewRequestIfNeeded()
+    }
+
     private func updateStage(_ snapshot: PHTVSystemSettingsWindowTracker.Snapshot) {
         if stage != snapshot.stage { stage = snapshot.stage }
+        // What the + button really opened beats any guess.
+        switch snapshot.stage {
+        case .addMenu where picksFile: picksFile = false
+        case .appPicker where !picksFile: picksFile = true
+        default: break
+        }
         if let index = flow.stepIndex(for: snapshot.stage), index != currentStepIndex {
             currentStepIndex = index
         }
@@ -221,10 +238,11 @@ final class PermissionGuideController {
 
 #if DEBUG
     /// Puts the guide into a state without System Settings, for tests.
-    func showForTesting(step: Int, phase: Phase = .guiding, isSettingsClosed: Bool = false) {
+    func showForTesting(step: Int, phase: Phase = .guiding, isSettingsClosed: Bool = false, picksFile: Bool = false) {
         currentStepIndex = step
         self.phase = phase
         self.isSettingsClosed = isSettingsClosed
+        self.picksFile = picksFile
     }
 #endif
 }
@@ -253,7 +271,7 @@ struct PermissionGuideConfirmation {
             if let last = lastAuthentication, now.timeIntervalSince(last) <= 2 {
                 confirmedAt = confirmedAt ?? now
             }
-        case .addMenu, .chooseAccess, .closed, .other:
+        case .addMenu, .appPicker, .chooseAccess, .closed, .other:
             lastAuthentication = nil
             confirmedAt = nil
         case .review:

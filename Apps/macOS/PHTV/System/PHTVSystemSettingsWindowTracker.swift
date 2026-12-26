@@ -18,6 +18,9 @@ enum PHTVSystemSettingsStage: String, Equatable, Sendable {
     case list
     /// The + menu.
     case addMenu
+    /// The window to choose an app from the disk. The + button opens it right
+    /// away when no app asked for the permission in the last minutes.
+    case appPicker
     /// "Choose Apps for “PHTV” to Control", with its two buttons.
     case chooseAccess
     /// The red warning with one OK per item.
@@ -85,6 +88,10 @@ struct PHTVSystemSettingsWindowTracker {
         guard let mainIndex = mainWindowIndex(in: windows, settingsPIDs: settingsPIDs) else { return .closed }
 
         let main = windows[mainIndex].bounds
+        // People may drag this one anywhere, so where it is says nothing.
+        if windows[..<mainIndex].contains(where: { settingsPIDs.contains($0.ownerPID) && isAppPicker($0) }) {
+            return Snapshot(stage: .appPicker, settingsBounds: main)
+        }
         let onTop = windows[..<mainIndex].filter { window in
             !ignoredPIDs.contains(window.ownerPID)
                 && window.bounds.width >= 80
@@ -120,6 +127,13 @@ struct PHTVSystemSettingsWindowTracker {
         }
         if windows.contains(where: isMenu) { return .addMenu }
         return sheets.isEmpty ? .list : .other
+    }
+
+    /// An open panel; the small alerts of System Settings share its layer.
+    private static func isAppPicker(_ window: Window) -> Bool {
+        window.layer == Int(CGWindowLevelForKey(.modalPanelWindow))
+            && window.bounds.width >= 480
+            && window.bounds.height >= 260
     }
 
     private static func isMenu(_ window: Window) -> Bool {

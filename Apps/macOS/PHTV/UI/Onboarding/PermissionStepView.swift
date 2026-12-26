@@ -15,17 +15,29 @@ import SwiftUI
 struct PermissionStepView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    var guide = PermissionGuideController.shared
+    let guide: PermissionGuideController
     /// Called once when typing becomes possible while this step is visible.
-    var onPermissionsReady: (() -> Void)?
+    let onPermissionsReady: (() -> Void)?
 
-    @State private var shownStep = 0
+    @State private var shownStep: Int
     @State private var isBrowsing = false
     @State private var sawMissingPermission = false
     /// macOS said yes, but no key has shown yet that PHTV really types.
     @State private var isUnconfirmed = false
 
     private static let sceneWidth: CGFloat = 372
+    /// Leaves room for a card below the drawing.
+    private static let compactSceneWidth: CGFloat = 296
+
+    init(
+        guide: PermissionGuideController = .shared,
+        shownStep: Int = 0,
+        onPermissionsReady: (() -> Void)? = nil
+    ) {
+        self.guide = guide
+        self.onPermissionsReady = onPermissionsReady
+        _shownStep = State(initialValue: shownStep)
+    }
 
     var body: some View {
         let phase: PHTVTypingRuntimePhase = isUnconfirmed ? .waitingForEventTap : appState.typingRuntimeHealth.phase
@@ -83,9 +95,9 @@ struct PermissionStepView: View {
                     kind: guide.steps[shownStep].kind,
                     labels: guide.labels,
                     appName: guide.appName,
-                    width: Self.sceneWidth
+                    width: hasCard ? Self.compactSceneWidth : Self.sceneWidth
                 )
-                .id(shownStep)
+                .id(guide.steps[shownStep].kind)
                 .transition(.opacity)
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -97,7 +109,7 @@ struct PermissionStepView: View {
             }
 
             if guide.phase == .chosenAppsOnly {
-                PermissionGuideChosenAppsView(controller: guide)
+                PermissionGuideChosenAppsView(controller: guide, isWide: true)
                     .padding(14)
                     .background(
                         OnboardingSurface(cornerRadius: 12, fillColor: .orange.opacity(0.1), strokeColor: .orange.opacity(0.3))
@@ -126,6 +138,9 @@ struct PermissionStepView: View {
             }
         }
     }
+
+    /// Something to do is written below the drawing.
+    private var hasCard: Bool { guide.phase == .chosenAppsOnly }
 
     private var reason: String {
         switch guide.flow {

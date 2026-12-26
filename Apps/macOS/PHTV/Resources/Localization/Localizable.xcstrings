@@ -916,6 +916,16 @@
         }
       }
     },
+    "Bấm dấu +, macOS mở cửa sổ chọn ứng dụng. %@ nằm trong thư mục Ứng dụng." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click + and macOS opens a window to choose an app. %@ is in your Applications folder."
+          }
+        }
+      }
+    },
     "Bấm nút bên trái “%@”" : {
       "localizations" : {
         "en" : {
@@ -1776,6 +1786,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit text shortcut"
+          }
+        }
+      }
+    },
+    "Chọn %@ rồi bấm “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose %@, then click “%@”"
           }
         }
       }

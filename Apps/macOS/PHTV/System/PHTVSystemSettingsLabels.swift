@@ -44,6 +44,8 @@ struct PHTVSystemSettingsLabels: Equatable, Sendable {
     var allAppsSwitch: String
     /// "Cancel"
     var cancelButton: String
+    /// "Open", in the window to choose an app.
+    var openButton: String
 
     static let current = load()
 
@@ -75,6 +77,8 @@ extension PHTVSystemSettingsLabels {
         case privacyPaneInfo
         /// The name of the System Settings app.
         case settingsAppInfo
+        /// Buttons of the window to choose a file.
+        case openPanel
 
         var path: String {
             let pane = "/System/Library/ExtensionKit/Extensions/SecurityPrivacyExtension.appex/Contents/Resources"
@@ -82,6 +86,7 @@ extension PHTVSystemSettingsLabels {
             case .privacyPane: return pane + "/Localizable.loctable"
             case .privacyPaneInfo: return pane + "/InfoPlist.loctable"
             case .settingsAppInfo: return "/System/Applications/System Settings.app/Contents/Resources/InfoPlist.loctable"
+            case .openPanel: return "/System/Library/Frameworks/AppKit.framework/Resources/SavePanel.loctable"
             }
         }
     }
@@ -98,6 +103,7 @@ extension PHTVSystemSettingsLabels {
         let pane = Lookup(table: table(.privacyPane), preferredLanguages: preferredLanguages)
         let paneInfo = Lookup(table: table(.privacyPaneInfo), preferredLanguages: preferredLanguages)
         let appInfo = Lookup(table: table(.settingsAppInfo), preferredLanguages: preferredLanguages)
+        let openPanel = Lookup(table: table(.openPanel), preferredLanguages: preferredLanguages)
 
         appInfo.read("CFBundleDisplayName", into: &labels.settingsApp)
         paneInfo.read("CFBundleDisplayName", into: &labels.privacyPane)
@@ -113,6 +119,7 @@ extension PHTVSystemSettingsLabels {
         pane.read("ACCESSIBILITY_BYPASS_ALLOW", into: &labels.allowButton)
         pane.read("ACCESSIBILITY_DESTINATIONS_GLOBAL_SWITCH", into: &labels.allAppsSwitch)
         pane.read("CANCEL", into: &labels.cancelButton)
+        openPanel.read("Open", into: &labels.openButton)
 
         let reviewItems = [
             "BYPASS_REVIEW_ALL_DATA",
@@ -209,7 +216,8 @@ extension PHTVSystemSettingsLabels {
         undoButton: "Hoàn tác",
         allowButton: "Cho phép Ghi đè biện pháp bảo vệ hệ thống & ứng dụng",
         allAppsSwitch: "Điều khiển toàn bộ máy Mac và tất cả các ứng dụng của bạn",
-        cancelButton: "Hủy"
+        cancelButton: "Hủy",
+        openButton: "Mở"
     )
 
     private static let english = Self(
@@ -233,6 +241,7 @@ extension PHTVSystemSettingsLabels {
         undoButton: "Undo",
         allowButton: "Allow System & App Protection Override",
         allAppsSwitch: "Control Your Entire Mac and All Apps",
-        cancelButton: "Cancel"
+        cancelButton: "Cancel",
+        openButton: "Open"
     )
 }

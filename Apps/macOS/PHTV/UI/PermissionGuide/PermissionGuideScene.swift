@@ -54,6 +54,8 @@ struct PermissionGuideScene: View {
         switch kind {
         case .addApp:
             AddAppDrawing(labels: labels, appName: appName, isMenuOpen: index >= 2, isAppHighlighted: index >= 3)
+        case .pickApp:
+            PickAppDrawing(labels: labels, appName: appName, isAppSelected: index >= 1)
         case .chooseOverride:
             ChooseOverrideDrawing(labels: labels, appName: appName)
         case .confirmItems:
@@ -74,6 +76,13 @@ struct PermissionGuideScene: View {
                 PermissionGuideBeat(target: "app", seconds: 0.9),
                 PermissionGuideBeat(target: "app", seconds: 0.7),
                 PermissionGuideBeat(target: "app", isPressed: true, seconds: 1.1),
+            ]
+        case .pickApp:
+            return [
+                PermissionGuideBeat(target: "app", seconds: 1.1),
+                PermissionGuideBeat(target: "app", isPressed: true, seconds: 0.6),
+                PermissionGuideBeat(target: "open", seconds: 0.9),
+                PermissionGuideBeat(target: "open", isPressed: true, seconds: 1.1),
             ]
         case .chooseOverride:
             return [
@@ -104,6 +113,7 @@ struct PermissionGuideScene: View {
     static func restingBeat(for kind: PermissionGuideStep.Kind) -> Int {
         switch kind {
         case .addApp: return 3
+        case .pickApp: return 2
         case .chooseOverride: return 0
         case .confirmItems: return 5
         case .turnOn: return 0
@@ -353,7 +363,7 @@ private struct GuideSheet<Content: View>: View {
     }
 }
 
-// MARK: - The five drawings
+// MARK: - The drawings
 
 private struct AddAppDrawing: View {
     let labels: PHTVSystemSettingsLabels
@@ -444,6 +454,101 @@ private struct AddAppDrawing: View {
         .padding([.horizontal, .bottom], 4)
         .frame(width: 138)
         .background(GuideWindowShape(cornerRadius: 8, shadowOpacity: 0.3))
+    }
+}
+
+/// The window to choose a file, on top of System Settings.
+private struct PickAppDrawing: View {
+    let labels: PHTVSystemSettingsLabels
+    let appName: String
+    let isAppSelected: Bool
+
+    var body: some View {
+        GuideSheet(size: CGSize(width: 300, height: 184)) {
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    sidebar
+                    Rectangle().fill(GuideInk.hairline).frame(width: 0.5)
+                    files
+                }
+                Rectangle().fill(GuideInk.hairline).frame(height: 0.5)
+                HStack(spacing: 11) {
+                    Spacer(minLength: 0)
+                    GuideButton(title: labels.cancelButton)
+                    GuideButton(title: labels.openButton, isDefault: isAppSelected)
+                        .guideTarget("open")
+                }
+                .padding(.horizontal, 11)
+                .frame(height: 34)
+            }
+        }
+    }
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            ForEach(0..<6, id: \.self) { row in
+                let isSelected = row == 1
+                HStack(spacing: 4) {
+                    Image(systemName: isSelected ? "square.grid.2x2.fill" : "folder.fill")
+                        .font(.system(size: 7))
+                        .foregroundStyle(isSelected ? Color.accentColor : Color.secondary.opacity(0.7))
+                        .frame(width: 9)
+                    GuideBar(width: [30, 36, 26, 34, 22, 30][row])
+                }
+                .padding(.horizontal, 5)
+                .frame(width: 62, height: 14, alignment: .leading)
+                .background(PHTVRoundedRect(cornerRadius: 4).fill(isSelected ? GuideInk.button : .clear))
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 12)
+        .padding(.horizontal, 6)
+        .background(Color.primary.opacity(0.04))
+    }
+
+    private var files: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                Capsule().fill(GuideInk.button).frame(width: 86, height: 13)
+                    .overlay(GuideBar(width: 48))
+                Spacer(minLength: 0)
+                Capsule().fill(GuideInk.card).frame(width: 58, height: 13)
+                    .overlay(alignment: .leading) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 6.5, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .padding(.leading, 5)
+                    }
+            }
+            VStack(spacing: 1) {
+                ForEach(0..<5, id: \.self) { row in
+                    if row == 2 {
+                        HStack(spacing: 6) {
+                            GuideAppIcon(size: 14)
+                            Text(appName).font(.system(size: 9.5, weight: .medium)).lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
+                        .foregroundStyle(isAppSelected ? Color.white : Color.primary)
+                        .padding(.horizontal, 6)
+                        .frame(height: 21)
+                        .background(PHTVRoundedRect(cornerRadius: 5).fill(isAppSelected ? Color.accentColor : .clear))
+                        .guideTarget("app")
+                    } else {
+                        HStack(spacing: 6) {
+                            PHTVRoundedRect(cornerRadius: 3.5).fill(GuideInk.bar).frame(width: 14, height: 14)
+                            GuideBar(width: [62, 84, 0, 74, 52][row])
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 6)
+                        .frame(height: 20)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 10)
+        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity)
     }
 }
 

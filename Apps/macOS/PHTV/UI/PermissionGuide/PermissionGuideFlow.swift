@@ -13,6 +13,8 @@ struct PermissionGuideStep: Identifiable, Equatable, Sendable {
     enum Kind: String, CaseIterable, Sendable {
         /// + in the list, then PHTV under "Recently Requested".
         case addApp
+        /// + in the list, then PHTV in the window to choose a file.
+        case pickApp
         /// The left button, not the highlighted one.
         case chooseOverride
         /// OK on every item, then Allow.
@@ -49,8 +51,12 @@ enum PermissionGuideFlow: Equatable, Sendable {
         }
     }
 
-    func steps(labels: PHTVSystemSettingsLabels, appName: String) -> [PermissionGuideStep] {
-        kinds.map { Self.step($0, labels: labels, appName: appName) }
+    /// `picksFile`: the + button opens a window to choose a file instead of
+    /// its menu.
+    func steps(labels: PHTVSystemSettingsLabels, appName: String, picksFile: Bool = false) -> [PermissionGuideStep] {
+        kinds.map { kind in
+            Self.step(kind == .addApp && picksFile ? .pickApp : kind, labels: labels, appName: appName)
+        }
     }
 
     /// The step System Settings is waiting for. Nil when its windows say
@@ -59,7 +65,7 @@ enum PermissionGuideFlow: Equatable, Sendable {
         let kind: PermissionGuideStep.Kind
         switch stage {
         case .closed, .other: return nil
-        case .list, .addMenu: kind = self == .addWithOverride ? .addApp : .turnOn
+        case .list, .addMenu, .appPicker: kind = self == .addWithOverride ? .addApp : .turnOn
         case .chooseAccess: kind = .chooseOverride
         case .review: kind = .confirmItems
         case .authentication: kind = .authenticate
@@ -78,6 +84,12 @@ enum PermissionGuideFlow: Equatable, Sendable {
                 kind: kind,
                 title: L("Bấm dấu + rồi chọn \(appName)"),
                 detail: L("\(appName) nằm dưới dòng “\(labels.recentlyRequested)”. Không thấy thì bấm “\(labels.chooseAppMenuItem)” và chọn \(appName) trong thư mục Ứng dụng.")
+            )
+        case .pickApp:
+            return PermissionGuideStep(
+                kind: kind,
+                title: L("Chọn \(appName) rồi bấm “\(labels.openButton)”"),
+                detail: L("Bấm dấu +, macOS mở cửa sổ chọn ứng dụng. \(appName) nằm trong thư mục Ứng dụng.")
             )
         case .chooseOverride:
             return PermissionGuideStep(

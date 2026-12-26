@@ -90,6 +90,7 @@ Engine chỉ dùng Foundation và không gọi vào Input/, Context/, System/ ha
 ### System/
 - `PHTVTypingPermission.swift` — Nơi duy nhất trả lời PHTV có quyền gõ hay chưa (thiếu, chỉ vài ứng dụng, đủ)
 - `PHTVKeyboardTapSelfTest.swift` — Gửi một phím có đánh dấu qua tap riêng để biết macOS có thật sự giao phím không
+- `PHTVRecentPermissionRequest.swift` — Nhớ lần xin quyền gần nhất, để PHTV còn nằm trong menu + của macOS 27.3
 - `PHTVSystemSettingsLabels.swift` — Đọc tên nút của System Settings theo ngôn ngữ máy
 - `PHTVSystemSettingsWindowTracker.swift` — Nhận ra người dùng đang ở bước nào qua kích thước và vị trí cửa sổ
 - `PHTVInstallLocation.swift` — Đề nghị chuyển PHTV ra khỏi DMG vào Applications
@@ -150,7 +151,7 @@ PHTV chỉ cần một quyền macOS: **Trợ năng** trên macOS 26 trở xuố
 
 Từ macOS 27.3, `AXIsProcessTrusted()` trả lời đúng cả khi người dùng chỉ cho vài ứng dụng (“Choose Apps”): tap vẫn tạo được nhưng không nhận phím nào. `PHTVTypingPermission` vì thế hỏi thêm về quyền cho mọi ứng dụng. Câu trả lời “chỉ vài ứng dụng” chưa đủ để dừng gõ; PHTV chỉ tin khi `PHTVKeyboardTapSelfTest` cũng không nhận được phím hai lần liên tiếp.
 
-macOS 27.3 không còn hộp thoại xin quyền, công tắc hay kéo thả. Lời gọi `AXIsProcessTrustedWithOptions` với tùy chọn prompt chỉ đưa PHTV vào mục “Recently Requested” của menu +.
+macOS 27.3 không còn hộp thoại xin quyền, công tắc hay kéo thả. Lời gọi `AXIsProcessTrustedWithOptions` với tùy chọn prompt chỉ đưa PHTV vào mục “Recently Requested” của menu +. macOS giữ một ứng dụng ở đó 8 phút kể từ lần xin gần nhất; khi không còn ứng dụng nào thì nút + bỏ qua menu và mở thẳng cửa sổ chọn tệp. `PHTVRecentPermissionRequest` nhớ lần xin gần nhất để PHTV xin lại sau 5 phút khi bảng hướng dẫn còn mở, còn hình và chữ của bước 1 đổi theo cửa sổ macOS thật sự mở ra.
 
 Mọi truy vấn AX đi qua `PHTVAXQueryGate`: không gửi khi chưa có quyền, và không bao giờ nhắm vào chính cửa sổ của PHTV, vì AppKit trả lời truy vấn tới tiến trình của mình ngay trên event-tap thread và crash.
 

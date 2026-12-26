@@ -81,6 +81,8 @@ final class SystemSettingsLabelsTests: XCTestCase {
             PHTVSystemSettingsLabels.load(preferredLanguages: ["vi-VN"]).settingsApp.lowercased(),
             "cài đặt hệ thống"
         )
+        XCTAssertEqual(PHTVSystemSettingsLabels.load(preferredLanguages: ["en-US"]).openButton, "Open")
+        XCTAssertEqual(PHTVSystemSettingsLabels.load(preferredLanguages: ["vi-VN"]).openButton, "Mở")
     }
 
     func testTitlesCarryTheAppName() {
@@ -146,6 +148,31 @@ final class PermissionGuideFlowTests: VietnameseInterfaceTestCase {
         XCTAssertNil(flow.stepIndex(for: .other))
         XCTAssertNil(flow.stepIndex(for: .closed))
         XCTAssertEqual(PermissionGuideFlow.listWithSwitch.stepIndex(for: .authentication), 1)
+        XCTAssertEqual(flow.stepIndex(for: .appPicker), 0)
+        XCTAssertEqual(PermissionGuideFlow.listWithSwitch.stepIndex(for: .appPicker), 0)
+    }
+
+    /// The + button opens a file window once PHTV dropped off its menu.
+    func testFirstStepTellsAboutTheFileWindow() {
+        let flow = PermissionGuideFlow.addWithOverride
+        let steps = flow.steps(labels: labels, appName: "PHTV", picksFile: true)
+        XCTAssertEqual(steps.map(\.kind), [.pickApp, .chooseOverride, .confirmItems, .authenticate])
+        XCTAssertEqual(steps[0].title, "Chọn PHTV rồi bấm “Mở”")
+        XCTAssertTrue(steps[0].detail.contains("thư mục Ứng dụng"))
+        XCTAssertEqual(
+            PermissionGuideFlow.listWithSwitch.steps(labels: labels, appName: "PHTV", picksFile: true).map(\.kind),
+            [.turnOn, .authenticate]
+        )
+    }
+
+    /// Every drawing has a pointer that goes somewhere.
+    @MainActor
+    func testEveryStepHasSomethingToShow() {
+        for kind in PermissionGuideStep.Kind.allCases {
+            let beats = PermissionGuideScene.beats(for: kind)
+            XCTAssertFalse(beats.isEmpty, kind.rawValue)
+            XCTAssertTrue(beats.indices.contains(PermissionGuideScene.restingBeat(for: kind)), kind.rawValue)
+        }
     }
 }
 
@@ -179,6 +206,21 @@ final class SystemSettingsWindowTrackerTests: XCTestCase {
         XCTAssertEqual(stage([menu, settings]), .addMenu)
     }
 
+    /// Measured on macOS 27.3.1: an open panel of System Settings itself.
+    func testWindowToChooseAnApp() {
+        let level = Int(CGWindowLevelForKey(.modalPanelWindow))
+        func panel(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, pid: pid_t = 10) -> Tracker.Window {
+            Tracker.Window(ownerPID: pid, layer: level, bounds: CGRect(x: x, y: y, width: width, height: height))
+        }
+        XCTAssertEqual(stage([panel(400, 192, 880, 448), settings]), .appPicker)
+        // Dragged to the far corner of the screen.
+        XCTAssertEqual(stage([panel(0, 0, 640, 360), settings]), .appPicker)
+        // An alert, or the open panel of another app.
+        XCTAssertNotEqual(stage([panel(870, 500, 260, 180), settings]), .appPicker)
+        XCTAssertNotEqual(stage([panel(400, 192, 880, 448, pid: 60), settings]), .appPicker)
+        XCTAssertEqual(stage([settings, panel(400, 192, 880, 448)]), .list)
+    }
+
     func testNoWindowMeansClosed() {
         XCTAssertEqual(stage([]), .closed)
         XCTAssertEqual(stage([Tracker.Window(ownerPID: 99, layer: 0, bounds: settings.bounds)]), .closed)
@@ -205,6 +247,28 @@ final class SystemSettingsWindowTrackerTests: XCTestCase {
 
     func testWindowsBehindSystemSettingsAreIgnored() {
         XCTAssertEqual(stage([settings, sheet(538, 646)]), .list)
+    }
+}
+
+// MARK: - "Recently Requested"
+
+final class RecentPermissionRequestTests: XCTestCase {
+    private let asked = Date(timeIntervalSinceReferenceDate: 0)
+
+    func testMacOSDropsAnAppAfterEightMinutes() {
+        let request = PHTVRecentPermissionRequest(requestedAt: asked)
+        XCTAssertTrue(request.isListed(now: asked))
+        XCTAssertTrue(request.isListed(now: asked.addingTimeInterval(7 * 60 + 59)))
+        XCTAssertFalse(request.isListed(now: asked.addingTimeInterval(8 * 60)))
+        XCTAssertFalse(PHTVRecentPermissionRequest().isListed(now: asked))
+    }
+
+    func testAsksAgainBeforeThat() {
+        let request = PHTVRecentPermissionRequest(requestedAt: asked)
+        XCTAssertFalse(request.needsRenewal(now: asked.addingTimeInterval(4 * 60)))
+        XCTAssertTrue(request.needsRenewal(now: asked.addingTimeInterval(5 * 60)))
+        XCTAssertTrue(PHTVRecentPermissionRequest().needsRenewal(now: asked))
+        XCTAssertLessThan(PHTVRecentPermissionRequest.renewalAge, PHTVRecentPermissionRequest.lifetime)
     }
 }
 

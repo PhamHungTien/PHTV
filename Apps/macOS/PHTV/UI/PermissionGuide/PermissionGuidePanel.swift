@@ -345,30 +345,67 @@ struct PermissionGuideReadyView: View {
 /// "Choose Apps" was picked: PHTV is in the list but types nowhere.
 struct PermissionGuideChosenAppsView: View {
     let controller: PermissionGuideController
+    var isWide = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
-                    .accessibilityHidden(true)
-                Text(L("\(controller.appName) mới được phép trong vài ứng dụng"))
-                    .font(.system(size: 14, weight: .semibold))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Text(L("Bộ gõ cần hoạt động trong mọi ứng dụng. Bấm ⓘ cạnh \(controller.appName), bật “\(controller.labels.allAppsSwitch)”, rồi bấm “\(controller.labels.confirmButton)” ở từng mục."))
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+        PermissionGuideProblemView(
+            icon: "exclamationmark.triangle.fill",
+            tint: .orange,
+            title: L("\(controller.appName) mới được phép trong vài ứng dụng"),
+            text: L("Bộ gõ cần hoạt động trong mọi ứng dụng. Bấm ⓘ cạnh \(controller.appName), bật “\(controller.labels.allAppsSwitch)”, rồi bấm “\(controller.labels.confirmButton)” ở từng mục."),
+            isWide: isWide
+        ) {
             if controller.canReset {
+                Button(L("Làm lại từ đầu")) { controller.resetAndStart() }
+                    .adaptiveProminentButtonStyle()
+                    .help(L("Xoá quyền hiện tại của \(controller.appName) rồi chỉ lại từ bước 1."))
+            }
+        }
+    }
+}
+
+/// What went wrong, how to go on, and the button for it: below the words in
+/// the guide, beside them in the wider setup.
+struct PermissionGuideProblemView<Action: View>: View {
+    let icon: String
+    let tint: Color
+    let title: String
+    let text: String
+    let isWide: Bool
+    @ViewBuilder let action: Action
+
+    var body: some View {
+        if isWide {
+            HStack(spacing: 18) {
+                words
+                Spacer(minLength: 0)
+                action.fixedSize()
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 10) {
+                words
                 HStack {
-                    Spacer()
-                    Button(L("Làm lại từ đầu")) { controller.resetAndStart() }
-                        .adaptiveProminentButtonStyle()
-                        .help(L("Xoá quyền hiện tại của \(controller.appName) rồi chỉ lại từ bước 1."))
+                    Spacer(minLength: 0)
+                    action
                 }
             }
         }
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: isWide ? 4 : 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: icon)
+                    .foregroundStyle(tint)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.system(size: 14, weight: .semibold))
+            }
+            Text(text)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

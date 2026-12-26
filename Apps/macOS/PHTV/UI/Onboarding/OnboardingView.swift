@@ -13,6 +13,8 @@ enum OnboardingStyle {
     static let cardWidth: CGFloat = 740
     static let cardHeight: CGFloat = 560
     static let contentHorizontalPadding: CGFloat = 36
+    /// Around every step, inside the part that scrolls.
+    static let stepInsets = EdgeInsets(top: 8, leading: 4, bottom: 12, trailing: 4)
 }
 
 /// The first-run setup, kept short as the Human Interface Guidelines ask:
@@ -99,14 +101,10 @@ struct OnboardingView: View {
             Divider()
 
             ZStack {
-                stepContent
+                OnboardingStepArea { stepContent }
                     .id(current)
                     .transition(stepTransition)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.horizontal, 4)
-            .padding(.top, 8)
-            .padding(.bottom, 12)
 
             footer
         }
@@ -265,6 +263,26 @@ struct OnboardingView: View {
             try? await Task.sleep(for: .seconds(1.2))
             guard current == .permission else { return }
             goToNextStep()
+        }
+    }
+}
+
+// MARK: - Room for a step
+
+/// The part between the title and the buttons. A step that needs more height
+/// scrolls inside it, so the title and the buttons always stay whole.
+struct OnboardingStepArea<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        GeometryReader { area in
+            ScrollView {
+                content
+                    .padding(OnboardingStyle.stepInsets)
+                    .frame(width: area.size.width)
+                    .frame(minHeight: area.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
         }
     }
 }

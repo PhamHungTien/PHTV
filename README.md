@@ -69,7 +69,7 @@ macOS 27.3 bỏ công tắc bật/tắt. Bạn tự thêm PHTV rồi xác nhận
 | 1. Bấm dấu **+** rồi chọn **PHTV** | 2. Bấm nút bên trái |
 | --- | --- |
 | ![Menu dấu +, PHTV nằm dưới dòng Đã yêu cầu gần đây](docs/images/permission/macos-27.3-step-1.png) | ![Nút Ghi đè biện pháp bảo vệ hệ thống ở bên trái](docs/images/permission/macos-27.3-step-2.png) |
-| PHTV nằm dưới dòng “Đã yêu cầu gần đây”. Không thấy thì bấm “Chọn ứng dụng…” và chọn PHTV trong thư mục Ứng dụng. | Bấm **Ghi đè biện pháp bảo vệ hệ thống**. Đừng bấm nút **Chọn ứng dụng** sáng màu ở bên phải, vì bộ gõ cần hoạt động trong mọi ứng dụng. |
+| PHTV nằm dưới dòng “Đã yêu cầu gần đây”. Không thấy thì bấm “Chọn ứng dụng…”. Nếu macOS mở cửa sổ chọn tệp, chọn PHTV trong thư mục Ứng dụng rồi bấm “Mở”. | Bấm **Ghi đè biện pháp bảo vệ hệ thống**. Đừng bấm nút **Chọn ứng dụng** sáng màu ở bên phải, vì bộ gõ cần hoạt động trong mọi ứng dụng. |
 
 | 3. Bấm **OK** ở cả 5 mục | 4. Chạm Touch ID hoặc nhập mật khẩu |
 | --- | --- |
