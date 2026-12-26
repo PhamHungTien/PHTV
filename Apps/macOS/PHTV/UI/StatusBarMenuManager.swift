@@ -610,7 +610,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
             item.isEnabled = false
             m.addItem(item)
         case .accessibilityRequired:
-            m.addItem(actionItem(L("Cấp quyền để gõ tiếng Việt…"), image: "exclamationmark.shield", sel: #selector(openAccessibilityPrefs)))
+            m.addItem(actionItem(L("Cấp quyền để gõ tiếng Việt..."), image: "exclamationmark.shield", sel: #selector(openAccessibilityPrefs)))
         }
 
         if appState.typingRuntimeHealth.phase != .accessibilityRequired {

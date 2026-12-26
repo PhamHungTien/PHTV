@@ -22,11 +22,13 @@ struct PermissionStepView: View {
     @State private var shownStep = 0
     @State private var isBrowsing = false
     @State private var sawMissingPermission = false
+    /// macOS said yes, but no key has shown yet that PHTV really types.
+    @State private var isUnconfirmed = false
 
     private static let sceneWidth: CGFloat = 372
 
     var body: some View {
-        let phase = appState.typingRuntimeHealth.phase
+        let phase: PHTVTypingRuntimePhase = isUnconfirmed ? .waitingForEventTap : appState.typingRuntimeHealth.phase
 
         VStack(spacing: 16) {
             OnboardingStepHeader(
@@ -217,7 +219,9 @@ struct PermissionStepView: View {
 
     private func refresh() {
         guide.refreshPhase()
-        if appState.checkAccessibilityPermission() != .ready {
+        let state = appState.checkAccessibilityPermission()
+        isUnconfirmed = PHTVTypingPermission.grant() == .unconfirmed
+        if state != .ready || isUnconfirmed {
             sawMissingPermission = true
             // Permission is there but the tap is not: try again.
             AppDelegate.current()?.continuePermissionGuidanceIfNeeded()

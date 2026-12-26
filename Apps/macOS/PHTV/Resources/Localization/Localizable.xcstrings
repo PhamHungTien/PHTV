@@ -2279,16 +2279,6 @@
         }
       }
     },
-    "Cấp quyền để gõ tiếng Việt…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow PHTV to Type…"
-          }
-        }
-      }
-    },
     "Cấp quyền…" : {
       "localizations" : {
         "en" : {
