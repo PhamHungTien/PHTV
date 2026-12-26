@@ -39,6 +39,16 @@ và nhiều người mở ra không biết phải bấm nút nào.
 - Skydive của ChatGPT: đổi cách đưa chữ vào ô nhập để dấu tiếng Việt hiện đúng
   (#247).
 
+**Máy ảo**
+
+- Gõ tiếng Việt trong cửa sổ máy ảo **Winport** chạy đúng như trong ứng dụng
+  của Mac: chữ có dấu, sửa chữ, trả lại từ tiếng Anh, macro nhiều dòng, và cả
+  những ô hay tự điền như thanh địa chỉ hoặc hộp Run của Windows. Trong Windows
+  không cần cài thêm bộ gõ nào.
+- Khi Winport cần phím thật, như ở màn hình đăng nhập Windows hay trong trò
+  chơi, PHTV nhường bàn phím và menu ghi "Winport đang nhận phím trực tiếp" chứ
+  không báo ô mật khẩu đang chặn. Xong là gõ tiếng Việt lại ngay.
+
 ## [3.7.21] - 2026-12-23
 
 Bản này rà lại toàn bộ đường đi của một phím, từ bàn phím tới ứng dụng.

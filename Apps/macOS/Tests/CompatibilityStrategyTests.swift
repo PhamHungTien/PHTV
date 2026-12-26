@@ -93,6 +93,35 @@ final class CompatibilityStrategyTests: XCTestCase {
         XCTAssertTrue(plan.shouldLogSpaceSkip)
     }
 
+    /// The window of Winport's machines, whichever of its programs shows it.
+    func testVirtualMachinesAreToldApart() {
+        for bundleId in ["com.phamhungtien.Winport", "com.phamhungtien.Winport.engine", "com.phamhungtien.winport.engine"] {
+            XCTAssertTrue(PHTVAppDetectionService.isVirtualMachineApp(bundleId), bundleId)
+            XCTAssertTrue(PHTVAppDetectionService.prefersLowLatencyEventContext(bundleId), bundleId)
+            XCTAssertTrue(PHTVAppDetectionService.needsPrecomposedBatched(bundleId), bundleId)
+            XCTAssertFalse(PHTVAppDetectionService.supportsNativeSystemTextReplacements(bundleId), bundleId)
+            XCTAssertFalse(PHTVAppDetectionService.isBrowserApp(bundleId), bundleId)
+        }
+        for bundleId in ["com.phamhungtien.phtv", "com.phamhungtien.LunarV", "com.phamhungtien.WinportX", nil] {
+            XCTAssertFalse(PHTVAppDetectionService.isVirtualMachineApp(bundleId), bundleId ?? "nil")
+        }
+        let plan = PHTVInputStrategyService.processSignalPlan(
+            forBundleId: "com.phamhungtien.Winport.engine",
+            keyCode: Int32(KeyCode.space),
+            spaceKeyCode: Int32(KeyCode.space),
+            slashKeyCode: Int32(KeyCode.slash),
+            extCode: 0,
+            backspaceCount: 4,
+            newCharCount: 1,
+            isBrowserApp: false,
+            isSpotlightTarget: false,
+            needsPrecomposedBatched: true,
+            browserFixEnabled: true
+        )
+        XCTAssertTrue(plan.shouldTryLegacyNonBrowserFix)
+        XCTAssertFalse(plan.isNotionApp)
+    }
+
     func testCocCocAndEdgeNeedStrictAddressBarDetection() {
         XCTAssertTrue(PHTVAppDetectionService.needsStrictAddressBarDetection("com.coccoc.browser"))
         XCTAssertTrue(PHTVAppDetectionService.needsStrictAddressBarDetection("com.microsoft.edgemac"))

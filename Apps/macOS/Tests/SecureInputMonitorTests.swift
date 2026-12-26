@@ -66,6 +66,24 @@ final class SecureInputMonitorTests: VietnameseInterfaceTestCase {
         XCTAssertNil(tracker.warning(at: at(30), frontmostPID: 647, holderIsQuittable: false)?.quitTargetPID)
     }
 
+    /// A game, the sign-in screen or Linux in a virtual machine: the machine's
+    /// window keeps the keys on purpose, for as long as it takes.
+    func testVirtualMachineThatKeepsTheKeysIsNoProblem() {
+        var tracker = PHTVSecureInputTracker()
+        var winport = held(by: 810, "Winport")
+        winport.isDeliberate = true
+        _ = tracker.observe(winport, frontmostPID: 810, frontmostName: "Winport", at: start)
+        XCTAssertFalse(tracker.needsAttention(at: at(600), frontmostPID: 810))
+        let warning = tracker.warning(at: at(600), frontmostPID: 810)
+        XCTAssertEqual(warning?.title, "Winport đang nhận phím trực tiếp")
+        XCTAssertNil(warning?.quitTargetPID)
+        XCTAssertNil(warning?.switchTargetPID)
+        // Another app that takes over is a problem again.
+        _ = tracker.observe(held(by: 610, "Google Chrome"), frontmostPID: 610, frontmostName: "Google Chrome", at: at(601))
+        XCTAssertTrue(tracker.needsAttention(at: at(620), frontmostPID: 610))
+        XCTAssertEqual(tracker.warning(at: at(620), frontmostPID: 610)?.title, "Google Chrome đang chặn bộ gõ")
+    }
+
     /// The registry can change its mind; a new holder is logged once.
     func testHolderChangeIsLogged() {
         var tracker = PHTVSecureInputTracker()

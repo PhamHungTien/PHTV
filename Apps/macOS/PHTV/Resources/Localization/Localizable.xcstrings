@@ -178,6 +178,16 @@
         }
       }
     },
+    "%@ đang nhận phím trực tiếp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is taking the keys directly"
+          }
+        }
+      }
+    },
     "%@ đã đóng" : {
       "localizations" : {
         "en" : {
@@ -6581,6 +6591,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Browser"
+          }
+        }
+      }
+    },
+    "Trò chơi, màn hình đăng nhập và máy Linux trong %@ cần đúng phím bạn nhấn nên PHTV tạm nghỉ. Trở lại màn hình Windows là gõ được tiếng Việt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games, the sign-in screen and Linux machines in %@ need the very keys you press, so PHTV steps aside. Back on the Windows desktop, you can type Vietnamese again."
           }
         }
       }

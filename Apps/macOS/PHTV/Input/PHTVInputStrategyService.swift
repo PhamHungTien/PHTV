@@ -195,6 +195,7 @@ final class PHTVInputStrategyService: NSObject {
         needsPrecomposedBatched: Bool,
         browserFixEnabled: Bool,
         isNotionApp: Bool,
+        isVirtualMachine: Bool,
         needsLegacySpaceCommitFix: Bool,
         usesHybridBrowserEditorFix: Bool
     ) -> PHTVInputStrategy {
@@ -214,14 +215,16 @@ final class PHTVInputStrategyService: NSObject {
             !shouldSkipSpace &&
             !isPotentialShortcut
 
+        // The program inside a virtual machine may be a browser or a
+        // spreadsheet: its suggestion has to go before the first Backspace.
         let shouldTryLegacyNonBrowserFix =
             browserFixEnabled &&
             extCode != 4 &&
             backspaceCount > 0 &&
-            (!isSpecialApp || isNotionApp) &&
+            (!isSpecialApp || isNotionApp || isVirtualMachine) &&
             // Some editors (notably Outlook) need the placeholder+delete cycle
             // even when Space is the commit key.
-            (!isSpaceKey || needsLegacySpaceCommitFix) &&
+            (!isSpaceKey || needsLegacySpaceCommitFix || isVirtualMachine) &&
             !isPotentialShortcut &&
             shouldUseLegacyFix
 
@@ -511,6 +514,7 @@ final class PHTVInputStrategyService: NSObject {
             needsPrecomposedBatched: needsPrecomposedBatched,
             browserFixEnabled: browserFixEnabled,
             isNotionApp: isNotionApp,
+            isVirtualMachine: PHTVAppDetectionService.isVirtualMachineApp(bundleId),
             needsLegacySpaceCommitFix: compatibilityProfile.needsLegacySpaceCommitFix,
             usesHybridBrowserEditorFix: PHTVAppDetectionService.usesHybridBrowserEditorFix(bundleId)
         )
