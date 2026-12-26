@@ -7,6 +7,40 @@
         <language>vi</language>
         <!-- Intel (x86_64) feed — Most recent version first -->
         <item>
+            <title>3.7.22</title>
+            <pubDate>Sat, 26 Dec 2026 21:57:37 +0700</pubDate>
+            <sparkle:version>358</sparkle:version>
+            <sparkle:shortVersionString>3.7.22</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.22</h2>
+                <p>Bản này làm lại phần cấp quyền. macOS 27.3 đổi hẳn cách cho phép một bộ gõ, và nhiều người mở ra không biết phải bấm nút nào.</p>
+                <p><strong>Cấp quyền</strong></p>
+                <ul>
+                <li>Màn hình thiết lập có hình chỉ từng bước, dùng đúng tên nút trên máy bạn. Bấm <strong>Mở Cài đặt hệ thống</strong> thì một bảng nhỏ đứng cạnh cửa sổ đó, tự chuyển bước khi bạn bấm và tự đóng khi gõ được.</li>
+                <li>Lỡ bấm <strong>Chọn ứng dụng</strong> trên macOS 27.3 thì PHTV có trong danh sách mà gõ không ra dấu. PHTV giờ nhận ra việc này và chỉ cách sửa.</li>
+                <li>Cấp quyền xong là gõ được ngay. Trước đây PHTV phải tự mở lại, mà màn hình thiết lập đang mở thì macOS không cho thoát, nên chữ vẫn chưa có dấu cho tới khi bạn đóng màn hình đó.</li>
+                <li>Cài đặt hệ thống chỉ mở khi bạn bấm. Khi máy vừa khởi động, PHTV đợi macOS trả lời chắc chắn rồi mới hỏi quyền.</li>
+                <li>PHTV không còn tự xoá quyền cũ. Đã bật mà vẫn báo thiếu thì bấm <strong>Đã bật mà PHTV vẫn báo thiếu quyền?</strong> để làm lại từ đầu.</li>
+                </ul>
+                <p><strong>Cài đặt</strong></p>
+                <ul>
+                <li>Mở PHTV ngay trong tệp cài đặt (DMG) thì PHTV đề nghị chuyển vào thư mục Ứng dụng rồi mở lại từ đó.</li>
+                <li><strong>Thoát PHTV</strong> và khởi động lại để cập nhật dùng được cả khi màn hình thiết lập hay ghi chú phát hành đang mở.</li>
+                </ul>
+                <p><strong>Ứng dụng</strong></p>
+                <ul>
+                <li>Skydive của ChatGPT: đổi cách đưa chữ vào ô nhập để dấu tiếng Việt hiện đúng (#247).</li>
+                </ul>
+                <p><strong>Máy ảo</strong></p>
+                <ul>
+                <li>Gõ tiếng Việt trong cửa sổ máy ảo <strong>Winport</strong> chạy đúng như trong ứng dụng của Mac: chữ có dấu, sửa chữ, trả lại từ tiếng Anh, macro nhiều dòng, và cả những ô hay tự điền như thanh địa chỉ hoặc hộp Run của Windows. Trong Windows không cần cài thêm bộ gõ nào.</li>
+                <li>Khi Winport cần phím thật, như ở màn hình đăng nhập Windows hay trong trò chơi, PHTV nhường bàn phím và menu ghi &quot;Winport đang nhận phím trực tiếp&quot; chứ không báo ô mật khẩu đang chặn. Xong là gõ tiếng Việt lại ngay.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.22/PHTV-3.7.22-intel.dmg" length="11604320" type="application/octet-stream" sparkle:edSignature="65iqc6YgdoOuxz9x2rO9hAnfvKLuLvWJtt8cSEHQXuBXgxllbPMPSTsWiDM5iJDFbMdSakCJVEyHLUwCXRfrBw=="/>
+        </item>
+        <item>
             <title>3.7.21</title>
             <pubDate>Wed, 23 Dec 2026 01:07:24 +0700</pubDate>
             <sparkle:version>357</sparkle:version>
@@ -577,37 +611,6 @@
                 </ul>
             ]]></description>
             <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.6.2/PHTV-3.6.2-intel.dmg" length="10268879" type="application/octet-stream" sparkle:edSignature="EjrSrtHEqqZgCpNVeZHi+efwvzKId+dxIVXIyjM7YlcXsRxdpyIFQ8dAyavTQFp7qEB5sq644pUy2woxVzkoAw=="/>
-        </item>
-        <item>
-            <title>3.6.1</title>
-            <pubDate>Tue, 29 Sep 2026 06:32:19 +0700</pubDate>
-            <sparkle:version>328</sparkle:version>
-            <sparkle:shortVersionString>3.6.1</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>PHTV 3.6.1</h2>
-                <h3>Added</h3>
-                <ul>
-                <li>Thêm lựa chọn <strong>Không phải tiếng Việt</strong> trong tính năng <strong>Tự động khôi phục từ</strong>, giúp khôi phục tên riêng và thuật ngữ như <code>Erling Haaland</code> về dạng gõ gốc khi kết thúc từ, kể cả khi không có trong từ điển tiếng Anh (#231).</li>
-                <li>Giữ <strong>Chỉ tiếng Anh</strong> làm chế độ mặc định; lưu lựa chọn khi tắt/bật tính năng, đóng cửa sổ cài đặt và khởi động lại ứng dụng.</li>
-                </ul>
-                <h3>Changed</h3>
-                <ul>
-                <li>Đặt picker chọn chế độ và công tắc trên cùng dòng <strong>Tự động khôi phục từ</strong>; bỏ dòng phạm vi và mô tả riêng để giao diện gọn hơn.</li>
-                <li>Đồng bộ tên tính năng trong onboarding, menu trạng thái và tìm kiếm cài đặt; bổ sung chế độ đang chọn vào báo cáo lỗi.</li>
-                </ul>
-                <h3>Fixed</h3>
-                <ul>
-                <li>Ngăn chế độ <strong>Không phải tiếng Việt</strong> khôi phục âm tiết còn đang gõ khi nhấn <code>w</code>, khiến <code>được</code> hoặc <code>trường</code> biến thành chuỗi phím thô. Chế độ này chỉ xét khôi phục tại ranh giới từ, tiếp tục cho phép đặt dấu trước hoặc sau phụ âm cuối.</li>
-                <li>Sửa việc lựa chọn chế độ bị ghi đè về <strong>Chỉ tiếng Anh</strong> khi nạp/lưu cấu hình; đồng bộ cờ khôi phục với trạng thái bật/tắt và chuyển đổi cấu hình cũ.</li>
-                </ul>
-                <h3>Chất lượng</h3>
-                <ul>
-                <li>Bổ sung kiểm thử từng phím trên Telex và Simple Telex, nhiều thứ tự đặt dấu, dấu cách/dấu câu, chuỗi nhiều từ, tên riêng viết hoa và lưu/nạp cấu hình.</li>
-                <li><strong>560 kiểm thử đạt</strong>, 2 kiểm thử bỏ qua, không có lỗi; Debug/Release build, phân tích tĩnh, metadata và kiểm tra nguồn từ điển đều thành công.</li>
-                </ul>
-            ]]></description>
-            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.6.1/PHTV-3.6.1-intel.dmg" length="10217603" type="application/octet-stream" sparkle:edSignature="5M8JF2jiVp8A+VKzVYpSNgXtDpbSxipmnbeVt/wkSfUS6lgM4s17fpW3wPlxDiAEiZXllvt58sHKbABFCqTQDg=="/>
         </item>
         <item>
             <title>2.8.9</title>
