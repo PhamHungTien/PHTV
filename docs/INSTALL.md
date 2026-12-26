@@ -189,11 +189,11 @@ macOS có thể còn giữ quyền của một bản PHTV cũ. Ở bước cấp
 
 ## Cấu Hình Ban Đầu
 
-Sau khi cấp quyền, click icon **Vi/En** trên menu bar để mở menu nhanh hoặc Settings.
+Sau khi cấp quyền, bấm chữ **V** hoặc **E** trên thanh menu để mở menu nhanh hoặc Cài đặt.
 
 | Mục | Gợi ý |
 | --- | --- |
-| **Ngôn ngữ** | Chọn **Vi** để bật gõ tiếng Việt. |
+| **Ngôn ngữ** | Chọn **Tiếng Việt**. Thanh menu hiện chữ **V**. |
 | **Bộ gõ** | Chọn Telex, VNI hoặc Simple Telex trong Settings. |
 | **Phím chuyển Việt/Anh** | Mặc định là **Control + Shift**, có thể đổi trong Settings. |
 | **Bảng mã** | Dùng Unicode cho hầu hết ứng dụng hiện đại. |
@@ -214,7 +214,7 @@ cấp quyền macOS trên máy đích và kiểm tra cảnh báo Login Items/ph�
 
 Kiểm tra theo thứ tự:
 
-1. Menu bar đang ở trạng thái **Vi**, không phải **En**.
+1. Thanh menu đang hiện chữ **V**, không phải **E**.
 2. PHTV có quyền gõ. Khi thiếu quyền, menu của PHTV có dòng **Cấp quyền để gõ tiếng Việt…**; bấm vào đó và làm theo [hướng dẫn cấp quyền](#cấp-quyền-macos).
 3. Tắt các tính năng tự sửa chữ của macOS trong Keyboard settings.
 4. Thử gõ trong Notes hoặc TextEdit để loại trừ lỗi riêng của ứng dụng đang dùng.

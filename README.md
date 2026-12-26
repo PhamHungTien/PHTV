@@ -42,7 +42,7 @@ open /Applications/PHTV.app
 
 **Sau khi cài:**
 1. Mở PHTV. Màn hình thiết lập có hình chỉ từng bước để macOS cho phép PHTV gõ; bấm **Mở Cài đặt hệ thống** thì bảng hướng dẫn đi theo bạn tới khi xong. Từ macOS 27.3 có bốn bước, xem [hình bên dưới](#cấp-quyền-từ-macos-273).
-2. Click icon **En** trên menu bar, chọn **Vi** để bật tiếng Việt.
+2. Bấm chữ **E** trên thanh menu, chọn **Tiếng Việt**. Biểu tượng đổi thành chữ **V**.
 3. Nhấn **Control + Shift** để chuyển đổi Việt/Anh (có thể tùy chỉnh trong Settings).
 4. Bắt đầu gõ.
 
@@ -155,40 +155,37 @@ Engine xử lý dữ liệu gõ **offline trên máy** và không gửi nội du
 
 ## Screenshots
 
-Ảnh minh họa được chụp ở các phiên bản trước; bố cục và tên mục có thể khác bản
-hiện tại. Bảng cài đặt và hướng dẫn bên dưới mô tả giao diện trong mã nguồn hiện tại.
-
 <div align="center">
 
-### Menu Bar, PHTV Picker & Lịch sử Clipboard
+### Thanh menu, PHTV Picker và lịch sử Clipboard
 
 <table>
 <tr>
 <td width="20%" align="center">
-<img src="docs/images/ui/menubar_ui.png" alt="Menu Bar UI" width="200">
-<p><em>Menu Bar</em></p>
+<img src="docs/images/ui/menu.jpg" alt="Menu của PHTV mở dưới chữ V trên thanh menu" width="200">
+<p><em>Menu dưới chữ V</em></p>
 </td>
 <td width="40%" align="center">
-<img src="docs/images/ui/PHTV_Picker.jpg" alt="PHTV Picker" width="380">
-<p><em>PHTV Picker (Emoji & GIF)</em></p>
+<img src="docs/images/ui/picker.jpg" alt="PHTV Picker mở cạnh đoạn văn đang gõ" width="380">
+<p><em>PHTV Picker: emoji, GIF, sticker</em></p>
 </td>
 <td width="40%" align="center">
-<img src="docs/images/ui/Setting_clipboard.jpg" alt="Lịch sử Clipboard" width="380">
+<img src="docs/images/ui/clipboard.jpg" alt="Lịch sử Clipboard mở cạnh đoạn văn đang gõ" width="380">
 <p><em>Lịch sử Clipboard</em></p>
 </td>
 </tr>
 </table>
 
-### Settings
+### Cài đặt
 
 <table>
 <tr>
 <td width="50%" align="center">
-<img src="docs/images/Setting_1_bogo.jpg" alt="Settings - Bộ gõ" width="100%">
+<img src="docs/images/ui/settings-typing.jpg" alt="Cài đặt, trang Bộ gõ" width="100%">
 <p><em>Bộ gõ</em></p>
 </td>
 <td width="50%" align="center">
-<img src="docs/images/Setting_2_phimtat.jpg" alt="Settings - Phím tắt" width="100%">
+<img src="docs/images/ui/settings-shortcuts.jpg" alt="Cài đặt, trang Phím tắt" width="100%">
 <p><em>Phím tắt</em></p>
 </td>
 </tr>
@@ -272,7 +269,7 @@ Xem chi tiết tại [.github/workflows/README.md](.github/workflows/README.md)
 
 ### Menu Bar
 
-Click biểu tượng **Vi** (Việt) / **En** (Anh) trên menu bar:
+Bấm chữ **V** (đang gõ tiếng Việt) hoặc **E** (tiếng Anh) trên thanh menu:
 
 - Chuyển đổi phương pháp gõ (Telex/VNI/Simple Telex)
 - Thay đổi bảng mã (Unicode/TCVN3/VNI Windows/Unicode Compound)
