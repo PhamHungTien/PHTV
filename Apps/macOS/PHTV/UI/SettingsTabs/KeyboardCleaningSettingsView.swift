@@ -154,7 +154,7 @@ struct KeyboardCleaningSettingsView: View {
                     Button {
                         AppDelegate.current()?.continuePermissionGuidanceIfNeeded(forceOpenSystemSettings: true)
                     } label: {
-                        Label(L("Cấp quyền nhập liệu"), systemImage: "arrow.up.forward.app")
+                        Label(L("Cấp quyền…"), systemImage: "arrow.up.forward.app")
                     }
                     .adaptiveBorderedButtonStyle()
                 }
@@ -170,7 +170,7 @@ struct KeyboardCleaningSettingsView: View {
         if appState.systemState.isTypingPermissionReady {
             return L("Bấm Bắt đầu rồi lau bàn phím. Chế độ sẽ tự tắt khi hết thời gian.")
         }
-        return L("Cần quyền \(PHTVAccessibilityPermissionNaming.displayName) và event tap sẵn sàng để chặn phím an toàn.")
+        return L("PHTV cần quyền gõ tiếng Việt thì mới chặn được phím.")
     }
 
     private var permissionText: String {
@@ -178,7 +178,7 @@ struct KeyboardCleaningSettingsView: View {
         case .ready:
             return L("Đã sẵn sàng")
         case .accessibilityRequired:
-            return L("Cần cấp \(PHTVAccessibilityPermissionNaming.displayName)")
+            return L("PHTV chưa có quyền gõ tiếng Việt")
         case .waitingForEventTap:
             return L("Đã cấp quyền, đang khởi tạo bộ lắng nghe phím")
         case .relaunchPending:

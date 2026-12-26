@@ -9,46 +9,21 @@ import XCTest
 @testable import PHTV
 
 final class AccessibilityRelaunchPolicyTests: XCTestCase {
-    func testRelaunchAfterGrantRequiresTrustedAccessibilityAndPendingRelaunch() {
-        XCTAssertTrue(
-            phtvShouldRelaunchAfterAccessibilityGrant(
-                axTrusted: true,
-                needsRelaunchAfterPermission: true,
-                isEventTapInitialized: false,
-                isRelaunchAlreadyScheduled: false
-            )
-        )
+    /// The tap starts in the running app after a grant, so a restart is only
+    /// for the case where macOS keeps the keys back.
+    func testRelaunchAfterGrantOnlyWhenTheTapStaysSilent() {
+        XCTAssertTrue(phtvShouldRelaunchAfterTapSelfTest(outcome: .notDelivered, isTrusted: true, launchArguments: []))
+        XCTAssertFalse(phtvShouldRelaunchAfterTapSelfTest(outcome: .delivered, isTrusted: true, launchArguments: []))
+        XCTAssertFalse(phtvShouldRelaunchAfterTapSelfTest(outcome: .inconclusive, isTrusted: true, launchArguments: []))
+        XCTAssertFalse(phtvShouldRelaunchAfterTapSelfTest(outcome: .notDelivered, isTrusted: false, launchArguments: []))
     }
 
-    func testRelaunchAfterGrantDoesNotFireWhenAppLaunchedWithAccessibilityAlreadyTrusted() {
+    func testRelaunchAfterGrantHappensOnce() {
         XCTAssertFalse(
-            phtvShouldRelaunchAfterAccessibilityGrant(
-                axTrusted: true,
-                needsRelaunchAfterPermission: false,
-                isEventTapInitialized: false,
-                isRelaunchAlreadyScheduled: false
-            )
-        )
-    }
-
-    func testRelaunchAfterGrantDoesNotFireWhenEventTapIsAlreadyInitialized() {
-        XCTAssertFalse(
-            phtvShouldRelaunchAfterAccessibilityGrant(
-                axTrusted: true,
-                needsRelaunchAfterPermission: true,
-                isEventTapInitialized: true,
-                isRelaunchAlreadyScheduled: false
-            )
-        )
-    }
-
-    func testRelaunchAfterGrantDoesNotDoubleSchedule() {
-        XCTAssertFalse(
-            phtvShouldRelaunchAfterAccessibilityGrant(
-                axTrusted: true,
-                needsRelaunchAfterPermission: true,
-                isEventTapInitialized: false,
-                isRelaunchAlreadyScheduled: true
+            phtvShouldRelaunchAfterTapSelfTest(
+                outcome: .notDelivered,
+                isTrusted: true,
+                launchArguments: ["PHTV", "--phtv-relaunched-after-accessibility-grant"]
             )
         )
     }

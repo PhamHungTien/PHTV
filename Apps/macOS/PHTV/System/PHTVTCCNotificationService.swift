@@ -97,7 +97,7 @@ final class PHTVTCCNotificationService: NSObject {
             // AX trust is the only TCC precondition. Avoid calling
             // canCreateEventTap() here: the active session tap may still be
             // settling after a TCC propagation delay.
-            let axTrusted = AXIsProcessTrusted()
+            let axTrusted = PHTVTypingPermission.isTrusted()
             NSLog(
                 "[TCC] Post-notification check: AXTrusted=%@",
                 axTrusted ? "YES" : "NO"

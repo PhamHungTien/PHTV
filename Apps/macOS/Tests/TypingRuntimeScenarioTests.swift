@@ -76,23 +76,6 @@ final class TypingRuntimeScenarioTests: XCTestCase {
         }
     }
 
-    func testRelaunchAfterGrantRecommendationMatchesFirstInstallScenario() {
-        let snapshot = PHTVTypingRuntimeStateMachine.snapshot(
-            axTrusted: true,
-            eventTapReady: false,
-            relaunchPending: false,
-            activeAppProfile: .generic
-        )
-
-        XCTAssertTrue(
-            PHTVTypingRuntimeStateMachine.shouldRelaunchAfterGrant(
-                snapshot: snapshot,
-                needsRelaunchAfterPermission: true,
-                isEventTapInitialized: false
-            )
-        )
-    }
-
     func testInProcessRecoveryIsSuppressedOnceRelaunchIsPending() {
         let snapshot = PHTVTypingRuntimeStateMachine.snapshot(
             axTrusted: true,

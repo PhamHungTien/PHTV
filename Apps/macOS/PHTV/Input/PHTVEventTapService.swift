@@ -442,7 +442,7 @@ import os
     /// (on a fresh thread when the current one is stuck) without relaunching.
     @MainActor
     static func recoverFromMissedKeystrokes() {
-        guard AXIsProcessTrusted(), PHTVSecureInputService.isSessionOnConsole() else {
+        guard PHTVTypingPermission.isTrusted(), PHTVSecureInputService.isSessionOnConsole() else {
             return
         }
         // The engine buffer no longer matches the text on screen.

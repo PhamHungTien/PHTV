@@ -128,12 +128,62 @@
         }
       }
     },
+    "%@ gõ được rồi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ can type now"
+          }
+        }
+      }
+    },
+    "%@ mới được phép trong vài ứng dụng" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is allowed in a few apps only"
+          }
+        }
+      }
+    },
+    "%@ nằm dưới dòng “%@”. Không thấy thì bấm “%@” và chọn %@ trong thư mục Ứng dụng." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is under “%@”. Not there? Choose “%@”, then pick %@ in your Applications folder."
+          }
+        }
+      }
+    },
+    "%@ vẫn chưa có quyền. Mở lại để làm tiếp." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ still isn’t allowed. Reopen it to continue."
+          }
+        }
+      }
+    },
     "%@ đang chặn bộ gõ" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ is blocking typing"
+          }
+        }
+      }
+    },
+    "%@ đã đóng" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ was closed"
           }
         }
       }
@@ -180,16 +230,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld s left"
-          }
-        }
-      }
-    },
-    "%lld giờ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld h"
           }
         }
       }
@@ -530,6 +570,16 @@
     "Applications" : {
       "shouldTranslate" : false
     },
+    "Biểu tượng %@, kéo vào danh sách quyền" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ icon, drag it into the permission list"
+          }
+        }
+      }
+    },
     "Biểu tượng PHTV trên thanh menu cho biết đang gõ tiếng Việt hay tiếng Anh. Bấm vào để mở menu." : {
       "localizations" : {
         "en" : {
@@ -622,6 +672,36 @@
         }
       }
     },
+    "Bước %lld: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %lld: %@"
+          }
+        }
+      }
+    },
+    "Bước sau" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next step"
+          }
+        }
+      }
+    },
+    "Bước trước" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous step"
+          }
+        }
+      }
+    },
     "Bạn có thể thay đổi các lựa chọn này trong Cài đặt." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -650,6 +730,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You can continue and grant it later. PHTV will remind you when it's needed."
+          }
+        }
+      }
+    },
+    "Bạn có thể đóng %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can close %@."
+          }
+        }
+      }
+    },
+    "Bạn kéo biểu tượng PHTV vào thư mục Ứng dụng (Applications), rồi mở PHTV từ đó." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag the PHTV icon to your Applications folder, then open PHTV from there."
+          }
+        }
+      }
+    },
+    "Bạn đang mở bản nằm trong tệp cài đặt. Dùng bản đã cài để macOS nhớ quyền gõ và PHTV tự mở cùng máy." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You opened the copy inside the disk image. Use the installed one so macOS remembers the typing permission and PHTV can open at login."
           }
         }
       }
@@ -796,12 +906,42 @@
         }
       }
     },
+    "Bấm dấu + rồi chọn %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click +, then choose %@"
+          }
+        }
+      }
+    },
+    "Bấm nút bên trái “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click “%@” on the left"
+          }
+        }
+      }
+    },
     "Bấm để dán %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Click to paste %@"
+          }
+        }
+      }
+    },
+    "Bấm “%@” ở cả %lld mục" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click “%@” on all %lld items"
           }
         }
       }
@@ -822,6 +962,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Turn on for all apps or only in chosen apps"
+          }
+        }
+      }
+    },
+    "Bật công tắc cạnh %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on the switch next to %@"
           }
         }
       }
@@ -966,6 +1116,16 @@
         }
       }
     },
+    "Bộ gõ cần hoạt động trong mọi ứng dụng. Bấm ⓘ cạnh %@, bật “%@”, rồi bấm “%@” ở từng mục." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An input method needs to work in every app. Click ⓘ next to %@, turn on “%@”, then click “%@” on every item."
+          }
+        }
+      }
+    },
     "Bộ gõ tiếng Việt cho macOS" : {
       "localizations" : {
         "en" : {
@@ -1027,22 +1187,12 @@
         }
       }
     },
-    "Cho phép PHTV nhận phím" : {
+    "Cho phép PHTV gõ tiếng Việt" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Allow PHTV to Receive Keystrokes"
-          }
-        }
-      }
-    },
-    "Cho phép PHTV thao tác với ô nhập liệu và xử lý bàn phím." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lets PHTV work with text fields and handle the keyboard."
+            "value" : "Allow PHTV to type Vietnamese"
           }
         }
       }
@@ -1074,6 +1224,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Convert clipboard"
+          }
+        }
+      }
+    },
+    "Chuyển PHTV vào thư mục Ứng dụng?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move PHTV to your Applications folder?"
           }
         }
       }
@@ -1155,6 +1315,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Convert as you type"
+          }
+        }
+      }
+    },
+    "Chuyển và mở lại" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move and Reopen"
           }
         }
       }
@@ -1476,6 +1646,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not set"
+          }
+        }
+      }
+    },
+    "Chạm Touch ID hoặc nhập mật khẩu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Touch ID or enter your password"
           }
         }
       }
@@ -1886,6 +2066,16 @@
         }
       }
     },
+    "Cuộn xuống để thấy hết, rồi bấm “%@” ở dưới cùng." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scroll down to reach them all, then click “%@” at the bottom."
+          }
+        }
+      }
+    },
     "Cài đặt" : {
       "localizations" : {
         "en" : {
@@ -2038,22 +2228,22 @@
         }
       }
     },
-    "Cấp quyền %@" : {
+    "Cấp lại quyền…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grant %@"
+            "value" : "Allow Again…"
           }
         }
       }
     },
-    "Cấp quyền nhập liệu" : {
+    "Cấp quyền cho %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grant the typing permission"
+            "value" : "Allow %@"
           }
         }
       }
@@ -2089,6 +2279,26 @@
         }
       }
     },
+    "Cấp quyền để gõ tiếng Việt…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow PHTV to Type…"
+          }
+        }
+      }
+    },
+    "Cấp quyền…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow…"
+          }
+        }
+      }
+    },
     "Cấu hình hệ thống" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2096,36 +2306,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "System setup"
-          }
-        }
-      }
-    },
-    "Cần cấp %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grant %@ first"
-          }
-        }
-      }
-    },
-    "Cần cấp quyền %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grant the %@ permission"
-          }
-        }
-      }
-    },
-    "Cần quyền %@ và event tap sẵn sàng để chặn phím an toàn." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Needs the %@ permission and a working event tap to block keys safely."
           }
         }
       }
@@ -2585,16 +2765,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keep the Settings window in front"
-          }
-        }
-      }
-    },
-    "Giữ nguyên cửa sổ cài đặt trong vài giây để macOS hoàn tất áp dụng quyền." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep the Settings window open for a few seconds so macOS can finish applying the permission."
           }
         }
       }
@@ -3205,16 +3375,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Import/export text shortcuts"
-          }
-        }
-      }
-    },
-    "Khi PHTV mở lại, trạng thái sẽ tự chuyển sang sẵn sàng." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When PHTV reopens, the status turns to ready by itself."
           }
         }
       }
@@ -3912,6 +4072,16 @@
         }
       }
     },
+    "Kéo biểu tượng này vào danh sách nếu chưa thấy %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If %@ isn’t in the list, drag this icon into it."
+          }
+        }
+      }
+    },
     "Kéo để di chuyển" : {
       "localizations" : {
         "en" : {
@@ -4080,6 +4250,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crashed thread"
+          }
+        }
+      }
+    },
+    "Làm lại từ đầu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Over"
           }
         }
       }
@@ -4414,6 +4594,16 @@
         }
       }
     },
+    "Mở bản đã cài" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the Installed Copy"
+          }
+        }
+      }
+    },
     "Mở bảng tùy chọn Emoji, GIF, Sticker của PHTV" : {
       "localizations" : {
         "en" : {
@@ -4424,22 +4614,32 @@
         }
       }
     },
-    "Mở cài đặt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Settings"
-          }
-        }
-      }
-    },
     "Mở cùng hệ thống" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open at login"
+          }
+        }
+      }
+    },
+    "Mở lại" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reopen"
+          }
+        }
+      }
+    },
+    "Mở lại %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reopen %@"
           }
         }
       }
@@ -4694,32 +4894,12 @@
         }
       }
     },
-    "Nhấn Thử lại ngay để PHTV tự kiểm tra và khởi tạo lại bộ gõ." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Click Try again now so PHTV checks and restarts typing by itself."
-          }
-        }
-      }
-    },
     "Nhấn giữ phím để tạm thời chuyển sang tiếng Anh" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hold the key to switch to English for a moment"
-          }
-        }
-      }
-    },
-    "Nhấn nút bên dưới để PHTV làm mới mục quyền cũ rồi mở Cài đặt Hệ thống." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Click the button below so PHTV clears its old permission entry and opens System Settings."
           }
         }
       }
@@ -4927,36 +5107,6 @@
         }
       }
     },
-    "Nếu chưa hoạt động" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If it still doesn't work"
-          }
-        }
-      }
-    },
-    "Nếu vẫn chưa gõ được, hãy đóng rồi mở lại PHTV một lần." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If you still can't type, quit PHTV and open it once more."
-          }
-        }
-      }
-    },
-    "Nếu vừa cấp quyền, hãy chờ vài giây để macOS áp dụng thay đổi." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If you just granted the permission, wait a few seconds for macOS to apply it."
-          }
-        }
-      }
-    },
     "Nội dung" : {
       "localizations" : {
         "en" : {
@@ -5147,6 +5297,26 @@
         }
       }
     },
+    "PHTV chưa có quyền gõ tiếng Việt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PHTV isn’t allowed to type yet"
+          }
+        }
+      }
+    },
+    "PHTV chỉ dùng quyền này để nhận phím và sửa chữ ở ô bạn đang gõ, xử lý ngay trên máy, không lưu và không gửi phím bạn gõ đi đâu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PHTV uses this permission only to receive keys and correct the text where you type. It all happens on this Mac; your keystrokes are never stored or sent anywhere."
+          }
+        }
+      }
+    },
     "PHTV cần quyền %@ để bắt phím ổn định" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5158,22 +5328,22 @@
         }
       }
     },
-    "PHTV cần quyền %@ để hoạt động.\n\nỨng dụng sẽ tự kiểm tra và hoạt động lại khi bạn cấp quyền." : {
+    "PHTV cần quyền gõ tiếng Việt thì mới chặn được phím." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PHTV needs the %@ permission to work.\n\nPHTV checks again by itself and starts working once you grant it."
+            "value" : "PHTV can only block keys once it’s allowed to type."
           }
         }
       }
     },
-    "PHTV cần quyền %@ để thêm dấu vào chữ bạn gõ, trong mọi ứng dụng." : {
+    "PHTV không còn quyền gõ tiếng Việt" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PHTV needs the %@ permission to add tone marks to what you type, in every app."
+            "value" : "PHTV can no longer type Vietnamese"
           }
         }
       }
@@ -5188,6 +5358,16 @@
         }
       }
     },
+    "PHTV mới được phép trong vài ứng dụng" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PHTV is allowed in a few apps only"
+          }
+        }
+      }
+    },
     "PHTV sẽ tắt, xoá ứng dụng cùng toàn bộ cài đặt, dữ liệu cục bộ, cache, log và dữ liệu tạm liên quan. Hành động này không thể hoàn tác." : {
       "localizations" : {
         "en" : {
@@ -5198,22 +5378,32 @@
         }
       }
     },
-    "PHTV sẽ tự mở lại. Nếu chưa thấy, hãy mở lại PHTV một lần." : {
+    "PHTV đang chạy trong tệp cài đặt. Chuyển vào Ứng dụng thì macOS mới nhớ quyền gõ và PHTV mới tự mở cùng máy." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PHTV reopens by itself. If it doesn't, open PHTV once more."
+            "value" : "PHTV is running from the disk image. In Applications, macOS remembers the typing permission and PHTV can open at login."
           }
         }
       }
     },
-    "PHTV đang tự khởi động lại" : {
+    "PHTV đang tự mở lại để nhận quyền…" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PHTV is restarting by itself"
+            "value" : "PHTV is reopening to pick up the permission…"
+          }
+        }
+      }
+    },
+    "PHTV đã có trong thư mục Ứng dụng" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PHTV is already in your Applications folder"
           }
         }
       }
@@ -5284,16 +5474,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your keystrokes are processed only on this Mac."
-          }
-        }
-      }
-    },
-    "Phím bạn gõ chỉ được xử lý trên máy này. PHTV không lưu hay gửi chúng đi đâu." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your keystrokes are processed only on this Mac. PHTV doesn't store them or send them anywhere."
           }
         }
       }
@@ -5592,6 +5772,16 @@
         }
       }
     },
+    "Quyền của PHTV vừa bị tắt trong macOS nên chữ bạn gõ sẽ không có dấu. Cấp lại là gõ tiếp được ngay." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PHTV’s permission was turned off in macOS, so what you type gets no accents. Allow it again to go on typing right away."
+          }
+        }
+      }
+    },
     "Quyền nhập liệu" : {
       "localizations" : {
         "en" : {
@@ -5629,16 +5819,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The permission is granted and PHTV is ready to type."
-          }
-        }
-      }
-    },
-    "Quyền đã được cấp, nhưng PHTV vẫn đang chờ bộ gõ hoạt động." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The permission is granted, but PHTV is still waiting for typing to start working."
           }
         }
       }
@@ -5722,16 +5902,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Back up, restore and reset"
-          }
-        }
-      }
-    },
-    "Sau khi macOS nhận quyền, PHTV sẽ tự khởi tạo bộ gõ." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Once macOS grants the permission, PHTV sets itself up."
           }
         }
       }
@@ -5990,16 +6160,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Update check settings"
-          }
-        }
-      }
-    },
-    "Thiếu quyền %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ permission missing"
           }
         }
       }
@@ -6395,22 +6555,12 @@
         }
       }
     },
-    "Trong Quyền riêng tư & Bảo mật > %@, bật PHTV." : {
+    "Trong danh sách “%@”. Chưa thấy %@ thì kéo biểu tượng bên dưới thả vào danh sách." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Privacy & Security > %@, turn on PHTV."
-          }
-        }
-      }
-    },
-    "Trong lúc chờ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "While you wait"
+            "value" : "In the “%@” list. If %@ isn’t there, drag the icon below into the list."
           }
         }
       }
@@ -6441,16 +6591,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Permission status needed for keyboard cleaning"
-          }
-        }
-      }
-    },
-    "Trợ năng" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibility"
           }
         }
       }
@@ -7492,6 +7632,26 @@
         }
       }
     },
+    "Xoá quyền cũ của %@ trong macOS rồi cấp lại từ đầu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes the old permission of %@ in macOS so you can allow it from scratch."
+          }
+        }
+      }
+    },
+    "Xoá quyền hiện tại của %@ rồi chỉ lại từ bước 1." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes the current permission of %@ and guides you from step 1 again."
+          }
+        }
+      }
+    },
     "Xoá tìm kiếm" : {
       "localizations" : {
         "en" : {
@@ -7851,12 +8011,72 @@
         }
       }
     },
+    "macOS chỉ còn cho PHTV hoạt động trong vài ứng dụng. Bộ gõ cần hoạt động trong mọi ứng dụng để thêm dấu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS now lets PHTV work in a few apps only. An input method needs to work in every app to add accents."
+          }
+        }
+      }
+    },
     "macOS cũng đặt được ngôn ngữ riêng cho PHTV trong Chung › Ngôn ngữ & Vùng › Ứng dụng. Hai nơi luôn khớp nhau." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS can also set PHTV's language in General › Language & Region › Applications. Both places always match."
+          }
+        }
+      }
+    },
+    "macOS cần bạn xác nhận một lần. PHTV sẽ chỉ từng bước ngay cạnh %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS needs your confirmation once. PHTV shows you each step right beside %@."
+          }
+        }
+      }
+    },
+    "macOS dùng chung một lời cảnh báo cho mọi công cụ bàn phím. PHTV chỉ dùng quyền này để nhận phím và sửa chữ ở ô bạn đang gõ, xử lý ngay trên máy, không lưu và không gửi phím bạn gõ đi đâu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS shows the same warning for every keyboard tool. PHTV uses this permission only to receive keys and correct the text where you type. It all happens on this Mac; your keystrokes are never stored or sent anywhere."
+          }
+        }
+      }
+    },
+    "macOS hiện cảnh báo này cho mọi công cụ bàn phím. %@ xử lý phím ngay trên máy, không lưu và không gửi đi đâu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS shows this warning for every keyboard tool. %@ handles keys on this Mac and never stores or sends them."
+          }
+        }
+      }
+    },
+    "macOS hỏi để chắc rằng chính bạn cho phép. PHTV không nhìn thấy mật khẩu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS asks to make sure it’s you. PHTV never sees your password."
+          }
+        }
+      }
+    },
+    "macOS không cho PHTV tự chuyển" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS didn’t let PHTV move itself"
           }
         }
       }
@@ -7871,12 +8091,12 @@
         }
       }
     },
-    "macOS đã nhận quyền. PHTV đang chờ mở lại để bộ gõ hoạt động ổn định." : {
+    "macOS đã cho phép PHTV." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS has granted the permission. PHTV is waiting to reopen so typing works reliably."
+            "value" : "macOS allows PHTV."
           }
         }
       }
@@ -8194,6 +8414,16 @@
         }
       }
     },
+    "Đã bật mà PHTV vẫn báo thiếu quyền?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turned it on, but PHTV still says it’s missing?"
+          }
+        }
+      }
+    },
     "Đã chuyển đổi %lld ký tự từ %@ sang %@" : {
       "localizations" : {
         "en" : {
@@ -8268,6 +8498,16 @@
         }
       }
     },
+    "Đã có quyền, đang bật bộ gõ…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allowed. Starting the input method…"
+          }
+        }
+      }
+    },
     "Đã cấp quyền nhập liệu" : {
       "localizations" : {
         "en" : {
@@ -8304,6 +8544,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pinned"
+          }
+        }
+      }
+    },
+    "Đã hiểu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Got It"
           }
         }
       }
@@ -8466,6 +8716,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Close (Esc)"
+          }
+        }
+      }
+    },
+    "Đóng hướng dẫn" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close guide"
           }
         }
       }
@@ -8678,6 +8938,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rename group"
+          }
+        }
+      }
+    },
+    "Đừng bấm nút “%@” sáng màu ở bên phải: bộ gõ cần hoạt động trong mọi ứng dụng." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not the highlighted “%@” on the right: an input method needs to work in every app."
           }
         }
       }
@@ -8971,16 +9241,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "⌥ Left"
-          }
-        }
-      }
-    },
-    "⚠️  Thiếu quyền nhập liệu!" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⚠️  Typing permission missing!"
           }
         }
       }

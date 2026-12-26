@@ -202,7 +202,7 @@ private func phtvEmojiHotkeyLooksValid(enabled: Int32, modifiers: Int32, keyCode
             return
         }
 
-        guard AXIsProcessTrusted() else {
+        guard PHTVTypingPermission.isTrusted() else {
             if attempt == totalAttempts {
                 NSLog("[EventTap] Recovery (%@) stopped: Accessibility unavailable", reason)
             }

@@ -6,6 +6,7 @@
 //  Copyright © 2026 Phạm Hùng Tiến. All rights reserved.
 //
 
+import ApplicationServices
 import XCTest
 @testable import PHTV
 
@@ -117,30 +118,109 @@ final class PermissionReadinessTests: VietnameseInterfaceTestCase {
         XCTAssertFalse(outcome.isReady)
     }
 
-    func testAccessibilityPermissionNameChangesAtMacOS27() {
-        XCTAssertEqual(
-            PHTVAccessibilityPermissionNaming.displayName(
-                operatingSystemVersion: OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
-            ),
-            "Trợ năng"
+    // MARK: - Two kinds of grant since macOS 27.3
+
+    func testMissingPermissionAsksNothingElse() {
+        let answer = PHTVTypingPermission.answer(
+            isTrusted: false,
+            isTrustedForAllApps: { XCTFail("not needed"); return true },
+            canPostEvents: { XCTFail("not needed"); return true }
         )
+        XCTAssertEqual(answer, .denied)
+        XCTAssertEqual(PHTVTypingPermission.resolve(answer: .denied, tapReceivesKeys: true), .missing)
+    }
+
+    func testChosenAppsAreALimitedAnswer() {
         XCTAssertEqual(
-            PHTVAccessibilityPermissionNaming.displayName(
-                operatingSystemVersion: OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0)
-            ),
-            "Device Control and Data Access"
+            PHTVTypingPermission.answer(isTrusted: true, isTrustedForAllApps: { false }, canPostEvents: { false }),
+            .limited
         )
+    }
+
+    func testAccessToEveryAppIsFull() {
         XCTAssertEqual(
-            PHTVAccessibilityPermissionNaming.displayName(
-                operatingSystemVersion: OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)
-            ),
-            "System & App Protection Override"
+            PHTVTypingPermission.answer(isTrusted: true, isTrustedForAllApps: { true }, canPostEvents: { false }),
+            .allowed
         )
+        XCTAssertEqual(PHTVTypingPermission.resolve(answer: .allowed, tapReceivesKeys: nil), .full)
+    }
+
+    /// Being allowed to post keys is only possible with the full grant, so it
+    /// outweighs a slow answer to the other question.
+    func testPostingKeysProvesTheFullGrant() {
         XCTAssertEqual(
-            PHTVAccessibilityPermissionNaming.displayName(
-                operatingSystemVersion: OperatingSystemVersion(majorVersion: 28, minorVersion: 0, patchVersion: 0)
-            ),
-            "System & App Protection Override"
+            PHTVTypingPermission.answer(isTrusted: true, isTrustedForAllApps: { false }, canPostEvents: { true }),
+            .allowed
         )
+    }
+
+    func testBeforePerAppAccessTrustIsFull() {
+        XCTAssertEqual(
+            PHTVTypingPermission.answer(isTrusted: true, isTrustedForAllApps: { nil }, canPostEvents: { false }),
+            .allowed
+        )
+    }
+
+    /// A wrong "limited" must never switch typing off by itself.
+    func testLimitedAnswerNeedsProofBeforeTypingStops() {
+        let unconfirmed = PHTVTypingPermission.resolve(answer: .limited, tapReceivesKeys: nil)
+        XCTAssertEqual(unconfirmed, .unconfirmed)
+        XCTAssertTrue(unconfirmed.allowsTyping)
+
+        let working = PHTVTypingPermission.resolve(answer: .limited, tapReceivesKeys: true)
+        XCTAssertEqual(working, .full)
+
+        let silent = PHTVTypingPermission.resolve(answer: .limited, tapReceivesKeys: false)
+        XCTAssertEqual(silent, .chosenAppsOnly)
+        XCTAssertFalse(silent.allowsTyping)
+    }
+
+    func testOneSilentTestIsNotProof() {
+        var proof = PHTVKeyboardTapProof()
+        XCTAssertTrue(proof.begin(at: 0))
+        XCTAssertFalse(proof.begin(at: 0.1), "one test at a time")
+        proof.finish(.notDelivered, at: 0.4)
+        XCTAssertNil(proof.receivesKeys)
+
+        XCTAssertFalse(proof.begin(at: 0.6), "too soon")
+        XCTAssertTrue(proof.begin(at: 1.5))
+        proof.finish(.notDelivered, at: 1.9)
+        XCTAssertEqual(proof.receivesKeys, false)
+    }
+
+    func testOneKeyIsEnoughToGoOnTyping() {
+        var proof = PHTVKeyboardTapProof()
+        proof.finish(.notDelivered, at: 0)
+        proof.finish(.notDelivered, at: 1)
+        proof.finish(.delivered, at: 2)
+        XCTAssertEqual(proof.receivesKeys, true)
+        XCTAssertFalse(proof.begin(at: 30))
+        XCTAssertTrue(proof.begin(at: 63))
+    }
+
+    /// Secure Input hides every key; that says nothing about the permission.
+    func testSecureInputChangesNothing() {
+        var proof = PHTVKeyboardTapProof()
+        proof.finish(.inconclusive, at: 0)
+        proof.finish(.inconclusive, at: 1)
+        XCTAssertNil(proof.receivesKeys)
+        proof.finish(.delivered, at: 2)
+        proof.finish(.inconclusive, at: 3)
+        XCTAssertEqual(proof.receivesKeys, true)
+    }
+
+    // MARK: - Accessibility queries
+
+    func testNoAccessibilityQueriesWithoutThePermission() {
+        let saved = PHTVAXQueryGate.isPermitted
+        defer { PHTVAXQueryGate.isPermitted = saved }
+
+        PHTVAXQueryGate.isPermitted = false
+        XCTAssertFalse(PHTVAXQueryGate.canQuery(pid: 1))
+        XCTAssertFalse(PHTVAXQueryGate.canQuery(AXUIElementCreateApplication(1)))
+
+        PHTVAXQueryGate.isPermitted = true
+        XCTAssertTrue(PHTVAXQueryGate.canQuery(pid: 1))
+        XCTAssertFalse(PHTVAXQueryGate.canQuery(pid: getpid()))
     }
 }

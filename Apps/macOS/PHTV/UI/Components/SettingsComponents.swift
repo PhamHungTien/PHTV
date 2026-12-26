@@ -366,7 +366,9 @@ struct StatusCard: View {
         case .ready:
             return L("Sẵn sàng")
         case .accessibilityRequired:
-            return L("Thiếu quyền \(PHTVAccessibilityPermissionNaming.displayName)")
+            return PHTVTypingPermission.grant() == .chosenAppsOnly
+                ? L("PHTV mới được phép trong vài ứng dụng")
+                : L("PHTV chưa có quyền gõ tiếng Việt")
         case .relaunchPending:
             return L("Đang tự khởi động lại")
         case .waitingForEventTap:
@@ -385,7 +387,7 @@ struct StatusCard: View {
 
     private var permissionButtonTitle: String {
         if runtimeHealth.phase == .accessibilityRequired {
-            return L("Mở \(PHTVAccessibilityPermissionNaming.displayName)")
+            return L("Cấp quyền…")
         }
         return L("Thử lại ngay")
     }

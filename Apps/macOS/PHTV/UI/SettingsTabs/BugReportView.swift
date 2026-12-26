@@ -537,7 +537,7 @@ struct BugReportView: View {
         case .waitingForEventTap:
             return "⚠️ Permission OK, tap not initialized"
         case .accessibilityRequired:
-            return "❌ No \(PHTVAccessibilityPermissionNaming.displayName) permission"
+            return "❌ No typing permission"
         }
     }
 
@@ -762,7 +762,7 @@ struct BugReportView: View {
             ## 🔐 Quyền & Trạng thái
             - **Runtime Session:** \(PHTVLogger.shared.currentSessionID())
             - **Runtime Phase:** \(appState.typingRuntimeHealth.phase.rawValue)
-            - **\(PHTVAccessibilityPermissionNaming.displayName) Permission:** \(appState.hasAccessibilityPermission ? "✅ Granted" : "❌ Denied")
+            - **Typing Permission:** \(PHTVTypingPermission.reportDescription)
             - **Event Tap:** \(checkEventTapStatus())
             - **Event Tap Recovery:** \(PHTVEventTapService.diagnosticSnapshot().reportDescription)
             - **Slow keystrokes:** \(PHTVCallbackLatencyMonitor.snapshot().reportDescription)
@@ -949,7 +949,7 @@ struct BugReportView: View {
 
             // Thêm thông tin permission nếu không có quyền (quan trọng để debug)
             if !appState.hasAccessibilityPermission {
-                report += "- ⚠️ **\(PHTVAccessibilityPermissionNaming.displayName):** ❌ Denied\n"
+                report += "- ⚠️ **Typing Permission:** \(PHTVTypingPermission.reportDescription)\n"
             }
 
             // When and to whom Secure Input changed: tells a stuck holder from a password field.

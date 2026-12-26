@@ -17,22 +17,16 @@ private let phtvTCCRepairRetryCooldown: CFAbsoluteTime = 60
 private let phtvAccessibilityGrantRelaunchArgument = "--phtv-relaunched-after-accessibility-grant"
 private let phtvDeferredRelaunchPollIntervalSeconds = "0.2"
 
-func phtvShouldRelaunchAfterAccessibilityGrant(
-    axTrusted: Bool,
-    needsRelaunchAfterPermission: Bool,
-    isEventTapInitialized: Bool,
-    isRelaunchAlreadyScheduled: Bool
+/// One fresh start is worth a try when the tap stays silent. A second one
+/// would not change the answer, and an unclear answer is no reason to restart.
+func phtvShouldRelaunchAfterTapSelfTest(
+    outcome: PHTVKeyboardTapSelfTest.Outcome,
+    isTrusted: Bool,
+    launchArguments: [String]
 ) -> Bool {
-    PHTVTypingRuntimeStateMachine.shouldRelaunchAfterGrant(
-        snapshot: PHTVTypingRuntimeHealthSnapshot.resolve(
-            axTrusted: axTrusted,
-            eventTapReady: false,
-            relaunchPending: isRelaunchAlreadyScheduled,
-            activeAppProfile: .generic
-        ),
-        needsRelaunchAfterPermission: needsRelaunchAfterPermission,
-        isEventTapInitialized: isEventTapInitialized
-    )
+    outcome == .notDelivered
+        && isTrusted
+        && !launchArguments.contains(phtvAccessibilityGrantRelaunchArgument)
 }
 
 func phtvShouldFallbackRelaunchAfterEventTapFailures(
@@ -98,11 +92,13 @@ func phtvDeferredRelaunchProcessArguments(
 @MainActor
 func phtvRunAccessibilityRevokedAlert() -> NSApplication.ModalResponse {
     let alert = NSAlert()
-    alert.messageText = L("⚠️  Thiếu quyền nhập liệu!")
-    alert.informativeText = L("PHTV cần quyền \(PHTVAccessibilityPermissionNaming.displayName) để hoạt động.\n\nỨng dụng sẽ tự kiểm tra và hoạt động lại khi bạn cấp quyền.")
+    alert.messageText = L("PHTV không còn quyền gõ tiếng Việt")
+    alert.informativeText = PHTVTypingPermission.grant() == .chosenAppsOnly
+        ? L("macOS chỉ còn cho PHTV hoạt động trong vài ứng dụng. Bộ gõ cần hoạt động trong mọi ứng dụng để thêm dấu.")
+        : L("Quyền của PHTV vừa bị tắt trong macOS nên chữ bạn gõ sẽ không có dấu. Cấp lại là gõ tiếp được ngay.")
     alert.alertStyle = .warning
-    alert.addButton(withTitle: L("Mở cài đặt"))
-    alert.addButton(withTitle: L("Đóng"))
+    alert.addButton(withTitle: L("Cấp lại quyền…"))
+    alert.addButton(withTitle: L("Để sau"))
     return alert.runModal()
 }
 
@@ -165,7 +161,7 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
         eventTapReady: Bool? = nil,
         frontmostBundleId: String? = nil
     ) -> PHTVTypingRuntimeHealthSnapshot {
-        let axTrusted = AXIsProcessTrusted()
+        let axTrusted = PHTVTypingPermission.isTrusted()
         let liveEventTapReady = axTrusted
             && PHTVManager.isInited()
             && PHTVManager.isEventTapEnabled()
@@ -241,7 +237,7 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
         }
 
         if resetState {
-            wasAccessibilityEnabled = AXIsProcessTrusted()
+            wasAccessibilityEnabled = PHTVTypingPermission.isTrusted()
         }
 
         NSLog("[Accessibility] Started monitoring via TCC trust (interval: %.1fs, resetState: %@)",
@@ -250,7 +246,7 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
     }
 
     func currentMonitoringInterval() -> TimeInterval {
-        return AXIsProcessTrusted() ? 20.0 : 1.0
+        return PHTVTypingPermission.isTrusted() ? 20.0 : 1.0
     }
 
     func stopAccessibilityMonitoring() {
@@ -281,7 +277,8 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
     func runHealthCheck() {
         // Another user's session owns the keyboard; nothing to repair here.
         guard PHTVSecureInputService.isSessionOnConsole() else { return }
-        if !AXIsProcessTrusted() {
+        settleUnclearPermission()
+        if !PHTVTypingPermission.isTrusted() {
             publishTypingPermissionState(eventTapReady: false)
             continuePermissionGuidanceIfNeeded()
             return
@@ -302,8 +299,18 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
         PHTVSecureInputMonitor.shared.refresh()
     }
 
+    /// macOS 27.3 can answer "yes, for some apps". Only a real key tells
+    /// whether PHTV types anywhere at all.
+    private func settleUnclearPermission() {
+        Task { @MainActor [weak self] in
+            if await PHTVTypingPermission.settleUnclearAnswer() {
+                self?.checkAccessibilityStatus()
+            }
+        }
+    }
+
     func checkAccessibilityStatus() {
-        let isAccessibilityEnabled = AXIsProcessTrusted()
+        let isAccessibilityEnabled = PHTVTypingPermission.isTrusted()
         let hadAccessibility = wasAccessibilityEnabled
         let statusChanged = hadAccessibility != isAccessibilityEnabled
 
@@ -361,27 +368,12 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
 
         NSLog("[Accessibility] Permission granted - preparing event tap recovery...")
         PHTVManager.invalidatePermissionCache()
-        let axTrusted = AXIsProcessTrusted()
 
-        guard axTrusted else {
+        guard PHTVTypingPermission.isTrusted() else {
             NSLog("[Accessibility] Waiting for Accessibility permission before event tap recovery")
             publishTypingPermissionState(eventTapReady: false)
             startAccessibilityMonitoring(withInterval: currentMonitoringInterval(), resetState: true)
             continuePermissionGuidanceIfNeeded()
-            return
-        }
-
-        if phtvShouldRelaunchAfterAccessibilityGrant(
-            axTrusted: axTrusted,
-            needsRelaunchAfterPermission: needsRelaunchAfterPermission,
-            isEventTapInitialized: PHTVManager.isInited(),
-            isRelaunchAlreadyScheduled: isRelaunchingAfterPermissionGrant
-        ) {
-            NSLog("[Accessibility] Required permissions were granted after launch - relaunching app")
-            stopAccessibilityMonitoring()
-            stopHealthCheckMonitoring()
-            publishTypingPermissionState(eventTapReady: false)
-            relaunchAppAfterPermissionGrant()
             return
         }
 
@@ -420,7 +412,7 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
             publishTypingPermissionState(eventTapReady: false)
 
             let shouldRelaunch = phtvShouldFallbackRelaunchAfterEventTapFailures(
-                accessibilityTrusted: AXIsProcessTrusted(),
+                accessibilityTrusted: PHTVTypingPermission.isTrusted(),
                 needsRelaunchAfterPermission: needsRelaunchAfterPermission,
                 isRelaunchAlreadyScheduled: isRelaunchingAfterPermissionGrant
             )
@@ -456,6 +448,9 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
         publishTypingPermissionState(eventTapReady: true)
         syncCurrentFrontmostAppContext(reason: "accessibilityGranted", forceExcludedRecheck: true)
         setQuickConvertString()
+        if needsRelaunchAfterPermission {
+            confirmKeyboardTapAfterGrant()
+        }
         needsRelaunchAfterPermission = false
         isRelaunchingAfterPermissionGrant = false
 
@@ -464,6 +459,31 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
             arguments: ProcessInfo.processInfo.arguments, preference: showUI == 1
         ) {
             onControlPanelSelected()
+        }
+    }
+
+    /// The permission came while PHTV was running. The tap normally receives
+    /// keys at once; only when macOS keeps them back does PHTV start over.
+    @nonobjc
+    private func confirmKeyboardTapAfterGrant() {
+        Task { @MainActor [weak self] in
+            var outcome = PHTVKeyboardTapSelfTest.Outcome.inconclusive
+            for delay in [0.3, 0.7, 1.5] {
+                try? await Task.sleep(for: .seconds(delay))
+                outcome = await PHTVTypingPermission.testKeyboardTap()
+                if outcome == .delivered { break }
+            }
+            PHTVPublicLog.runtime.notice("[Runtime] keyboard tap after grant: \(String(describing: outcome), privacy: .public)")
+            guard let self,
+                  phtvShouldRelaunchAfterTapSelfTest(
+                    outcome: outcome,
+                    isTrusted: PHTVTypingPermission.grant() == .full,
+                    launchArguments: ProcessInfo.processInfo.arguments
+                  ) else {
+                return
+            }
+            NSLog("[Accessibility] Keyboard tap receives nothing after the grant - relaunching")
+            self.relaunchAppAfterPermissionGrant()
         }
     }
 
@@ -499,12 +519,28 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
                 "[Accessibility] Deferred relaunch helper started (pid=%d); terminating current app",
                 task.processIdentifier
             )
-            NSApp.terminate(nil)
+            quitForRelaunch()
         } catch {
             NSLog("[Accessibility] Failed to start deferred relaunch helper: %@", error.localizedDescription)
             isRelaunchingAfterPermissionGrant = false
             publishTypingPermissionState(eventTapReady: false)
             tryInitEventTap(attempt: 1)
+        }
+    }
+
+    /// Quits even while the setup or another sheet is open. The helper that
+    /// opens PHTV again is already waiting for this process to end.
+    private func quitForRelaunch() {
+        PHTVSheetQuitPolicy.allowQuittingWithOpenSheets()
+        NSApp.terminate(nil)
+
+        // Still here: something refused to quit, and typing stays off until
+        // PHTV starts again.
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.5))
+            NSLog("[Accessibility] Quitting was refused; ending the process for the relaunch")
+            AppState.shared.flushPendingSettingsForTermination()
+            exit(EXIT_SUCCESS)
         }
     }
 
@@ -515,8 +551,7 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
         isPresentingAccessibilityRevokedAlert = true
         defer { isPresentingAccessibilityRevokedAlert = false }
 
-        let axTrusted = AXIsProcessTrusted()
-        if !axTrusted {
+        if !PHTVTypingPermission.isTrusted() {
             needsRelaunchAfterPermission = true
         }
 
@@ -525,6 +560,9 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
             PHTVManager.stopEventTap()
         }
         publishTypingPermissionState(eventTapReady: false)
+
+        // The guide or the setup already says what to do.
+        guard !PermissionGuideController.shared.isOnScreen else { return }
 
         let response = phtvAccessibilityRevokedAlertRunner()
         if response == .alertFirstButtonReturn {
@@ -539,7 +577,7 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
     func attemptAutomaticTCCRepairIfNeeded() {
         let now = CFAbsoluteTimeGetCurrent()
         guard phtvShouldScheduleAutomaticTCCRepair(
-            accessibilityTrusted: AXIsProcessTrusted(),
+            accessibilityTrusted: PHTVTypingPermission.isTrusted(),
             isAttempting: isAttemptingTCCRepair,
             attemptsInSession: automaticTCCRepairAttemptCount,
             lastAttemptTime: lastAutomaticTCCRepairAttemptTime,
@@ -597,7 +635,7 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
     func checkAccessibilityAndRestart() {
         // AX trust authorizes the attempt; the live active session tap remains
         // the final source of typing readiness.
-        guard AXIsProcessTrusted() else { return }
+        guard PHTVTypingPermission.isTrusted() else { return }
         guard !PHTVManager.isInited() else { return }
         PHTVManager.invalidatePermissionCache()
         performAccessibilityGrantedRestart()

@@ -454,7 +454,7 @@ final class SystemState {
         frontmostBundleId: String? = nil,
         relaunchPending: Bool? = nil
     ) -> PHTVTypingRuntimeHealthSnapshot {
-        let accessibilityTrusted = AXIsProcessTrusted()
+        let accessibilityTrusted = PHTVTypingPermission.isTrusted()
         let liveEventTapReady = accessibilityTrusted
             && PHTVManager.isInited()
             && PHTVManager.isEventTapEnabled()
@@ -567,7 +567,7 @@ final class SystemState {
                 guard !Task.isCancelled else { return }
 
                 self.refreshPermissionState()
-                let axTrusted = AXIsProcessTrusted()
+                let axTrusted = PHTVTypingPermission.isTrusted()
                 NSLog(
                     "[SystemState] AX TCC notification → AX=%@, eventTapReady=%@",
                     axTrusted ? "YES" : "NO",
@@ -584,7 +584,7 @@ final class SystemState {
                 guard !Task.isCancelled else { return }
 
                 self.refreshPermissionState()
-                let axTrusted = AXIsProcessTrusted()
+                let axTrusted = PHTVTypingPermission.isTrusted()
                 NSLog(
                     "[SystemState] Generic TCC notification → AX=%@, eventTapReady=%@",
                     axTrusted ? "YES" : "NO",

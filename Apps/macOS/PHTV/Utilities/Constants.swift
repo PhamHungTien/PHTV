@@ -242,6 +242,8 @@ enum MacroUpdateAction {
 
 enum EventSourceMarker {
     static let phtv: Int64 = 0x5048_5456 // "PHTV"
+    /// The one key-up PHTVKeyboardTapSelfTest posts to itself.
+    static let selfTest: Int64 = 0x5048_5453 // "PHTS"
 }
 
 enum EngineInputClassification {

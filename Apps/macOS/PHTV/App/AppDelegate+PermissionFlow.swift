@@ -11,18 +11,57 @@ import AppKit
 import ApplicationServices
 import Foundation
 
-func phtvShouldRepairPermissionEntryBeforeGuidance(
-    permissionTrusted: Bool,
-    forceOpenSystemSettings: Bool
-) -> Bool {
-    forceOpenSystemSettings && !permissionTrusted
-}
+/// How long someone who already set PHTV up is left alone after launch.
+/// Right after login or a macOS update, macOS can answer "not allowed" for a
+/// few seconds although nothing was taken away.
+private let phtvPermissionLaunchGracePeriod: TimeInterval = 12
 
 @MainActor @objc extension AppDelegate {
+    /// Shows the setup: from the start on a new Mac, at the permission step
+    /// for someone who has seen the rest.
     func askPermission() {
-        presentPermissionGuidanceUI()
+        NotificationCenter.default.post(name: NotificationName.showSettings, object: nil)
+
+        permissionGuidancePresentationTask?.cancel()
+        permissionGuidancePresentationTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+
+            var userInfo: [String: Any]?
+            if UserDefaults.standard.bool(forKey: UserDefaultsKey.onboardingCompleted) {
+                userInfo = [NotificationUserInfoKey.onboardingInitialStep: OnboardingView.permissionStepIndex]
+            }
+            NotificationCenter.default.post(name: NotificationName.showOnboarding, object: nil, userInfo: userInfo)
+        }
     }
 
+    /// Asks at launch when the permission is missing, once the answer is sure.
+    @nonobjc
+    func askForMissingPermissionAtLaunch() {
+        guard UserDefaults.standard.bool(forKey: UserDefaultsKey.onboardingCompleted) else {
+            askPermission()
+            return
+        }
+
+        permissionGuidancePresentationTask?.cancel()
+        permissionGuidancePresentationTask = Task { @MainActor [weak self] in
+            let deadline = Date().addingTimeInterval(phtvPermissionLaunchGracePeriod)
+            while Date() < deadline {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled else { return }
+                if PHTVTypingPermission.isTrusted() {
+                    NSLog("[PermissionFlow] Permission answered late after launch; nothing to ask")
+                    self?.checkAccessibilityStatus()
+                    return
+                }
+            }
+            self?.askPermission()
+        }
+    }
+
+    /// Moves a missing permission forward. System Settings only ever opens
+    /// because the person asked for it: a window that appears by itself, on
+    /// top of the explanation, is what made this step confusing.
     @nonobjc
     func continuePermissionGuidanceIfNeeded(forceOpenSystemSettings: Bool = false) {
         let runtimeHealth = currentTypingRuntimeHealthSnapshot()
@@ -30,7 +69,7 @@ func phtvShouldRepairPermissionEntryBeforeGuidance(
             return
         }
 
-        let step = currentPermissionGuidanceStep()
+        let step = runtimeHealth.guidanceStep
         guard step != .ready else {
             lastPresentedPermissionGuidanceStep = nil
             return
@@ -44,15 +83,9 @@ func phtvShouldRepairPermissionEntryBeforeGuidance(
 
         switch step {
         case .accessibility:
-            NSLog("[PermissionFlow] Opening Accessibility guidance")
-            if phtvShouldRepairPermissionEntryBeforeGuidance(
-                permissionTrusted: runtimeHealth.axTrusted,
-                forceOpenSystemSettings: forceOpenSystemSettings
-            ) {
-                PHTVAccessibilityService.repairAndOpenAccessibilityPreferences()
-            } else {
-                PHTVAccessibilityService.openAccessibilityPreferences()
-            }
+            guard forceOpenSystemSettings else { return }
+            NSLog("[PermissionFlow] Opening the permission guide")
+            PermissionGuideController.shared.start()
         case .waitingForEventTap:
             NSLog("[PermissionFlow] Retrying event tap initialization")
             retryTypingPermissionRecovery(reason: "permission-guidance")
@@ -66,42 +99,5 @@ func phtvShouldRepairPermissionEntryBeforeGuidance(
         PHTVManager.invalidatePermissionCache()
         publishTypingPermissionState(eventTapReady: false)
         requestEventTapRecovery(reason: reason, force: true)
-    }
-
-    @nonobjc
-    private func presentPermissionGuidanceUI() {
-        NotificationCenter.default.post(name: NotificationName.showSettings, object: nil)
-
-        let hasCompletedOnboarding = UserDefaults.standard.bool(
-            forKey: UserDefaultsKey.onboardingCompleted)
-
-        permissionGuidancePresentationTask?.cancel()
-        permissionGuidancePresentationTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(350))
-            guard let self, !Task.isCancelled else { return }
-
-            if hasCompletedOnboarding {
-                // Returning user lost a permission: jump straight to the
-                // permission step and open the right System Settings pane.
-                NotificationCenter.default.post(
-                    name: NotificationName.showOnboarding,
-                    object: nil,
-                    userInfo: [
-                        NotificationUserInfoKey.onboardingInitialStep:
-                            OnboardingView.permissionStepIndex
-                    ])
-                self.continuePermissionGuidanceIfNeeded(forceOpenSystemSettings: true)
-            } else {
-                // First install: show the full tour without covering it with
-                // System Settings. The permission step opens the correct pane
-                // in context once the user reaches it.
-                NotificationCenter.default.post(name: NotificationName.showOnboarding, object: nil)
-            }
-        }
-    }
-
-    @nonobjc
-    private func currentPermissionGuidanceStep() -> PHTVPermissionGuidanceStep {
-        currentTypingRuntimeHealthSnapshot().guidanceStep
     }
 }

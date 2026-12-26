@@ -82,14 +82,18 @@ func phtvIsRunningUnderXCTest() -> Bool {
             return
         }
 
+        // Before anything asks macOS for a permission or adds a login item:
+        // both belong to the copy that stays.
+        if PHTVInstaller.offerMoveIfNeeded() { return }
+
         let defaults = UserDefaults.standard
         let isFirstLaunch = !defaults.bool(forKey: phtvDefaultsKeyNonFirstTime)
-        let axTrustedAtLaunch = AXIsProcessTrusted()
+        let axTrustedAtLaunch = PHTVTypingPermission.isTrusted()
         needsRelaunchAfterPermission = !axTrustedAtLaunch
         if needsRelaunchAfterPermission {
             NSLog(
-                "[Accessibility] App launched before AX trust; will relaunch after grant (AX=%@)",
-                axTrustedAtLaunch ? "YES" : "NO"
+                "[Accessibility] App launched without the typing permission (%@)",
+                PHTVTypingPermission.grant().rawValue
             )
         }
 
@@ -113,6 +117,7 @@ func phtvIsRunningUnderXCTest() -> Bool {
         NSApp.setActivationPolicy(showDockIcon ? .regular : .accessory)
 
         setupSwiftUIBridge()
+        PHTVSheetQuitPolicy.start()
         bootstrapSparkleUpdates()
 
         initEnglishWordDictionary()
@@ -175,10 +180,9 @@ func phtvIsRunningUnderXCTest() -> Bool {
         if !axTrustedAtLaunch {
             runHotkeyHealthCheck(reason: "launch-missing-typing-permission")
             publishTypingPermissionState(eventTapReady: false)
-            askPermission()
-            attemptAutomaticTCCRepairIfNeeded()
             startAccessibilityMonitoring()
             stopHealthCheckMonitoring()
+            askForMissingPermissionAtLaunch()
             return
         }
 

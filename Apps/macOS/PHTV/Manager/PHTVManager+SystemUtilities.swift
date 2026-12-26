@@ -22,7 +22,7 @@ func phtvShouldTreatTCCEntryAsCorrupt(
 @objc extension PHTVManager {
     @objc(phtv_isTCCEntryCorrupt)
     class func phtv_isTCCEntryCorrupt() -> Bool {
-        let accessibilityTrusted = AXIsProcessTrusted()
+        let accessibilityTrusted = PHTVTypingPermission.isTrusted()
         guard accessibilityTrusted else {
             return false
         }

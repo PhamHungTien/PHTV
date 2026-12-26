@@ -518,7 +518,8 @@ final class PHTVAccessibilityService: NSObject {
     /// per-context typing fixes (e.g. Notion code blocks) silently fail.
     /// Called on every frontmost-app change; enables once per app process.
     @objc class func ensureElectronAccessibility(forBundleId bundleId: String?) {
-        guard PHTVAppDetectionService.isNotionApp(bundleId), let bundleId else { return }
+        guard PHTVAXQueryGate.isPermitted,
+              PHTVAppDetectionService.isNotionApp(bundleId), let bundleId else { return }
 
         for app in NSRunningApplication.runningApplications(withBundleIdentifier: bundleId) {
             let pid = app.processIdentifier
@@ -1310,24 +1311,20 @@ final class PHTVAccessibilityService: NSObject {
         return isClaudeCodeSession
     }
 
-    @discardableResult
-    @objc class func requestAccessibilityPrompt() -> Bool {
-        let promptKey = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-        let options = [promptKey: true] as CFDictionary
-        return AXIsProcessTrustedWithOptions(options)
-    }
-
+    /// Opens System Settings at the typing permission. Asking first makes
+    /// macOS list PHTV there: with a switch, or under "Recently Requested"
+    /// in the + menu since 27.3.
     @objc class func openAccessibilityPreferences() {
-        _ = requestAccessibilityPrompt()
+        PHTVTypingPermission.request()
         openSystemSettings(urlStrings: accessibilitySettingsURLs)
     }
 
-    @objc class func repairAndOpenAccessibilityPreferences() {
-        if PHTVTCCMaintenanceService.resetAccessibilityEntry() {
-            PHTVTCCMaintenanceService.restartTCCDaemon()
-        }
-        _ = requestAccessibilityPrompt()
-        openSystemSettings(urlStrings: accessibilitySettingsURLs)
+    static let canResetPermissionEntry = true
+
+    /// Forgets the permission macOS stored for PHTV. Only for someone who
+    /// asks for it: the entry may be fine and macOS merely slow to answer.
+    class func resetPermissionEntry() {
+        _ = PHTVTCCMaintenanceService.resetAccessibilityEntry()
     }
 
     private static let accessibilitySettingsURLs = [

@@ -81,7 +81,13 @@ struct PHTVEventTapProbeOutcome: Equatable {
     }
 
     @objc static func canCreateEventTap() -> Bool {
-        guard AXIsProcessTrusted() else {
+        switch PHTVTypingPermission.grant() {
+        case .full, .unconfirmed:
+            break
+        case .chosenAppsOnly:
+            // The tap would be created and then stay silent.
+            return cacheMissingPermissionAndReturnFalse("CHOSEN_APPS_ONLY")
+        case .missing:
             return cacheMissingPermissionAndReturnFalse("AX_NOT_TRUSTED")
         }
 

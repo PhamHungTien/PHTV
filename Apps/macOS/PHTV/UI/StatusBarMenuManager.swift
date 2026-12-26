@@ -610,7 +610,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
             item.isEnabled = false
             m.addItem(item)
         case .accessibilityRequired:
-            m.addItem(actionItem(L("Cần cấp quyền \(PHTVAccessibilityPermissionNaming.displayName)"), image: "exclamationmark.shield", sel: #selector(openAccessibilityPrefs)))
+            m.addItem(actionItem(L("Cấp quyền để gõ tiếng Việt…"), image: "exclamationmark.shield", sel: #selector(openAccessibilityPrefs)))
         }
 
         if appState.typingRuntimeHealth.phase != .accessibilityRequired {
@@ -803,9 +803,8 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
     }
 
     @objc private func openAccessibilityPrefs() {
-        // Full guided flow: settings window + onboarding at the permission
-        // step + the matching System Settings pane.
-        AppDelegate.current()?.askPermission()
+        // System Settings at the right place, with the guide beside it.
+        PermissionGuideController.shared.start()
     }
 
     @objc private func openConvertTool() {

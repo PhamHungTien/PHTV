@@ -121,17 +121,6 @@ enum PHTVTypingRuntimeStateMachine {
         )
     }
 
-    static func shouldRelaunchAfterGrant(
-        snapshot: PHTVTypingRuntimeHealthSnapshot,
-        needsRelaunchAfterPermission: Bool,
-        isEventTapInitialized: Bool
-    ) -> Bool {
-        snapshot.axTrusted
-            && needsRelaunchAfterPermission
-            && !isEventTapInitialized
-            && !snapshot.isRelaunchPending
-    }
-
     static func shouldFallbackRelaunchAfterEventTapFailures(
         snapshot: PHTVTypingRuntimeHealthSnapshot,
         needsRelaunchAfterPermission: Bool
