@@ -44,8 +44,10 @@ enum PHTVTypingPermission {
     static func grant() -> PHTVTypingPermissionGrant {
         let answer = currentAnswer()
         if answer != .limited { proof.withLock { $0 = PHTVKeyboardTapProof() } }
-        let grant = resolve(answer: answer, tapReceivesKeys: proof.withLock { $0.receivesKeys })
+        let receivesKeys = proof.withLock { $0.receivesKeys }
+        let grant = resolve(answer: answer, tapReceivesKeys: receivesKeys)
         PHTVAXQueryGate.isPermitted = grant.allowsTyping
+        note(answer, receivesKeys: receivesKeys, grant: grant)
         return grant
     }
 
@@ -118,6 +120,19 @@ enum PHTVTypingPermission {
         guard proof.withLock({ $0.begin(at: now) }) else { return false }
         _ = await testKeyboardTap()
         return grant() != before
+    }
+
+    private static let lastNote = OSAllocatedUnfairLock(initialState: "")
+
+    /// One line per change, for reading a report with `log show`.
+    private static func note(_ answer: Answer, receivesKeys: Bool?, grant: PHTVTypingPermissionGrant) {
+        let keys = receivesKeys.map { $0 ? "yes" : "no" } ?? "untested"
+        let line = "permission answer=\(answer) keys=\(keys) grant=\(grant.rawValue)"
+        let isNew = lastNote.withLock { last in
+            defer { last = line }
+            return last != line
+        }
+        if isNew { PHTVPublicLog.runtime.notice("[Runtime] \(line, privacy: .public)") }
     }
 
     /// Runs the self-test and remembers what it showed.
