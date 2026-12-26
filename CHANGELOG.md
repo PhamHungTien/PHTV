@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.23] - 2026-12-27
+
 - Biểu tượng trên thanh menu khi gõ tiếng Việt giờ là chữ **V**, cùng kiểu với
   chữ **E** khi gõ tiếng Anh. Muốn dùng lại ngôi sao thì vào **Cài đặt › Hệ
   thống › Thanh menu**, tắt **Hiển thị biểu tượng chữ V**.
