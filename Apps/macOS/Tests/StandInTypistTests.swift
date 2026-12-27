@@ -94,9 +94,9 @@ private final class FakeMac {
     }
 
     /// PHTV hears of it when another app comes to the front.
-    func goTo(_ place: PHTVStandInTypist.Place) async {
+    func goTo(_ place: PHTVStandInTypist.Place, after seconds: TimeInterval = 0.05) async {
         self.place = place
-        await wait(0.05)
+        await wait(seconds)
     }
 
     func withholdKeys() async {
@@ -387,6 +387,22 @@ final class StandInTypistTests: XCTestCase {
         XCTAssertTrue(isTidy)
     }
 
+    /// System Settings › Keyboard › Input Sources: "Automatically switch to a
+    /// document's input source". Every app then comes back with its own.
+    func testMacOSKeepsAnInputSourceForEachApp() async {
+        let mac = makeMac()
+        await mac.withholdKeys()
+        await mac.type(3)
+        await mac.wait(5)
+
+        mac.keyboards.current = FakeKeyboards.abc
+        await mac.goTo(.init(pid: 705, app: .chromium))
+        await mac.wait(3)
+        XCTAssertEqual(mac.keyboards.current, FakeKeyboards.abc)
+        await mac.type(1)
+        XCTAssertTrue(mac.typesVietnamese, "This was not a choice of the user")
+    }
+
     func testAnotherInputMethodChosenByTheUserIsKept() async {
         let mac = makeMac()
         await mac.withholdKeys()
@@ -545,6 +561,20 @@ final class StandInTypistTests: XCTestCase {
         XCTAssertNil(mac.typist.offer, "One is certain, the other may still arrive")
         await mac.type(1, every: 0.03)
         XCTAssertEqual(mac.typist.offer, .begin)
+    }
+
+    /// ⌘Tab: the key is a few hundredths of a second old when the next app
+    /// comes to the front.
+    func testTheKeyThatChangedTheAppIsNotCounted() async {
+        let mac = makeMac()
+        await mac.withholdKeys()
+        for pid in 701...710 {
+            await mac.type(1, every: 0.01)
+            await mac.goTo(.init(pid: pid_t(pid), app: .chromium), after: 0.01)
+            await mac.wait(0.02)
+        }
+        XCTAssertNil(mac.typist.offer)
+        XCTAssertEqual(mac.timesDisturbed, 0)
     }
 
     func testAnOpenMenuIsNotDisturbed() async {

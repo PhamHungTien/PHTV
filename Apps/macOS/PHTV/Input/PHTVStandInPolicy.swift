@@ -43,6 +43,9 @@ struct PHTVStandInSituation: Equatable, Sendable {
     /// Vietnamese is on in PHTV, and macOS can type it the same way.
     var typesVietnamese = false
     var source = Source.layout
+    /// Another app came to the front a moment ago. macOS can keep an input
+    /// source for each app, and then it changes the source by itself.
+    var appJustChanged = false
     var app = App.ordinary
     var field = Field.unknown
     /// The app in front is the one that had Secure Input turned on.
@@ -118,7 +121,9 @@ enum PHTVStandInPolicy {
             return .begin
 
         case .typing:
-            guard now.source == .standIn else { return .decline }
+            guard now.source == .standIn else {
+                return now.source == .layout && now.appJustChanged ? .rest : .decline
+            }
             guard now.typesVietnamese else { return .end }
             guard now.keysAreWithheld else {
                 return now.secondsSinceKey >= pauseBeforeEnd ? .end : .stay

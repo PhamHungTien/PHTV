@@ -97,6 +97,7 @@ final class PHTVStandInTypist {
     private var countedKeys: UInt32 = 0
     private var lastSeen: UInt64 = 0
     private var frontPID: pid_t = 0
+    private var frontSince: TimeInterval = 0
 
     init(control: PHTVInputSourceControl = .system, world: World = .system) {
         self.control = control
@@ -164,6 +165,7 @@ final class PHTVStandInTypist {
             withheldFor: withheldSince.map { now - $0 } ?? 0,
             typesVietnamese: world.inputType() != nil,
             source: source,
+            appJustChanged: now - frontSince < 1,
             app: place.app,
             field: place.field,
             holderIsInFront: phase == .off && world.holderPID() == place.pid,
@@ -231,7 +233,9 @@ final class PHTVStandInTypist {
         missedKeys = 0
         countedKeys = keys.typed
         lastSeen = keys.lastSeen
-        frontPID = world.frontPID()
+        let front = world.frontPID()
+        if front != frontPID { frontSince = world.uptime() }
+        frontPID = front
     }
 
     /// A key that was pressed but never reached the event tap was withheld. It
@@ -243,8 +247,10 @@ final class PHTVStandInTypist {
             return
         }
         let arrived = keys.typed &- (keys.secondsSinceLast < 0.06 ? 1 : 0)
-        guard arrived != countedKeys else { return }
-        missedKeys += Int(arrived &- countedKeys)
+        // Below zero when the count began with that newest key.
+        let new = Int32(bitPattern: arrived &- countedKeys)
+        guard new > 0 else { return }
+        missedKeys += Int(new)
         countedKeys = arrived
     }
 
