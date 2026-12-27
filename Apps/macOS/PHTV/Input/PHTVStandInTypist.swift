@@ -131,7 +131,7 @@ final class PHTVStandInTypist {
         countKeys()
         let typesVietnamese = world.inputType() != nil
         let hasNews = phase != .typing || !typesVietnamese || !nothingHappened(since: now)
-        if loan != nil ? hasNews : (typesVietnamese && missedKeys > 0 && now >= waitsUntil && isAllowed) {
+        if loan != nil ? hasNews : (typesVietnamese && isTypingInVain && now >= waitsUntil && isAllowed) {
             act(on: look(now: now))
         }
         if loan != nil || typesVietnamese { keepWatching() }
@@ -148,7 +148,7 @@ final class PHTVStandInTypist {
     private func look(now: TimeInterval) -> PHTVStandInSituation {
         lastLook = (now, world.keys(), world.frontPID())
         // Where the user types matters only while someone does.
-        let place = phase == .typing || missedKeys > 0 ? world.place() : lastPlace
+        let place = phase == .typing || isTypingInVain ? world.place() : lastPlace
         if place.field == .password { missedKeys = 0 }
         lastPlace = place
         if let firstWindow, !holderHasMovedOn, place.pid == firstWindow.pid, let title = world.windowTitle() {
@@ -215,12 +215,16 @@ final class PHTVStandInTypist {
     }
 
     private var pace: Duration {
-        // A password field has to be noticed before the first key is typed.
-        if phase == .typing { return .milliseconds(100) }
-        return world.keys().secondsSinceLast < 5 ? .milliseconds(200) : .milliseconds(500)
+        // A password field has to be noticed before the first key is typed, and
+        // the marks should be missing from as few words as possible.
+        phase == .typing || world.keys().secondsSinceLast < 1 ? .milliseconds(100) : .milliseconds(250)
     }
 
     // MARK: - Keys PHTV did not get
+
+    private var isTypingInVain: Bool {
+        missedKeys > 0 && world.keys().secondsSinceLast < PHTVStandInPolicy.stillTyping
+    }
 
     private func startCountingKeys() {
         let keys = world.keys()
@@ -230,17 +234,18 @@ final class PHTVStandInTypist {
         frontPID = world.frontPID()
     }
 
-    /// A key that was pressed but never reached the event tap was withheld. A
-    /// key takes a moment to reach the tap, so the newest one waits its turn.
+    /// A key that was pressed but never reached the event tap was withheld. It
+    /// takes a moment to get there, so the newest one is not counted yet.
     private func countKeys() {
         let keys = world.keys()
         guard keys.lastSeen == lastSeen, world.frontPID() == frontPID else {
             startCountingKeys()
             return
         }
-        guard keys.secondsSinceLast >= 0.06 else { return }
-        missedKeys += Int(keys.typed &- countedKeys)
-        countedKeys = keys.typed
+        let arrived = keys.typed &- (keys.secondsSinceLast < 0.06 ? 1 : 0)
+        guard arrived != countedKeys else { return }
+        missedKeys += Int(arrived &- countedKeys)
+        countedKeys = arrived
     }
 
     // MARK: - Changing the keyboard

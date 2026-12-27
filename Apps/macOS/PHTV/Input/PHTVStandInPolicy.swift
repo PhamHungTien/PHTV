@@ -23,7 +23,9 @@ struct PHTVStandInSituation: Equatable, Sendable {
     }
 
     enum Field: Equatable, Sendable {
-        case text
+        /// Takes several lines, so it is never for a password.
+        case textArea
+        case textField
         case password
         case unknown
     }
@@ -94,12 +96,17 @@ enum PHTVStandInPolicy {
     /// Two keys tell typing from a single shortcut, and most first words still
     /// come out right: the marks go on the vowels, after the first letters.
     static let missedKeysToBegin = 2
-    /// The app that turned Secure Input on is in front, and it may well be a
-    /// password being typed. Hardly any is longer than this.
-    static let missedKeysInHolder = 30
-    static let shortestHold: TimeInterval = 1
-    static let shortestHoldInFront: TimeInterval = 10
+    static let shortestHold: TimeInterval = 0.5
     static let shortestHoldAfterMovingOn: TimeInterval = 3
+    /// The app that turned Secure Input on is in front, so it may well be a
+    /// password that is being typed. Hardly any is longer than this.
+    static let missedKeysInHolder = 30
+    static let shortestHoldInFront: TimeInterval = 10
+    /// By then the password is in and the app just did not let go.
+    static let longestSignIn: TimeInterval = 60
+    /// The keyboard changes hands only while the user types: at any other time
+    /// nobody needs it.
+    static let stillTyping: TimeInterval = 2
     /// PHTV takes over again between two words, never inside one.
     static let pauseBeforeEnd: TimeInterval = 1.2
 
@@ -122,8 +129,9 @@ enum PHTVStandInPolicy {
             guard now.source != .standIn else { return .adopt }
             guard now.source == .layout else { return .decline }
             guard now.keysAreWithheld, now.typesVietnamese else { return .end }
-            // Waits for a key, so nobody loses the keyboard without typing.
-            return mayType(now, wasAskedFor: wasAskedFor) && now.missedKeys > 0 && !now.isDelicate ? .resume : .stay
+            guard now.missedKeys > 0, now.secondsSinceKey < stillTyping, !now.isDelicate,
+                  mayType(now, wasAskedFor: wasAskedFor) else { return .stay }
+            return .resume
 
         case .declined:
             guard now.keysAreWithheld else { return .end }
@@ -137,19 +145,17 @@ enum PHTVStandInPolicy {
         switch now.app {
         case .rawKeys, .prompt: return false
         case .chromium: return true
-        case .ordinary: return now.field == .text
+        case .ordinary: return now.field == .textArea || now.field == .textField
         }
     }
 
     private static func hasEvidence(_ now: PHTVStandInSituation) -> Bool {
-        guard now.holderIsInFront else {
-            return now.missedKeys >= missedKeysToBegin && now.withheldFor >= shortestHold
-        }
+        guard now.missedKeys >= missedKeysToBegin, now.secondsSinceKey < stillTyping else { return false }
+        let mayBePassword = now.holderIsInFront && now.field != .textArea
+        guard mayBePassword, now.withheldFor < longestSignIn else { return now.withheldFor >= shortestHold }
         // After signing in the page with the password field is gone.
-        if now.holderHasMovedOn {
-            return now.missedKeys >= missedKeysToBegin && now.withheldFor >= shortestHoldAfterMovingOn
-        }
-        let needed = now.field == .text ? missedKeysToBegin : missedKeysInHolder
-        return now.missedKeys >= needed && now.withheldFor >= shortestHoldInFront
+        if now.holderHasMovedOn { return now.withheldFor >= shortestHoldAfterMovingOn }
+        guard now.withheldFor >= shortestHoldInFront else { return false }
+        return now.field == .textField || now.missedKeys >= missedKeysInHolder
     }
 }

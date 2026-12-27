@@ -190,7 +190,8 @@ struct PHTVFocusedField {
     static func kind(role: String?, subrole: String?, namesPassword: () -> Bool) -> PHTVStandInSituation.Field {
         if subrole == kAXSecureTextFieldSubrole || role == kAXSecureTextFieldSubrole { return .password }
         guard let role, [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role) else { return .unknown }
-        return namesPassword() ? .password : .text
+        if namesPassword() { return .password }
+        return role == kAXTextAreaRole ? .textArea : .textField
     }
 
     private static let passwordWords = ["password", "passwort", "passcode", "passphrase", "passwd", "mật khẩu", "mat khau", "matkhau"]

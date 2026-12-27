@@ -78,12 +78,12 @@ private final class FakeMac {
     }
 
     /// Types at an ordinary speed. `reachingPHTV`: some apps still pass keys on.
-    func type(_ count: Int, reachingPHTV: Bool = false) async {
+    func type(_ count: Int, every seconds: TimeInterval = 0.15, reachingPHTV: Bool = false) async {
         for _ in 0..<count {
             typed += 1
             lastKey = uptime
             if !keysAreWithheld || reachingPHTV { lastSeen += 1 }
-            await wait(0.15)
+            await wait(seconds)
         }
     }
 
@@ -191,7 +191,7 @@ final class StandInTypistTests: XCTestCase {
 
     func testAPasswordFieldGetsThePlainKeyboardAtOnce() async {
         let mac = makeMac()
-        mac.place = .init(pid: 700, app: .ordinary, field: .text)
+        mac.place = .init(pid: 700, app: .ordinary, field: .textField)
         await mac.withholdKeys()
         await mac.type(5)
         XCTAssertTrue(mac.typesVietnamese)
@@ -202,7 +202,7 @@ final class StandInTypistTests: XCTestCase {
         XCTAssertEqual(mac.keyboards.current, FakeKeyboards.abc)
 
         // Back in an ordinary field, and only once the user types there.
-        await mac.click(into: .text)
+        await mac.click(into: .textField)
         await mac.wait(3)
         XCTAssertEqual(mac.keyboards.current, FakeKeyboards.abc)
         await mac.type(1)
@@ -218,7 +218,7 @@ final class StandInTypistTests: XCTestCase {
     /// User name, Tab, password: the keyboard changes hands in between.
     func testTabWhileTheKeyboardChangesHands() async {
         let mac = makeMac()
-        mac.place = .init(pid: 700, app: .ordinary, field: .text)
+        mac.place = .init(pid: 700, app: .ordinary, field: .textField)
         await mac.withholdKeys()
         mac.leavesFieldMeanwhile = true
         await mac.type(2)
@@ -229,14 +229,14 @@ final class StandInTypistTests: XCTestCase {
         XCTAssertEqual(mac.timesDisturbed, 1)
 
         mac.leavesFieldMeanwhile = false
-        mac.place.field = .text
+        mac.place.field = .textField
         await mac.type(1)
         XCTAssertTrue(mac.typesVietnamese)
 
         // Through a form with many short fields: one try a second at most.
         mac.leavesFieldMeanwhile = true
         await mac.click(into: .password)
-        await mac.click(into: .text)
+        await mac.click(into: .textField)
         let before = mac.timesDisturbed
         await mac.type(20)
         XCTAssertLessThanOrEqual(mac.timesDisturbed - before, 4)
@@ -287,6 +287,29 @@ final class StandInTypistTests: XCTestCase {
         XCTAssertTrue(mac.typesVietnamese)
     }
 
+    /// Nobody needs a minute for a password, so later two keys are enough.
+    func testTheBrowserKeptTheKeysForALongTime() async {
+        let mac = makeMac()
+        mac.place = .init(pid: FakeMac.browser, app: .chromium)
+        await mac.withholdKeys()
+        await mac.type(12)
+        await mac.wait(PHTVStandInPolicy.longestSignIn)
+        XCTAssertEqual(mac.timesDisturbed, 0, "Nobody is typing now")
+        await mac.type(1)
+        XCTAssertTrue(mac.typesVietnamese)
+    }
+
+    /// Tried by hand on 27/12/2026: a whole sentence went by without marks,
+    /// because the app in front was the one that had Secure Input turned on.
+    /// But a password is never typed into a field of several lines.
+    func testATextOfSeveralLinesInTheAppThatKeepsTheKeys() async {
+        let mac = makeMac()
+        mac.place = .init(pid: FakeMac.browser, app: .ordinary, field: .textArea)
+        await mac.withholdKeys()
+        await mac.type(2)
+        XCTAssertTrue(mac.typesVietnamese)
+    }
+
     /// The browser signed in and shows the page behind the password, but kept
     /// Secure Input. Nobody has to type thirty letters to get it going.
     func testABrowserThatMovedOnAfterTheSignIn() async {
@@ -305,7 +328,7 @@ final class StandInTypistTests: XCTestCase {
 
     func testAKnownTextFieldInTheAppThatKeepsTheKeys() async {
         let mac = makeMac()
-        mac.place = .init(pid: FakeMac.browser, app: .ordinary, field: .text)
+        mac.place = .init(pid: FakeMac.browser, app: .ordinary, field: .textField)
         await mac.withholdKeys()
         await mac.type(4)
         XCTAssertTrue(mac.keyboards.changes.isEmpty, "It may have left the password field a moment ago")
@@ -320,7 +343,7 @@ final class StandInTypistTests: XCTestCase {
         await mac.type(3)
         XCTAssertTrue(mac.typesVietnamese)
 
-        await mac.goTo(.init(pid: 702, app: .rawKeys, field: .text))
+        await mac.goTo(.init(pid: 702, app: .rawKeys, field: .textField))
         XCTAssertEqual(mac.keyboards.current, FakeKeyboards.abc)
         await mac.type(30)
         XCTAssertEqual(mac.keyboards.current, FakeKeyboards.abc)
@@ -510,6 +533,20 @@ final class StandInTypistTests: XCTestCase {
         XCTAssertEqual(mac.typist.reportDescription, "Chưa dùng")
     }
 
+    /// The newest key may still be on its way to PHTV.
+    func testFastTypingIsCountedKeyByKey() async {
+        let mac = makeMac()
+        mac.place.app = .ordinary
+        mac.place.field = .unknown
+        await mac.withholdKeys()
+        await mac.type(1, every: 0.03)
+        XCTAssertNil(mac.typist.offer)
+        await mac.type(1, every: 0.03)
+        XCTAssertNil(mac.typist.offer, "One is certain, the other may still arrive")
+        await mac.type(1, every: 0.03)
+        XCTAssertEqual(mac.typist.offer, .begin)
+    }
+
     func testAnOpenMenuIsNotDisturbed() async {
         let mac = makeMac()
         await mac.withholdKeys()
@@ -532,6 +569,24 @@ final class StandInTypistTests: XCTestCase {
 }
 
 @MainActor
+final class KeyboardPulseTests: XCTestCase {
+    /// Tried by hand on 27/12/2026: "mwfng casc" came out as "mwfcng ác". The
+    /// "c" was typed between the end of the pulse and the keys passed on.
+    func testThePanelGoesWhileTheFingersAreBusy() {
+        func mayEnd(_ elapsed: TimeInterval, _ sinceKey: TimeInterval?) -> Bool {
+            PHTVKeyboardPulse.mayEnd(after: elapsed, sinceKey: sinceKey)
+        }
+        XCTAssertFalse(mayEnd(0.2, nil), "The app in front would not notice")
+        XCTAssertFalse(mayEnd(0.2, 0.15))
+        XCTAssertTrue(mayEnd(0.35, nil), "Nobody typed")
+        XCTAssertFalse(mayEnd(0.36, 0.05), "The next key may come any moment, so it is waited for")
+        XCTAssertTrue(mayEnd(0.45, 0.13), "The user stopped typing")
+        XCTAssertTrue(mayEnd(0.86, 0.05), "Never longer than this")
+        XCTAssertGreaterThan(PHTVKeyboardPulse.duration, 0.26, "Less does not work on macOS 27.3")
+    }
+}
+
+@MainActor
 final class TypingPlaceInspectorTests: XCTestCase {
     func testTheLockScreenKeepsItsPassword() {
         let console = kCGSessionOnConsoleKey as String
@@ -547,9 +602,9 @@ final class TypingPlaceInspectorTests: XCTestCase {
             ("AXTextField", nil, "Mật khẩu", .password),
             ("AXTextField", nil, "MẬT KHẨU mới".decomposedStringWithCanonicalMapping, .password),
             ("AXTextField", nil, "Confirm password", .password),
-            ("AXTextField", "AXSearchField", "Tìm kiếm", .text),
-            ("AXTextArea", nil, "Nhập tin nhắn", .text),
-            ("AXComboBox", nil, "", .text),
+            ("AXTextField", "AXSearchField", "Tìm kiếm", .textField),
+            ("AXTextArea", nil, "Nhập tin nhắn", .textArea),
+            ("AXComboBox", nil, "", .textField),
             ("AXWebArea", nil, "", .unknown),
             ("AXGroup", nil, "", .unknown),
             (nil, nil, "", .unknown),
