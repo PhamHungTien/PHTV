@@ -7,6 +7,29 @@
         <language>vi</language>
         <!-- Most recent version first -->
         <item>
+            <title>3.7.24</title>
+            <pubDate>Sun, 27 Dec 2026 22:17:38 +0700</pubDate>
+            <sparkle:version>360</sparkle:version>
+            <sparkle:shortVersionString>3.7.24</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.24</h2>
+                <p>Bản này sửa lỗi lâu lâu không gõ được dấu ở ứng dụng nào cả, mà chọn bộ gõ của macOS cũng không gõ được.</p>
+                <p><strong>Khi macOS giữ phím</strong></p>
+                <ul>
+                <li>Có lúc một ứng dụng, thường là trình duyệt sau khi đăng nhập, làm macOS giữ phím lại và PHTV không nhận được phím nào. Giờ PHTV nhờ bộ gõ có sẵn của macOS gõ tiếp, cùng kiểu gõ bạn đang dùng, rồi tự trở lại khi có phím. Vài chữ đầu có thể chưa có dấu.</li>
+                <li>PHTV không làm vậy trong ô mật khẩu, Terminal và trình quản lý mật khẩu. Ở ứng dụng mà PHTV không biết chắc bạn đang gõ vào ô nào, menu PHTV có mục <strong>Gõ tạm bằng bộ gõ của macOS</strong>.</li>
+                <li>Bỏ ổ khoá trên biểu tượng PHTV và các dòng cảnh báo về Nhập liệu bảo mật trong menu.</li>
+                </ul>
+                <p><strong>Bộ gõ của macOS</strong></p>
+                <ul>
+                <li>Bạn chọn bộ gõ nào thì bộ gõ đó gõ. Từ bản 3.7.20, PHTV kéo bàn phím về ABC mỗi khi bạn chọn Telex hoặc VNI của macOS, kể cả lúc PHTV không gõ được.</li>
+                <li>Muốn dùng lại PHTV thì chọn bàn phím ABC, bật Tiếng Việt trong PHTV, hoặc bấm <strong>Gõ lại bằng PHTV</strong> trong menu.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.24/PHTV-3.7.24-arm64.dmg" length="11257527" type="application/octet-stream" sparkle:edSignature="KYoOLqE0nLiG/TjBV2Fy88zSTaC0gpv3MLBF6MUN84WqqMlxFq53N21Weabui773z8WocJ6arBttLb2AtCblDQ=="/>
+        </item>
+        <item>
             <title>3.7.23</title>
             <pubDate>Sun, 27 Dec 2026 09:28:39 +0700</pubDate>
             <sparkle:version>359</sparkle:version>
@@ -554,38 +577,6 @@
                 </ul>
             ]]></description>
             <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.6.4/PHTV-3.6.4-arm64.dmg" length="10011563" type="application/octet-stream" sparkle:edSignature="xNT7T5HEGslkwZHZfewhQ9BQ7CwL/+OALAOkKIqrs3R/9bCdTUeehkqe2ouc1cchQDThTh4hW1tTjLlgB2YyDg=="/>
-        </item>
-        <item>
-            <title>3.6.3</title>
-            <pubDate>Wed, 07 Oct 2026 17:00:33 +0700</pubDate>
-            <sparkle:version>330</sparkle:version>
-            <sparkle:shortVersionString>3.6.3</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>PHTV 3.6.3</h2>
-                <h3>Tổng quan</h3>
-                <p>Bổ sung phụ âm đầu tùy chỉnh, giữ đúng chữ Đ trong các từ viết tắt in hoa và cải thiện việc chuyển phiên gõ, sửa dấu, xóa ký tự.</p>
-                <h3>Added</h3>
-                <ul>
-                <li><strong>Phụ âm tùy chỉnh</strong> hỗ trợ một hoặc hai chữ cái, ví dụ <code>Z</code>, <code>DZ</code>, <code>BL</code>. Thêm bằng Enter hoặc nút <strong>Thêm</strong>, xóa từng mục và khôi phục mặc định.</li>
-                <li>Tự chuyển mục nhập sang chữ hoa, kiểm tra ký tự hợp lệ và ngăn mục trùng. Giữ nguyên phụ âm tiếng Việt chuẩn; tắt tính năng vẫn giữ danh sách đã nhập.</li>
-                <li>Lưu danh sách ngay khi thay đổi, nạp lại khi mở ứng dụng và đưa vào bản sao lưu cài đặt. Bản sao lưu cũ thiếu danh sách này vẫn giữ cấu hình đang có.</li>
-                </ul>
-                <h3>Fixed</h3>
-                <ul>
-                <li>Giữ chữ <strong>Đ</strong> trong các viết tắt như <strong>ĐKKD, ĐN, ĐL, HĐ, GĐ</strong> khi bật tự phục hồi từ không phải tiếng Việt; hỗ trợ gõ hoa bằng Shift và Caps Lock.</li>
-                <li>Cải thiện phiên gõ trong <strong>Final Cut Pro</strong>: khi nhận diện được vùng nhập, tách phím tắt timeline khỏi nội dung marker và bỏ bộ đệm cũ khi chuyển ô. Giữ trạng thái phím modifier và giới hạn thời gian truy vấn vùng nhập.</li>
-                <li>Dọn sạch lịch sử từ, bộ đệm gõ tắt và trạng thái tắt tạm khi reset phiên gõ; tránh để lệnh phục hồi từ của ô nhập trước ảnh hưởng đến ô mới.</li>
-                <li>Sửa độ dài ký tự sau khi chuyển Unicode tổ hợp sang Unicode dựng sẵn ở ứng dụng cần tương thích, tránh xóa thừa ký tự khi sửa dấu hoặc Backspace.</li>
-                </ul>
-                <h3>Chất lượng</h3>
-                <ul>
-                <li>Toàn bộ <strong>603 kiểm thử: 601 đạt, 2 bỏ qua, 0 lỗi</strong>; bổ sung kiểm thử chuyển vùng nhập, reset phiên, viết tắt có Đ, phụ âm tùy chỉnh và độ dài Unicode.</li>
-                <li>Debug/Release build, phân tích tĩnh và kiểm tra metadata đều đạt.</li>
-                <li>Luồng marker đã được kiểm thử ở mức engine và nhận diện focus; cần xác nhận thêm trên giao diện Final Cut Pro thực tế.</li>
-                </ul>
-            ]]></description>
-            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.6.3/PHTV-3.6.3-arm64.dmg" length="10012737" type="application/octet-stream" sparkle:edSignature="rcHEXYd3DAduz3p4uDl0k/51L9GLmx1e6qieX7NIebhSg3DLiR1O55Wdoq5RaUl5QWbIw9RggtY1hCPx2s9FCA=="/>
         </item>
         <item>
             <title>2.8.9</title>
