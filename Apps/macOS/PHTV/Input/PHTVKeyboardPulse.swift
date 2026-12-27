@@ -43,9 +43,14 @@ enum PHTVKeyboardPulse {
     /// ⌘Q is meant for the app in front.
     @MainActor
     private final class KeyCatcher {
-        private(set) var keys: [CGEvent] = []
+        private var keys: [CGEvent] = []
         private(set) var lastKey: TimeInterval = 0
         private var monitor: Any?
+
+        func takeKeys() -> [CGEvent] {
+            defer { keys.removeAll() }
+            return keys
+        }
 
         func start() {
             monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
@@ -81,6 +86,7 @@ enum PHTVKeyboardPulse {
         let start = ProcessInfo.processInfo.systemUptime
         guard change() else {
             panel.orderOut(nil)
+            _ = await passOn(from: catcher, to: front, undo: {})
             return .refused
         }
         while panel.isKeyWindow {
@@ -90,15 +96,30 @@ enum PHTVKeyboardPulse {
             await pause(0.01)
         }
         panel.orderOut(nil)
+        return await passOn(from: catcher, to: front, undo: undo) ? .leftField : .taken
+    }
 
-        guard !catcher.keys.isEmpty else { return .taken }
-        await pause(0.025)
-        catcher.stop()
-        let leavesField = catcher.keys.contains { $0.getIntegerValueField(.keyboardEventKeycode) == Int64(KeyCode.tab) }
-        if leavesField { undo() }
-        // After a change of app they would end up in the wrong one.
-        if NSWorkspace.shared.frontmostApplication?.processIdentifier == front { passOn(catcher.keys) }
-        return leavesField ? .leftField : .taken
+    /// Sends the caught keys to the app they were meant for. The keyboard may
+    /// need a moment to get back there. Until then the keys end up here again,
+    /// together with new ones, and are sent once more in the same order.
+    private static func passOn(from catcher: KeyCatcher, to front: pid_t?, undo: () -> Void) async -> Bool {
+        var leavesField = false
+        for _ in 0..<6 {
+            await pause(0.025)
+            let keys = catcher.takeKeys()
+            // In another app they would end up in the wrong place.
+            guard !keys.isEmpty, NSWorkspace.shared.frontmostApplication?.processIdentifier == front else { break }
+            if !leavesField, keys.contains(where: { $0.getIntegerValueField(.keyboardEventKeycode) == Int64(KeyCode.tab) }) {
+                leavesField = true
+                undo()
+            }
+            for key in keys {
+                // Marked as PHTV's own, so the event tap leaves them alone.
+                key.setIntegerValueField(.eventSourceUserData, value: EventSourceMarker.phtv)
+                key.post(tap: .cghidEventTap)
+            }
+        }
+        return leavesField
     }
 
     private static func makePanel() -> Panel {
@@ -118,14 +139,6 @@ enum PHTVKeyboardPulse {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle, .transient]
         panel.setAccessibilityElement(false)
         return panel
-    }
-
-    /// Marked as PHTV's own, so the event tap leaves them alone.
-    private static func passOn(_ keys: [CGEvent]) {
-        for key in keys {
-            key.setIntegerValueField(.eventSourceUserData, value: EventSourceMarker.phtv)
-            key.post(tap: .cghidEventTap)
-        }
     }
 
     private static func pause(_ seconds: TimeInterval) async {

@@ -74,9 +74,11 @@ final class PHTVStandInTypist {
     private(set) var loan: Loan?
     private(set) var timesUsed = 0
     private var wasAskedFor = false
-    /// macOS refused, so it is left alone for a while.
+    /// macOS refused, or the user is going through the fields of a form. Both
+    /// are left alone for a while.
     private var waitsUntil: TimeInterval = 0
     private static let waitAfterRefusal: TimeInterval = 60
+    private static let waitAfterTab: TimeInterval = 1
     private var isChanging = false
     private var change: Task<Void, Never>?
     /// PHTV's menu is open. It would close if the keyboard changed hands.
@@ -168,7 +170,7 @@ final class PHTVStandInTypist {
             holderHasMovedOn: holderHasMovedOn,
             missedKeys: missedKeys,
             secondsSinceKey: world.keys().secondsSinceLast,
-            isDelicate: place.isDelicate)
+            isDelicate: place.isDelicate || now < waitsUntil)
     }
 
     private func act(on situation: PHTVStandInSituation) {
@@ -299,6 +301,7 @@ final class PHTVStandInTypist {
                 log("\(mode) types for PHTV: \(reason)")
             case .leftField:
                 phase = .resting
+                waitsUntil = world.uptime() + Self.waitAfterTab
                 log("the user went on to another field")
             case .taken, .refused:
                 giveUp(reason: "macOS did not select it")

@@ -232,6 +232,14 @@ final class StandInTypistTests: XCTestCase {
         mac.place.field = .text
         await mac.type(1)
         XCTAssertTrue(mac.typesVietnamese)
+
+        // Through a form with many short fields: one try a second at most.
+        mac.leavesFieldMeanwhile = true
+        await mac.click(into: .password)
+        await mac.click(into: .text)
+        let before = mac.timesDisturbed
+        await mac.type(20)
+        XCTAssertLessThanOrEqual(mac.timesDisturbed - before, 4)
     }
 
     /// Without Accessibility an ordinary app does not say what its field is.
