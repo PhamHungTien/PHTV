@@ -1,6 +1,6 @@
 # Quyền riêng tư trong PHTV
 
-Cập nhật lần cuối: 29/09/2026
+Cập nhật lần cuối: 27/12/2026
 
 PHTV xử lý phím gõ và chuyển đổi tiếng Việt trực tiếp trên máy. Nội dung bạn gõ
 trong các ứng dụng khác không được gửi tới máy chủ của PHTV. Một số tính năng
@@ -73,6 +73,11 @@ và bị xóa sau khi giao dịch hoàn tất hoặc hoàn tác thành công. Xe
 ## Quyền macOS
 
 - **Trợ năng / Device Control and Data Access / System & App Protection Override**: quyền Accessibility/AX duy nhất để active event tap nhận phím, tương tác với ô nhập liệu và commit chuỗi đã xử lý. Tên hiển thị thay đổi trên macOS 27 và 27.3.
+  Khi một ứng dụng làm macOS giữ phím (Secure Input), PHTV chỉ biết có bao nhiêu
+  phím được bấm, không biết phím gì. PHTV hỏi Accessibility xem ô đang gõ có phải
+  ô mật khẩu không, để không bật bộ gõ của macOS ở đó, và không đọc nội dung ô.
+  Lúc bật bộ gõ của macOS, bàn phím ở chỗ PHTV khoảng 0,35 giây. Phím bấm trong
+  lúc đó được gửi ngay cho ứng dụng đang mở, không được lưu lại.
 - **Automation/Apple Events**: chỉ dùng trong luồng phục hồi TCC có xác nhận của
   người dùng; PHTV không tự động điều khiển ứng dụng khác trong quá trình gõ.
 

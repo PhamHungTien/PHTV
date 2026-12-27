@@ -56,15 +56,30 @@ Xem thêm trong [Hướng dẫn cài đặt](INSTALL.md#chuẩn-bị-trước-kh
 
 Nếu chữ chỉ sai trong trang web trên Safari ("báo tiền" ra "bao tiin"), hãy xem
 biểu tượng bàn phím trên thanh menu: có thể **bộ gõ tiếng Việt của macOS**
-(Telex, Simple Telex, VNI, VIQR) đang được chọn cùng lúc với PHTV. Từ bản
-3.7.20, PHTV tự chuyển bàn phím về ABC khi đang gõ Tiếng Việt. Ở bản cũ hơn,
-hãy tự chọn **ABC** hoặc **U.S.**
+(Telex, Simple Telex, VNI, VIQR) đang được chọn cùng lúc với PHTV. Hai bộ gõ
+không gõ chung được, nên từ bản 3.7.24, bạn chọn bộ gõ nào sau cùng thì bộ gõ đó
+gõ. Chọn bộ gõ của macOS thì PHTV nhường. Muốn dùng lại PHTV, chọn bàn phím
+**ABC** hoặc bấm **Gõ lại bằng PHTV** trong menu PHTV. Ở bản cũ hơn, hãy tự chọn
+**ABC** hoặc **U.S.**
 
-### 6. PHTV có hỗ trợ Terminal, IDE và Claude Code không?
+### 6. Lâu lâu tự nhiên không gõ được dấu ở ứng dụng nào cả, vì sao?
+
+Khi bạn nhập mật khẩu, macOS không cho ứng dụng nào khác đọc phím (tính năng
+**Secure Input** của macOS). Có lúc một ứng dụng quên tắt nó, thường là trình
+duyệt sau khi đăng nhập. Từ đó PHTV không nhận được phím nào, dù bạn đang gõ ở
+ứng dụng khác. PHTV không tắt được Secure Input, chỉ ứng dụng đã bật mới tắt được.
+
+Từ bản 3.7.24, gặp trường hợp này PHTV nhờ bộ gõ có sẵn của macOS gõ tiếp, cùng
+kiểu gõ Telex hoặc VNI bạn đang dùng, rồi tự trở lại khi có phím. Vài chữ đầu có
+thể chưa có dấu. PHTV không làm vậy trong ô mật khẩu, Terminal và trình quản lý
+mật khẩu. Ở ứng dụng mà PHTV không biết chắc bạn đang gõ vào ô nào, hãy bấm **Gõ
+tạm bằng bộ gõ của macOS** trong menu PHTV.
+
+### 7. PHTV có hỗ trợ Terminal, IDE và Claude Code không?
 
 Có. PHTV có profile tương thích cho Terminal, iTerm2, VS Code và các môi trường CLI. Với Claude Code CLI, PHTV tự nhận diện session và áp timing profile ổn định hơn. Nếu app đích vẫn xử lý text khác thường, bạn có thể bật **Send Key Step-by-Step** trong **Settings > Ứng dụng**.
 
-### 7. Làm sao tạm tắt tiếng Việt khi gõ code?
+### 8. Làm sao tạm tắt tiếng Việt khi gõ code?
 
 Bạn có thể:
 
@@ -77,11 +92,11 @@ Bạn có thể:
 
 ## Tính Năng
 
-### 8. PHTV Picker là gì?
+### 9. PHTV Picker là gì?
 
 PHTV Picker là bảng chọn nhanh Emoji, GIF và Sticker theo giao diện native. Emoji hoạt động offline; GIF/Sticker dùng Klipy và chỉ kết nối mạng khi mở hoặc tìm khu tương ứng. Bạn có thể mở Picker bằng hotkey trong Settings hoặc từ menu bar rồi click để dán vào ứng dụng hiện tại.
 
-### 9. Clipboard History hoạt động thế nào?
+### 10. Clipboard History hoạt động thế nào?
 
 Clipboard History lưu nội dung bạn sao chép trên máy để dán lại nhanh:
 
@@ -90,7 +105,7 @@ Clipboard History lưu nội dung bạn sao chép trên máy để dán lại nh
 - Có giới hạn số mục lưu và tìm kiếm nhanh.
 - Dữ liệu nằm local trên máy.
 
-### 10. Macro/Gõ tắt có gì đặc biệt?
+### 11. Macro/Gõ tắt có gì đặc biệt?
 
 PHTV hỗ trợ macro văn bản và snippet động:
 
@@ -99,7 +114,7 @@ PHTV hỗ trợ macro văn bản và snippet động:
 - Có thể bật macro cả khi đang ở chế độ tiếng Anh.
 - Cả Xuất cấu hình và xuất riêng Gõ tắt đều giữ loại snippet, ID và metadata từ 3.6.2. Xem [phạm vi nhập/xuất](BACKUP.md).
 
-### 11. Safe Mode là gì?
+### 12. Safe Mode là gì?
 
 Safe Mode giúp PHTV giảm phụ thuộc vào một số luồng Accessibility API khi phát hiện môi trường không ổn định. Tính năng này hữu ích trên máy cũ, máy chạy OCLP hoặc các app có hành vi text field không chuẩn.
 
@@ -107,7 +122,7 @@ Safe Mode giúp PHTV giảm phụ thuộc vào một số luồng Accessibility 
 
 ## Cập Nhật & Gỡ Cài Đặt
 
-### 12. Làm sao cập nhật PHTV?
+### 13. Làm sao cập nhật PHTV?
 
 PHTV dùng Sparkle để tự kiểm tra và thông báo khi có bản mới. Nếu cài bằng Homebrew, bạn cũng có thể chạy:
 
@@ -115,7 +130,7 @@ PHTV dùng Sparkle để tự kiểm tra và thông báo khi có bản mới. N�
 brew upgrade --cask --greedy phtv
 ```
 
-### 13. Gỡ sạch PHTV như thế nào?
+### 14. Gỡ sạch PHTV như thế nào?
 
 Nếu cài bằng Homebrew:
 
@@ -129,7 +144,7 @@ Nếu cài thủ công:
 2. Dùng công cụ gỡ sạch trong **Cài đặt > Hệ thống**.
 3. Nếu chỉ xóa `/Applications/PHTV.app`, dữ liệu trong Preferences/Application Support có thể vẫn còn.
 
-### 14. Xuất cấu hình có sao lưu mọi dữ liệu không?
+### 15. Xuất cấu hình có sao lưu mọi dữ liệu không?
 
 Từ 3.6.2, file gồm cài đặt di động, macro/danh mục, quy tắc ứng dụng, Smart
 Switch và Clipboard (lịch sử, ghim, nhóm/mục đã lưu, hotkey, ảnh/file đã cache).
@@ -137,7 +152,7 @@ Không sao chép quyền macOS, dữ liệu hệ thống hoặc file ngoài PHTV
 ứng dụng cảnh báo các tham chiếu cần chuyển riêng. Nhập chỉ thay thế phần có
 mặt trong file. Xem [Nhập/xuất và sao lưu](BACKUP.md).
 
-### 15. Chọn chế độ tự động khôi phục từ thế nào?
+### 16. Chọn chế độ tự động khôi phục từ thế nào?
 
 Trong **Cài đặt > Bộ gõ**, chọn ngay cạnh công tắc **Tự động khôi phục từ**.
 **Chỉ tiếng Anh** là mặc định: từ gõ ra không thể là tiếng Việt, hoặc là từ tiếng

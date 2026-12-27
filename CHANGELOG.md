@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.24] - 2026-12-27
+
+Bản này sửa lỗi lâu lâu không gõ được dấu ở ứng dụng nào cả, mà chọn bộ gõ của
+macOS cũng không gõ được.
+
+**Khi macOS giữ phím**
+
+- Có lúc một ứng dụng, thường là trình duyệt sau khi đăng nhập, làm macOS giữ
+  phím lại và PHTV không nhận được phím nào. Giờ PHTV nhờ bộ gõ có sẵn của macOS
+  gõ tiếp, cùng kiểu gõ bạn đang dùng, rồi tự trở lại khi có phím. Vài chữ đầu có
+  thể chưa có dấu.
+- PHTV không làm vậy trong ô mật khẩu, Terminal và trình quản lý mật khẩu. Ở ứng
+  dụng mà PHTV không biết chắc bạn đang gõ vào ô nào, menu PHTV có mục **Gõ tạm
+  bằng bộ gõ của macOS**.
+- Bỏ ổ khoá trên biểu tượng PHTV và các dòng cảnh báo về Nhập liệu bảo mật trong
+  menu.
+
+**Bộ gõ của macOS**
+
+- Bạn chọn bộ gõ nào thì bộ gõ đó gõ. Từ bản 3.7.20, PHTV kéo bàn phím về ABC mỗi
+  khi bạn chọn Telex hoặc VNI của macOS, kể cả lúc PHTV không gõ được.
+- Muốn dùng lại PHTV thì chọn bàn phím ABC, bật Tiếng Việt trong PHTV, hoặc bấm
+  **Gõ lại bằng PHTV** trong menu.
+
 ## [3.7.23] - 2026-12-27
 
 - Biểu tượng trên thanh menu khi gõ tiếng Việt giờ là chữ **V**, cùng kiểu với

@@ -74,7 +74,11 @@ Engine chỉ dùng Foundation và không gọi vào Input/, Context/, System/ ha
 - `PHTVTimingService.swift` — Điều chỉnh timing delay
 - `PHTVHotkeyService.swift` — Xử lý hotkey chuyển ngôn ngữ
 - `PHTVInputSourceLanguageService.swift` — Phát hiện ngôn ngữ input source
-- `PHTVVietnameseInputMethodGuard.swift` — Không để bộ gõ tiếng Việt khác gõ cùng lúc với PHTV
+- `PHTVInputSourceControl.swift` — Đọc, chọn, bật và tắt bàn phím, bộ gõ của macOS
+- `PHTVVietnameseInputMethodGuard.swift` — Không để bộ gõ tiếng Việt khác gõ cùng lúc với PHTV: bộ gõ được chọn sau cùng thì gõ
+- `PHTVStandInPolicy.swift` — Khi nào nhờ bộ gõ của macOS gõ thay (macOS giữ phím vì Secure Input)
+- `PHTVStandInTypist.swift` — Chọn bộ gõ đó, trả bàn phím lại, dọn những gì đã bật
+- `PHTVKeyboardPulse.swift` — Cho ứng dụng đang mở nhận bộ gõ mới ngay
 - `PHTVInjectedTextService.swift` — Nhận ra chữ do ứng dụng khác tự gõ vào, để giữ nguyên
 - `PHTVLayoutCompatibilityService.swift` — Hỗ trợ Dvorak, Colemak, v.v.
 
@@ -83,6 +87,7 @@ Engine chỉ dùng Foundation và không gọi vào Input/, Context/, System/ ha
 - `PHTVAppContextService.swift` — Bundle ID, smart switch context
 - `PHTVAppDetectionService.swift` — Nhận dạng loại ứng dụng
 - `PHTVSpotlightDetectionService.swift` — Phát hiện Spotlight đang mở
+- `PHTVTypingPlaceInspector.swift` — Đang gõ ở loại ứng dụng và ô nào (ô thường, ô mật khẩu, không rõ)
 - `PHTVSmartSwitchRuntimeService.swift` — Smart Switch state transitions
 - `PHTVSmartSwitchPersistenceService.swift` — Lưu trữ Smart Switch state
 - `PHTVSmartSwitchBridgeService.swift` — Bridge cho Smart Switch

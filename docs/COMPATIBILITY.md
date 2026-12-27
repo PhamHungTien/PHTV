@@ -18,9 +18,10 @@ không đồng nghĩa đã tương tác thực tế với mọi phiên bản ứ
 | Video editor | DaVinci Resolve | Bundle/profile low-latency tests | Space playback và ô title/subtitle |
 | Floating panels | Clipboard History, PHTV Picker | Hotkey/panel lifecycle logic tests | Mở/đóng nhanh, đổi panel, nhiều màn hình, mất focus |
 | Input source khác Latin | Trung, Nhật, Hàn và các layout khác | Menu bar/input-source policy tests | Icon macOS, fallback E, khôi phục Việt/Anh |
-| Bộ gõ tiếng Việt của macOS | Telex, Simple Telex, VNI, VIQR đang được chọn | `VietnameseInputMethodGuardTests` | Chế độ V: bàn phím tự về ABC, Safari gõ `baos tieenf` ra `báo tiền`; chế độ E: không đổi bàn phím |
+| Bộ gõ tiếng Việt của macOS | Telex, Simple Telex, VNI, VIQR đang được chọn | `VietnameseInputMethodGuardTests` | Chọn trong macOS: bộ gõ của macOS gõ, PHTV nhường, bàn phím không bị đổi. Mở PHTV, bật Tiếng Việt hoặc bấm **Gõ lại bằng PHTV**: bàn phím về ABC, Safari gõ `baos tieenf` ra `báo tiền` |
+| macOS giữ phím (Secure Input) | Trình duyệt không nhả ô mật khẩu, màn hình khoá, Terminal bật Secure Keyboard Entry | `StandInTypistTests`, `TypingPlaceInspectorTests` | Gõ trong Zalo, Chrome, TextEdit khi một ứng dụng khác giữ phím: có dấu sau vài chữ, hết giữ phím thì về ABC; ô mật khẩu nhận đúng phím đã gõ |
 | Công cụ tự gõ chữ vào ô nhập | Espanso, KeePassXC, ứng dụng đọc chính tả | `TypingPipelineTests/testTextFromAnotherProgramStaysAsItIs` | Chữ được chèn giữ nguyên trong ô thường và Terminal, gõ tiếp vẫn có dấu |
-| Máy ảo Winport | Windows và Linux trong cửa sổ của Winport, bundle ID `com.phamhungtien.Winport*` | `TypingPipelineTests/testSuggestionsInsideAVirtualMachine`, `TypingPipelineTests/testAWordGoesIntoAVirtualMachineAtOnce`, `CompatibilityStrategyTests/testVirtualMachinesAreToldApart`, `SecureInputMonitorTests/testVirtualMachineThatKeepsTheKeysIsNoProblem` | Trong Windows: hộp Run, thanh địa chỉ Edge, Notepad, macro nhiều dòng; màn hình đăng nhập và trò chơi nhận đúng phím, menu PHTV không báo lỗi |
+| Máy ảo Winport | Windows và Linux trong cửa sổ của Winport, bundle ID `com.phamhungtien.Winport*` | `TypingPipelineTests/testSuggestionsInsideAVirtualMachine`, `TypingPipelineTests/testAWordGoesIntoAVirtualMachineAtOnce`, `CompatibilityStrategyTests/testVirtualMachinesAreToldApart`, `TypingPlaceInspectorTests` | Trong Windows: hộp Run, thanh địa chỉ Edge, Notepad, macro nhiều dòng; màn hình đăng nhập và trò chơi nhận đúng phím, menu PHTV không báo lỗi |
 
 ## Cấu hình gõ tối thiểu
 
@@ -47,6 +48,27 @@ Tái hiện ngày 2026-12-22 trên macOS 27.3.1 (26C91), WKWebView, chuỗi phí
 PHTV gửi trong Safari, bộ gõ Simple Telex của macOS đang bật: `báo tiền` ra
 `bao tiin` (gửi từng phím) hoặc `bao tien` (gửi cả cụm). Với bàn phím ABC, hoặc
 khi bàn phím được chuyển về ABC ngay sau chữ đầu tiên, kết quả đúng.
+
+Từ 3.7.20 tới 3.7.23, PHTV luôn kéo bàn phím về ABC, kể cả khi macOS đang giữ
+phím và PHTV không gõ được: máy không còn bộ gõ nào gõ được tiếng Việt. Từ
+3.7.24, bộ gõ được chọn sau cùng là bộ gõ gõ.
+
+## Khi macOS giữ phím
+
+Lúc Secure Input bật, event tap không nhận được phím, nhưng bộ gõ của macOS thì
+có. `PHTVStandInTypist` chọn bộ gõ đó thay cho PHTV rồi trả bàn phím lại. Đo ngày
+2026-12-27 trên macOS 27.3.1 (26C91), một tiến trình khác giữ Secure Input:
+
+- Ứng dụng đang mở chỉ nhận bộ gõ mới sau khi cửa sổ mất bàn phím hơn 0,25 giây:
+  230 ms trở xuống lúc được lúc không, từ 260 ms lần nào cũng được. Vì vậy
+  `PHTVKeyboardPulse` giữ bàn phím 0,35 giây rồi gửi lại những phím gõ trong lúc
+  đó. Chuyển về ABC thì có tác dụng ngay.
+- Bộ gõ của macOS thêm dấu cả trong ô mật khẩu của AppKit và WebKit (`passwoord`
+  ra `passưoord`), và khi ứng dụng khác đang giữ Secure Input thì macOS không báo
+  gì về ô đó. PHTV nhận ra ô mật khẩu qua Accessibility và trả bàn phím về ABC.
+- Chromium không đưa phím trong ô mật khẩu cho bộ gõ nào, kể cả khi mật khẩu đang
+  hiện (`-[RenderWidgetHostViewCocoa inputContext]`), nên Chrome, Edge, Cốc Cốc,
+  Zalo và ứng dụng Electron không cần Accessibility.
 
 ## TeXstudio — hồi quy #224
 
