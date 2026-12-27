@@ -2,237 +2,117 @@
 //  PHTVVietnameseInputMethodGuard.swift
 //  PHTV
 //
-//  Keeps a second Vietnamese input method from composing together with PHTV.
+//  Keeps PHTV and another Vietnamese input method from typing together.
 //  Created by Phạm Hùng Tiến on 2026.
 //  Copyright © 2026 Phạm Hùng Tiến. All rights reserved.
 //
 
-import AppKit
-import Carbon
 import Foundation
 import os
 
-/// What PHTV needs to know about one macOS input source.
-struct PHTVInputSourceDescriptor: Equatable, Sendable {
-    let identifier: String
-    let name: String
-    let primaryLanguage: String?
-    /// True for an input method, false for a plain keyboard layout.
-    let isInputMethod: Bool
-
-    /// An input method that turns Telex or VNI keys into Vietnamese itself:
-    /// the one built into macOS, or another app's. The "Vietnamese" keyboard
-    /// layout only prints the letters on its keys, so it does not count.
-    var composesVietnamese: Bool {
-        isInputMethod && primaryLanguage == "vi"
-    }
-}
-
-/// Decides what happens when another Vietnamese input method is selected.
+/// Of PHTV and another Vietnamese input method, only one may type.
 ///
 /// macOS sends every key through the selected input method, in another
 /// process. Backspaces and plain letters from PHTV make that trip, the
 /// accented letters do not. Native text views wait for each key, but web pages
 /// in Safari and other WebKit apps take keys as they finish: the accented
 /// letter arrives first and PHTV's own Backspace deletes it, so "báo tiền"
-/// comes out as "bao tiin". One of the two has to stop.
-enum PHTVVietnameseInputMethodPolicy {
-    enum Action: Equatable {
-        case none
-        /// Only PHTV composes: put the keyboard back on this plain layout.
-        case selectLayout(PHTVInputSourceDescriptor)
-        /// Only the other input method composes: PHTV lets the keys through.
-        case stepAside(StepAsideReason)
-    }
-
-    enum StepAsideReason: Equatable {
-        case noPlainLayout
-        case chosenAgain
-    }
-
-    /// Choosing the other input method again this many times in a row means
-    /// the user, or another tool, really wants it.
-    static let maxSwitches = 3
-    static let switchWindow: TimeInterval = 10
-
-    static func action(
-        current: PHTVInputSourceDescriptor?,
-        isTypingVietnamese: Bool,
-        layout: PHTVInputSourceDescriptor?,
-        recentSwitches: [Date],
-        now: Date
-    ) -> Action {
-        // In English mode PHTV composes nothing, so the other one may.
-        guard let current, current.composesVietnamese, isTypingVietnamese else { return .none }
-        guard let layout, !layout.isInputMethod else { return .stepAside(.noPlainLayout) }
-        let recent = recentSwitches.filter { now.timeIntervalSince($0) < switchWindow }
-        return recent.count < maxSwitches ? .selectLayout(layout) : .stepAside(.chosenAgain)
-    }
-}
-
-/// Reads and changes the macOS input source. TIS calls need the main thread.
-@MainActor
-struct PHTVInputSourceControl {
-    var current: () -> PHTVInputSourceDescriptor?
-    /// The plain Latin layout used last (ABC, U.S., …), if it is turned on.
-    var latinLayout: () -> PHTVInputSourceDescriptor?
-    /// Selects a source that is turned on; false when macOS refuses.
-    var select: (_ identifier: String) -> Bool
-    /// The other Vietnamese input methods the user has turned on.
-    var enabledVietnameseInputMethods: () -> [PHTVInputSourceDescriptor]
-
-    static let system = PHTVInputSourceControl(
-        current: {
-            TISCopyCurrentKeyboardInputSource()?.takeRetainedValue().phtvDescriptor
-        },
-        latinLayout: {
-            let lastUsed = TISCopyCurrentASCIICapableKeyboardLayoutInputSource()?.takeRetainedValue()
-            if let lastUsed, lastUsed.phtvFlag(kTISPropertyInputSourceIsEnabled) {
-                return lastUsed.phtvDescriptor
-            }
-            return enabledSources().first {
-                $0.phtvFlag(kTISPropertyInputSourceIsASCIICapable) &&
-                    $0.phtvDescriptor?.isInputMethod == false
-            }?.phtvDescriptor
-        },
-        select: { identifier in
-            guard let source = enabledSources().first(where: { $0.phtvDescriptor?.identifier == identifier }) else {
-                return false
-            }
-            return TISSelectInputSource(source) == noErr
-        },
-        enabledVietnameseInputMethods: {
-            // Leaves out the entry that only groups Telex, VNI and the others.
-            enabledSources()
-                .filter { $0.phtvFlag(kTISPropertyInputSourceIsSelectCapable) }
-                .compactMap(\.phtvDescriptor)
-                .filter(\.composesVietnamese)
-        })
-
-    private static func enabledSources() -> [TISInputSource] {
-        TISCreateInputSourceList(nil, false)?.takeRetainedValue() as? [TISInputSource] ?? []
-    }
-}
-
-extension TISInputSource {
-    func phtvProperty(_ key: CFString) -> AnyObject? {
-        guard let value = TISGetInputSourceProperty(self, key) else { return nil }
-        return Unmanaged<AnyObject>.fromOpaque(value).takeUnretainedValue()
-    }
-
-    func phtvFlag(_ key: CFString) -> Bool {
-        (phtvProperty(key) as? NSNumber)?.boolValue ?? false
-    }
-
-    var phtvDescriptor: PHTVInputSourceDescriptor? {
-        guard let identifier = phtvProperty(kTISPropertyInputSourceID) as? String else { return nil }
-        let type = phtvProperty(kTISPropertyInputSourceType) as? String
-        return PHTVInputSourceDescriptor(
-            identifier: identifier,
-            name: phtvProperty(kTISPropertyLocalizedName) as? String ?? identifier,
-            primaryLanguage: (phtvProperty(kTISPropertyInputSourceLanguages) as? [String])?.first,
-            isInputMethod: type != kTISTypeKeyboardLayout as String)
-    }
-}
-
-/// While PHTV types Vietnamese, puts the keyboard back on a plain layout
-/// whenever another Vietnamese input method is selected.
+/// comes out as "bao tiin".
+///
+/// The user decides which one types, and the last choice counts:
+/// - Another input method chosen in macOS gets the keys at once. PHTV never
+///   takes the keyboard back by itself. Up to 3.7.23 it did, even while it
+///   received no keys, and then nothing on the Mac could type Vietnamese.
+/// - Choosing PHTV (starting it, turning Vietnamese on, the menu item) puts
+///   the keyboard on a plain layout, as soon as PHTV can really type.
 @MainActor
 final class PHTVVietnameseInputMethodGuard {
     static let shared = PHTVVietnameseInputMethodGuard()
 
-    /// PHTV stands aside and only the user can change that.
+    /// The other input method types while PHTV is set to Vietnamese.
     struct Conflict: Equatable {
         let explanation: String
-        /// The plain layout to change to; nil when none is turned on.
+        /// The plain layout PHTV types on; nil when none is turned on.
         let layoutName: String?
     }
 
     private let control: PHTVInputSourceControl
-    private let isTypingVietnamese: () -> Bool
-    private let now: () -> Date
-    private var recentSwitches: [Date] = []
-    /// The other input method was chosen again and again: leave it alone
-    /// until the user changes back from the menu.
-    private var otherIsPreferred = false
+    private let typesVietnamese: () -> Bool
+    private let receivesKeys: () -> Bool
+    private let isStandInTyping: () -> Bool
+    /// The user chose PHTV while the other input method was selected.
+    private var wantsKeyboard = false
     private(set) var switchCount = 0
 
     init(
         control: PHTVInputSourceControl = .system,
-        isTypingVietnamese: @escaping () -> Bool = {
-            // Without a running event tap PHTV types nothing, and the other
-            // input method is then the only one that works.
-            PHTVManager.currentLanguage() != 0 && PHTVManager.isEventTapEnabled()
+        typesVietnamese: @escaping () -> Bool = { PHTVManager.currentLanguage() != 0 },
+        receivesKeys: @escaping () -> Bool = {
+            // Without a running event tap, or while macOS withholds the keys,
+            // the other input method is the only one that works.
+            PHTVManager.isEventTapEnabled() && !PHTVSecureInputService.isEnabled
         },
-        now: @escaping () -> Date = Date.init
+        isStandInTyping: @escaping () -> Bool = { PHTVStandInTypist.shared.isTyping }
     ) {
         self.control = control
-        self.isTypingVietnamese = isTypingVietnamese
-        self.now = now
+        self.typesVietnamese = typesVietnamese
+        self.receivesKeys = receivesKeys
+        self.isStandInTyping = isStandInTyping
     }
 
-    /// Called when the input source changes, when monitoring starts, and from
-    /// the first key typed while the other input method is selected.
-    func refresh(reason: String) {
-        let current = control.current()
-        let otherIsSelected = current?.composesVietnamese == true
-        if otherIsSelected && otherIsPreferred {
-            publish(isSelected: true, stepsAside: true)
+    /// The user wants PHTV to type. When it cannot yet, the keyboard changes
+    /// once it can, unless the user makes another choice before that.
+    func choosePHTV(reason: String) {
+        wantsKeyboard = true
+        refresh(reason: reason)
+    }
+
+    /// Called when the input source changes and by the regular health check.
+    func refresh(reason: String, sourceChanged: Bool = false) {
+        guard let current = control.current(), current.composesVietnamese else {
+            wantsKeyboard = false
+            Self.publish(otherIsSelected: false)
             return
         }
-        let action = PHTVVietnameseInputMethodPolicy.action(
-            current: current,
-            isTypingVietnamese: isTypingVietnamese(),
-            layout: otherIsSelected ? control.latinLayout() : nil,
-            recentSwitches: recentSwitches,
-            now: now())
-
-        switch action {
-        case .none:
-            publish(isSelected: otherIsSelected, stepsAside: false)
-        case .stepAside(let why):
-            otherIsPreferred = why == .chosenAgain
-            if publish(isSelected: true, stepsAside: true) {
-                log("\(reason): stepping aside for \(current?.identifier ?? "?") (\(why))")
-            }
-        case .selectLayout(let layout):
-            if let current { change(from: current, to: layout, reason: reason) }
+        if isStandInTyping() {
+            // PHTV asked it to type, so this is not a choice of the user.
+            Self.publish(otherIsSelected: true)
+            return
+        }
+        if sourceChanged {
+            wantsKeyboard = false
+        }
+        if wantsKeyboard, typesVietnamese(), receivesKeys(), takeKeyboard(from: current, reason: reason) {
+            Self.publish(otherIsSelected: false)
+            return
+        }
+        if Self.publish(otherIsSelected: true) {
+            log("\(reason): \(current.identifier) types, PHTV leaves the keys alone")
         }
     }
 
-    /// The menu item: the user asked for it, so earlier attempts don't count.
-    func useLatinLayout() {
-        recentSwitches.removeAll()
-        otherIsPreferred = false
-        guard let current = control.current(), current.composesVietnamese,
-              let layout = control.latinLayout() else { return }
-        change(from: current, to: layout, reason: "menu")
-    }
-
-    private func change(
-        from current: PHTVInputSourceDescriptor,
-        to layout: PHTVInputSourceDescriptor,
-        reason: String
-    ) {
-        let date = now()
-        recentSwitches = recentSwitches.filter {
-            date.timeIntervalSince($0) < PHTVVietnameseInputMethodPolicy.switchWindow
-        } + [date]
+    /// Tried once for each choice, so PHTV and macOS never take turns.
+    private func takeKeyboard(from other: PHTVInputSourceDescriptor, reason: String) -> Bool {
+        wantsKeyboard = false
+        guard let layout = control.latinLayout(), !layout.isInputMethod else {
+            log("\(reason): no plain layout is turned on")
+            return false
+        }
         guard control.select(layout.identifier), control.current()?.composesVietnamese != true else {
-            publish(isSelected: true, stepsAside: true)
-            log("\(reason): could not change \(current.identifier) to \(layout.identifier), stepping aside")
-            return
+            log("\(reason): could not change \(other.identifier) to \(layout.identifier)")
+            return false
         }
         switchCount += 1
-        publish(isSelected: false, stepsAside: false)
-        log("\(reason): \(current.identifier) was on with PHTV, keyboard changed to \(layout.identifier)")
+        log("\(reason): keyboard changed from \(other.identifier) to \(layout.identifier)")
+        return true
     }
 
-    /// What the menu offers. A change PHTV made on its own is not shown.
+    /// What the menu offers: PHTV could type, but another input method does.
     var conflict: Conflict? {
-        guard Self.stepsAside, let current = control.current(), current.composesVietnamese else { return nil }
+        guard let current = control.current(), current.composesVietnamese,
+              !isStandInTyping(), typesVietnamese(), receivesKeys() else { return nil }
         return Conflict(
-            explanation: L("Bộ gõ \(current.name) của macOS đang bật nên PHTV nhường để không gõ trùng."),
+            explanation: L("Bạn đang chọn bộ gõ \(current.name) của macOS nên PHTV nhường để không gõ trùng."),
             layoutName: control.latinLayout()?.name)
     }
 
@@ -241,22 +121,8 @@ final class PHTVVietnameseInputMethodGuard {
     var reportDescription: String {
         let others = control.enabledVietnameseInputMethods().map(\.name)
         guard !others.isEmpty || switchCount > 0 else { return "Không có" }
-        let state = Self.stepsAside ? "PHTV đang nhường" : "PHTV đã chuyển về bàn phím thường \(switchCount) lần"
-        return "\(others.isEmpty ? "đã gỡ" : others.joined(separator: ", ")) – \(state)"
-    }
-
-    /// Tells the event tap; returns whether PHTV began or stopped standing aside.
-    @discardableResult
-    private func publish(isSelected: Bool, stepsAside: Bool) -> Bool {
-        let changed = Self.tapState.withLock { state in
-            let changed = state.stepsAside != stepsAside
-            state.isSelected = isSelected
-            state.stepsAside = stepsAside
-            return changed
-        }
-        // The engine did not see the keys typed while PHTV stood aside.
-        if changed { PHTVManager.requestNewSession() }
-        return changed
+        let state = Self.otherIsSelected ? "PHTV đang nhường" : "PHTV đang gõ"
+        return "\(others.isEmpty ? "đã gỡ" : others.joined(separator: ", ")) – \(state), đã chuyển về bàn phím thường \(switchCount) lần"
     }
 
     private func log(_ message: String) {
@@ -266,42 +132,57 @@ final class PHTVVietnameseInputMethodGuard {
     // MARK: - Event tap thread
 
     private struct TapState {
-        var isSelected = false
-        var stepsAside = false
-        var isRefreshing = false
+        var otherIsSelected = false
+        var checkedAt: UInt64 = 0
+        var isChecking = false
     }
 
     private nonisolated static let tapState = OSAllocatedUnfairLock(initialState: TapState())
+    /// Keys left to the other input method ask this often whether it is still
+    /// selected, so a change PHTV never heard of cannot keep it silent.
+    private nonisolated static let recheckMs: UInt64 = 300
 
-    private nonisolated static var stepsAside: Bool {
-        tapState.withLock { $0.stepsAside }
+    nonisolated static var otherIsSelected: Bool {
+        tapState.withLock { $0.otherIsSelected }
+    }
+
+    /// Tells the event tap; returns whether anything changed.
+    @discardableResult
+    private nonisolated static func publish(otherIsSelected: Bool) -> Bool {
+        let changed = tapState.withLock { state in
+            let changed = state.otherIsSelected != otherIsSelected
+            state.otherIsSelected = otherIsSelected
+            state.checkedAt = mach_absolute_time()
+            return changed
+        }
+        // The engine did not see the keys typed with the other input method.
+        if changed { PHTVManager.requestNewSession() }
+        return changed
     }
 
     /// The input source may change without PHTV hearing of it, so the periodic
     /// language check reports what it saw.
     nonisolated static func noteCurrentSource(composesVietnamese: Bool) {
-        tapState.withLock { $0.isSelected = composesVietnamese }
+        publish(otherIsSelected: composesVietnamese)
     }
 
-    /// Whether the key belongs to the other input method. If PHTV was in
-    /// English when that one was selected, the keyboard still has to change:
-    /// the first Vietnamese key asks for it.
+    /// Whether the key belongs to the other input method.
     nonisolated static func leavesKeyToOtherInputMethod() -> Bool {
-        let (stepsAside, needsRefresh) = tapState.withLock { state -> (Bool, Bool) in
-            guard state.isSelected else { return (false, false) }
-            guard !state.stepsAside else { return (true, false) }
-            let ask = !state.isRefreshing
-            state.isRefreshing = true
-            return (false, ask)
+        let now = mach_absolute_time()
+        let (leaves, asks) = tapState.withLock { state -> (Bool, Bool) in
+            guard state.otherIsSelected else { return (false, false) }
+            let asks = !state.isChecking && PHTVTimingService.elapsedMs(from: state.checkedAt, to: now) >= recheckMs
+            if asks { state.isChecking = true }
+            return (true, asks)
         }
-        if needsRefresh {
+        if asks {
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     shared.refresh(reason: "typing")
-                    tapState.withLock { $0.isRefreshing = false }
+                    tapState.withLock { $0.isChecking = false }
                 }
             }
         }
-        return stepsAside
+        return leaves
     }
 }

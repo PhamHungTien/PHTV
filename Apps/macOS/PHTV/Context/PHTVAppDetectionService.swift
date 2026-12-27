@@ -312,6 +312,66 @@ final class PHTVAppDetectionService: NSObject {
         "com.phamhungtien.Winport.*"
     ])
 
+    /// Fields here hold passwords, often in plain sight and without saying so
+    /// to macOS. No input method belongs in them.
+    private static let passwordManagerApps = BundlePatternSet([
+        "com.apple.Passwords",
+        "com.apple.keychainaccess",
+        "com.1password.*",
+        "com.agilebits.*",
+        "com.bitwarden.desktop",
+        "com.dashlane.*",
+        "com.lastpass.*",
+        "com.nordsec.nordpass*",
+        "com.callpod.keepermac.*",
+        "com.siber.gsserver*",
+        "in.sinew.Enpass-Desktop*",
+        "me.proton.pass.*",
+        "org.keepassxc.keepassxc",
+        "com.markmcguill.strongbox*",
+        "com.hicknhacksoftware.MacPass",
+        "com.keeweb.*",
+        "com.outercorner.Secrets*"
+    ])
+
+    /// Windows in which macOS asks for a password, or for a yes or no.
+    private static let systemPromptApps = BundlePatternSet([
+        "com.apple.SecurityAgent",
+        "com.apple.loginwindow",
+        "com.apple.LocalAuthentication.UIAgent",
+        "com.apple.AuthenticationServicesCore.AuthenticationServicesAgent",
+        "com.apple.UserNotificationCenter",
+        "com.apple.accessibility.universalAccessAuthWarn",
+        "com.apple.ScreenSaver.Engine"
+    ])
+
+    /// Apps that must not lose the keyboard, not even for a moment: Finder ends
+    /// renaming a file, an exam browser takes it for leaving the exam.
+    private static let keyboardSensitiveApps = BundlePatternSet([
+        "com.apple.finder",
+        "org.safeexambrowser.*",
+        "com.respondus.*"
+    ])
+
+    /// Chromium shows an installed web page in an app of its own, which has
+    /// none of Chromium's files inside.
+    private static let chromiumWebApps = BundlePatternSet([
+        "com.google.Chrome.app.*",
+        "com.google.Chrome.canary.app.*",
+        "com.google.Chrome.dev.app.*",
+        "com.google.Chrome.beta.app.*",
+        "org.chromium.Chromium.app.*",
+        "com.brave.Browser.app.*",
+        "com.brave.Browser.beta.app.*",
+        "com.brave.Browser.nightly.app.*",
+        "com.microsoft.edgemac.app.*",
+        "com.microsoft.edgemac.Dev.app.*",
+        "com.microsoft.edgemac.Beta.app.*",
+        "com.microsoft.edgemac.Canary.app.*",
+        "com.coccoc.browser.app.*",
+        "com.vivaldi.Vivaldi.app.*"
+    ])
+
     private static let stepByStepApps = BundlePatternSet([
         "com.apple.loginwindow",
         "com.apple.SecurityAgent",
@@ -538,6 +598,22 @@ final class PHTVAppDetectionService: NSObject {
 
     @objc class func isVirtualMachineApp(_ bundleId: String?) -> Bool {
         virtualMachineApps.contains(bundleId)
+    }
+
+    @objc class func isPasswordManagerApp(_ bundleId: String?) -> Bool {
+        passwordManagerApps.contains(bundleId)
+    }
+
+    @objc class func isSystemPromptApp(_ bundleId: String?) -> Bool {
+        systemPromptApps.contains(bundleId)
+    }
+
+    @objc class func isKeyboardSensitiveApp(_ bundleId: String?) -> Bool {
+        keyboardSensitiveApps.contains(bundleId)
+    }
+
+    @objc class func isChromiumWebApp(_ bundleId: String?) -> Bool {
+        chromiumWebApps.contains(bundleId)
     }
 
     @objc class func needsPrecomposedBatched(_ bundleId: String?) -> Bool {

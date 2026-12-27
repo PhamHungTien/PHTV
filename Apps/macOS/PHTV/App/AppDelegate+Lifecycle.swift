@@ -86,6 +86,8 @@ func phtvIsRunningUnderXCTest() -> Bool {
         // both belong to the copy that stays.
         if PHTVInstaller.offerMoveIfNeeded() { return }
 
+        PHTVStandInTypist.shared.handBackEarlierLoan()
+
         let defaults = UserDefaults.standard
         let isFirstLaunch = !defaults.bool(forKey: phtvDefaultsKeyNonFirstTime)
         let axTrustedAtLaunch = PHTVTypingPermission.isTrusted()
@@ -240,6 +242,7 @@ func phtvIsRunningUnderXCTest() -> Bool {
         _ = notification
 
         AppState.shared.flushPendingSettingsForTermination()
+        PHTVStandInTypist.shared.handBackNow(reason: "PHTV quits")
         permissionGuidancePresentationTask?.cancel()
         permissionGuidancePresentationTask = nil
         cancelEventTapRecovery(reason: "applicationWillTerminate")

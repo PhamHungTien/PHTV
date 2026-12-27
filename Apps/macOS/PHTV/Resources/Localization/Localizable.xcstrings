@@ -34,12 +34,42 @@
         }
       }
     },
+    "Bạn đang chọn bộ gõ %@ của macOS nên PHTV nhường để không gõ trùng." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You chose the %@ input method of macOS, so PHTV stands aside: both would type the same keys."
+          }
+        }
+      }
+    },
     "Du lịch" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Travel"
+          }
+        }
+      }
+    },
+    "Gõ lại bằng PHTV" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type with PHTV again"
+          }
+        }
+      }
+    },
+    "Gõ tạm bằng bộ gõ của macOS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the macOS input method for now"
           }
         }
       }
@@ -198,16 +228,6 @@
         }
       }
     },
-    " (chạy nền)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " (in the background)"
-          }
-        }
-      }
-    },
     "%@ giờ" : {
       "localizations" : {
         "en" : {
@@ -258,26 +278,6 @@
         }
       }
     },
-    "%@ đang chặn bộ gõ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ is blocking typing"
-          }
-        }
-      }
-    },
-    "%@ đang nhận phím trực tiếp" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ is taking the keys directly"
-          }
-        }
-      }
-    },
     "%@ đã đóng" : {
       "localizations" : {
         "en" : {
@@ -300,16 +300,6 @@
     },
     "%@ → %@" : {
       "shouldTranslate" : false
-    },
-    "%@%@ giữ Nhập liệu bảo mật nên mọi ứng dụng đều không gõ được tiếng Việt. Thoát hẳn %@ (⌘Q) để gõ lại." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@%@ holds Secure Input, so no app can type Vietnamese. Quit %@ completely (⌘Q) to type again."
-          }
-        }
-      }
     },
     "%lld" : {
       "shouldTranslate" : false
@@ -1226,16 +1216,6 @@
         }
       }
     },
-    "Bộ gõ %@ của macOS đang bật nên PHTV nhường để không gõ trùng." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The %@ input method in macOS is on, so PHTV stands aside: both would handle the same keys."
-          }
-        }
-      }
-    },
     "Bộ gõ cần hoạt động trong mọi ứng dụng. Bấm ⓘ cạnh %@, bật “%@”, rồi bấm “%@” ở từng mục." : {
       "localizations" : {
         "en" : {
@@ -1395,16 +1375,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quick clipboard conversion"
-          }
-        }
-      }
-    },
-    "Chuyển sang bàn phím %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Change to the %@ keyboard"
           }
         }
       }
@@ -1746,16 +1716,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Could not recover the interrupted import yet"
-          }
-        }
-      }
-    },
-    "Chưa được thì thoát hẳn %@, hoặc khoá rồi mở khoá màn hình." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If it still doesn't work, quit %@ completely, or lock and unlock the screen."
           }
         }
       }
@@ -2314,16 +2274,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "Có thể %@ đang chặn bộ gõ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ may be blocking typing"
           }
         }
       }
@@ -4634,16 +4584,6 @@
         }
       }
     },
-    "Mở %@ rồi quay lại" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open %@ and return"
-          }
-        }
-      }
-    },
     "Mở Clipboard" : {
       "localizations" : {
         "en" : {
@@ -5177,16 +5117,6 @@
         }
       }
     },
-    "Nhập liệu bảo mật đang bật" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Secure Input is on"
-          }
-        }
-      }
-    },
     "Nhật ký (tùy chọn)" : {
       "localizations" : {
         "en" : {
@@ -5458,16 +5388,6 @@
         }
       }
     },
-    "PHTV không thêm dấu được: %@. Mở menu PHTV để xem cách gõ lại." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PHTV could not add the tone marks: %@. Open the PHTV menu to see how to type again."
-          }
-        }
-      }
-    },
     "PHTV mới được phép trong vài ứng dụng" : {
       "localizations" : {
         "en" : {
@@ -5594,16 +5514,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Key presses are ignored. The mouse and trackpad still work to stop this mode."
-          }
-        }
-      }
-    },
-    "Phím gõ trong %@ không tới được PHTV. Thoát hẳn %@ (⌘Q) rồi mở lại." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keys typed in %@ don't reach PHTV. Quit %@ completely (⌘Q) and open it again."
           }
         }
       }
@@ -6274,16 +6184,6 @@
         }
       }
     },
-    "Thoát %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quit %@"
-          }
-        }
-      }
-    },
     "Thoát hoàn toàn PHTV" : {
       "localizations" : {
         "en" : {
@@ -6485,26 +6385,6 @@
         }
       }
     },
-    "Thường do ô mật khẩu hoặc Secure Keyboard Entry trong %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usually a password field or Secure Keyboard Entry in %@."
-          }
-        }
-      }
-    },
-    "Thường do ô mật khẩu trong %@. Rời ô đó mà vẫn vậy thì thoát hẳn %@ (⌘Q) rồi mở lại." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usually a password field in %@. If leaving that field doesn't help, quit %@ completely (⌘Q) and open it again."
-          }
-        }
-      }
-    },
     "Thời gian" : {
       "localizations" : {
         "en" : {
@@ -6681,16 +6561,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Browser"
-          }
-        }
-      }
-    },
-    "Trò chơi, màn hình đăng nhập và máy Linux trong %@ cần đúng phím bạn nhấn nên PHTV tạm nghỉ. Trở lại màn hình Windows là gõ được tiếng Việt." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Games, the sign-in screen and Linux machines in %@ need the very keys you press, so PHTV steps aside. Back on the Windows desktop, you can type Vietnamese again."
           }
         }
       }
@@ -8211,6 +8081,16 @@
         }
       }
     },
+    "macOS đang giữ phím nên PHTV chưa nhận được. PHTV tự gõ lại khi macOS trả phím." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS is keeping the keys, so PHTV doesn’t get them. PHTV types again as soon as they come back."
+          }
+        }
+      }
+    },
     "macOS đã cho phép PHTV." : {
       "localizations" : {
         "en" : {
@@ -8876,16 +8756,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dismiss the paste error"
-          }
-        }
-      }
-    },
-    "Đóng ô mật khẩu đang mở, hoặc khoá rồi mở khoá màn hình." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close the open password field, or lock and unlock the screen."
           }
         }
       }

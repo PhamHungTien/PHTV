@@ -51,8 +51,9 @@ final class TypingContextChangeTests: XCTestCase {
     /// The app asks for English, and so does the keyboard the user switched to
     /// inside it. Vietnamese waits until neither does.
     @MainActor
-    func testVietnameseWaitsForALatinKeyboardAfterAnEnglishApp() throws {
-        let app = try XCTUnwrap(AppDelegate.current())
+    func testVietnameseWaitsForALatinKeyboardAfterAnEnglishApp() {
+        // Tests that ran before may have replaced the delegate and let it go.
+        let app = AppDelegate.current() ?? AppDelegate()
         let language = PHTVManager.currentLanguage()
         defer {
             app.isInExcludedApp = false

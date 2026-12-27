@@ -64,6 +64,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
 
         guard let item = statusItem else { return }
         statusItem = nil
+        PHTVStandInTypist.shared.isMenuOpen = false
         item.menu?.cancelTracking()
         item.menu?.delegate = nil
         item.menu = nil
@@ -109,8 +110,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
             NotificationName.englishAppLockChanged,
             NotificationName.menuBarIconPreferenceChanged,
             NotificationName.menuBarIconSizeChanged,
-            NotificationName.inputSourceChanged,
-            NotificationName.secureInputAttentionChanged
+            NotificationName.inputSourceChanged
         ]
 
         notificationTasks.forEach { $0.cancel() }
@@ -141,40 +141,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
             image = renderedCurrentInputSourceIcon(size: size)
                 ?? renderedIcon(named: fallbackAssetName, size: size)
         }
-        // A long Secure Input hold blocks typing in every app; show it on the
-        // icon itself instead of waiting for the user to open the menu.
-        let secureInput = PHTVSecureInputMonitor.shared
-        if secureInput.needsAttention, let base = image {
-            image = lockBadged(base, size: size)
-        }
         button.image = image
-        button.toolTip = secureInput.toolTip()
-    }
-
-    private func lockBadged(_ base: NSImage, size: CGFloat) -> NSImage {
-        let badged = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
-            base.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1)
-            let side = (rect.width * 0.58).rounded()
-            let badge = NSRect(x: rect.maxX - side, y: rect.minY, width: side, height: side)
-            // Clear a ring around the lock so it reads against the icon.
-            NSGraphicsContext.current?.compositingOperation = .destinationOut
-            NSColor.black.setFill()
-            NSBezierPath(ovalIn: badge.insetBy(dx: -1, dy: -1)).fill()
-            NSGraphicsContext.current?.compositingOperation = .sourceOver
-            let configuration = NSImage.SymbolConfiguration(pointSize: side * 0.78, weight: .bold)
-            if let lock = NSImage(systemSymbolName: "lock.fill", accessibilityDescription: nil)?
-                .withSymbolConfiguration(configuration) {
-                let lockSize = lock.size
-                lock.draw(in: NSRect(
-                    x: badge.midX - lockSize.width / 2,
-                    y: badge.midY - lockSize.height / 2,
-                    width: lockSize.width,
-                    height: lockSize.height))
-            }
-            return true
-        }
-        badged.isTemplate = true
-        return badged
     }
 
     private func resolvedIconPresentation(
@@ -260,6 +227,14 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         populate(menu)
     }
 
+    func menuWillOpen(_ menu: NSMenu) {
+        PHTVStandInTypist.shared.isMenuOpen = true
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        PHTVStandInTypist.shared.isMenuOpen = false
+    }
+
     // MARK: - Menu Structure
 
     private func populate(_ menu: NSMenu) {
@@ -318,9 +293,8 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
             items.append(actionItem(
                 L("Cấp quyền để gõ tiếng Việt..."), image: "exclamationmark.shield", sel: #selector(openAccessibilityPrefs)))
         }
-        PHTVSecureInputMonitor.shared.refresh()
-        if let warning = PHTVSecureInputMonitor.shared.warning() {
-            items += self.items(for: warning)
+        if let offer = PHTVStandInTypist.shared.offer {
+            items.append(item(for: offer))
         }
         if let conflict = PHTVVietnameseInputMethodGuard.shared.conflict {
             items.append(item(for: conflict))
@@ -328,35 +302,20 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         return items
     }
 
-    /// macOS withholds keystrokes from input methods while Secure Event Input
-    /// is on. Name the app holding it and offer what usually releases it.
-    func items(for warning: PHTVSecureInputWarning) -> [NSMenuItem] {
-        let header = NSMenuItem(title: warning.title, action: nil, keyEquivalent: "")
-        header.isEnabled = false
-        header.image = sfImage("lock.fill")
-        var items = [header]
-
-        if let pid = warning.switchTargetPID, let name = warning.switchTargetName,
-           NSRunningApplication(processIdentifier: pid)?.bundleURL != nil {
-            let item = actionItem(L("Mở \(name) rồi quay lại"), sel: #selector(bounceSecureInputHolder(_:)))
-            item.representedObject = NSNumber(value: pid)
-            items.append(item)
-        }
-        if let pid = warning.quitTargetPID, let name = warning.quitTargetName,
-           NSRunningApplication(processIdentifier: pid) != nil {
-            let item = actionItem(L("Thoát \(name)"), sel: #selector(quitSecureInputHolder(_:)))
-            item.representedObject = NSNumber(value: pid)
-            items.append(item)
-        }
-        items.forEach { $0.toolTip = warning.hint }
-        return items
+    /// macOS keeps the keys from PHTV, but not from its own input method.
+    func item(for offer: PHTVStandInTypist.Offer) -> NSMenuItem {
+        let item = actionItem(
+            L("Gõ tạm bằng bộ gõ của macOS"), image: "keyboard", sel: #selector(toggleStandIn))
+        item.state = offer == .stop ? .on : .off
+        item.toolTip = L("macOS đang giữ phím nên PHTV chưa nhận được. PHTV tự gõ lại khi macOS trả phím.")
+        return item
     }
 
-    /// PHTV stands aside for another Vietnamese input method: offer the plain
-    /// keyboard, which gives the keys back to PHTV.
+    /// The user chose another Vietnamese input method. One click brings PHTV
+    /// back; without a plain keyboard to type on, one has to be added first.
     func item(for conflict: PHTVVietnameseInputMethodGuard.Conflict) -> NSMenuItem {
-        let item = if let layoutName = conflict.layoutName {
-            actionItem(L("Chuyển sang bàn phím \(layoutName)"), image: "keyboard.badge.ellipsis", sel: #selector(useLatinLayout))
+        let item = if conflict.layoutName != nil {
+            actionItem(L("Gõ lại bằng PHTV"), image: "keyboard.badge.ellipsis", sel: #selector(choosePHTV))
         } else {
             actionItem(L("Thêm bàn phím ABC..."), image: "keyboard.badge.ellipsis", sel: #selector(openKeyboardSettings))
         }
@@ -369,50 +328,19 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         NSWorkspace.shared.open(url)
     }
 
-    @objc private func useLatinLayout() {
-        PHTVVietnameseInputMethodGuard.shared.useLatinLayout()
+    @objc private func choosePHTV() {
+        PHTVVietnameseInputMethodGuard.shared.choosePHTV(reason: "menu")
     }
 
-    /// Quits the app holding Secure Input, as ⌘Q would: it may ask to save
-    /// or confirm. Its hold ends when it exits.
-    @objc private func quitSecureInputHolder(_ sender: NSMenuItem) {
-        guard let pid = (sender.representedObject as? NSNumber)?.int32Value,
-              let holder = NSRunningApplication(processIdentifier: pid) else { return }
-        PHTVPublicLog.secureInput.notice(
-            "[SecureInput] menu: quitting \(holder.localizedName ?? "holder", privacy: .public) (pid \(pid, privacy: .public))")
-        holder.terminate()
-        Task { @MainActor in
-            try? await Task.sleep(for: .seconds(2))
-            PHTVSecureInputMonitor.shared.refresh()
+    @objc private func toggleStandIn() {
+        guard PHTVStandInTypist.shared.offer == .begin else {
+            PHTVStandInTypist.shared.userAskedToStop()
+            return
         }
-    }
-
-    /// Chromium-based apps often drop a stuck hold when they come to the front.
-    /// Bring the holder forward, then return to the app the user was in.
-    @objc private func bounceSecureInputHolder(_ sender: NSMenuItem) {
-        guard let pid = (sender.representedObject as? NSNumber)?.int32Value,
-              let holder = NSRunningApplication(processIdentifier: pid),
-              let holderURL = holder.bundleURL else { return }
-        let previousURL = NSWorkspace.shared.frontmostApplication
-            .flatMap { $0.processIdentifier == pid ? nil : $0.bundleURL }
-        PHTVPublicLog.secureInput.notice(
-            "[SecureInput] menu: bringing \(holder.localizedName ?? "holder", privacy: .public) (pid \(pid, privacy: .public)) forward and back")
-
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = true
-        configuration.addsToRecentItems = false
-        NSWorkspace.shared.openApplication(at: holderURL, configuration: configuration) { _, _ in
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(1200))
-                if let previousURL {
-                    let back = NSWorkspace.OpenConfiguration()
-                    back.activates = true
-                    back.addsToRecentItems = false
-                    NSWorkspace.shared.openApplication(at: previousURL, configuration: back) { _, _ in }
-                }
-                try? await Task.sleep(for: .seconds(1))
-                PHTVSecureInputMonitor.shared.refresh()
-            }
+        Task { @MainActor in
+            // The menu has to be gone before the keyboard can change hands.
+            try? await Task.sleep(for: .milliseconds(200))
+            PHTVStandInTypist.shared.userAskedToBegin()
         }
     }
 
@@ -764,6 +692,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         }
         AppDelegate.current()?.rememberExplicitLanguageChoiceDuringNonLatinInput(1)
         AppState.shared.isEnabled = true
+        PHTVVietnameseInputMethodGuard.shared.choosePHTV(reason: "menu")
         updateIcon(languageOverride: 1)
     }
 

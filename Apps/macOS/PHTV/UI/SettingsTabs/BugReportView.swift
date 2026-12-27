@@ -740,6 +740,7 @@ struct BugReportView: View {
             - **Chip:** \(getChipInfo())
             - **Bàn phím:** \(getCurrentKeyboardLayout())
             - **Bộ gõ tiếng Việt khác trong macOS:** \(PHTVVietnameseInputMethodGuard.shared.reportDescription)
+            - **Nhờ bộ gõ của macOS:** \(PHTVStandInTypist.shared.reportDescription)
 
             ## ⚙️ Cài đặt hiện tại
             - **Chế độ:** \(appState.isEnabled ? "🇻🇳 Tiếng Việt" : "🇬🇧 English")
@@ -942,6 +943,7 @@ struct BugReportView: View {
             report += "- **Bảng mã:** \(appState.codeTable.rawValue)\n"
             report += "- **Bàn phím:** \(getCurrentKeyboardLayout())\n"
             report += "- **Bộ gõ tiếng Việt khác trong macOS:** \(PHTVVietnameseInputMethodGuard.shared.reportDescription)\n"
+            report += "- **Nhờ bộ gõ của macOS:** \(PHTVStandInTypist.shared.reportDescription)\n"
             report += "- **Secure Input:** \(PHTVSecureInputMonitor.shared.reportDescription())\n"
             report += "- **Typing:** \(PHTVTypingContextDiagnostics.shared.lastSummary ?? "-")\n"
             report += "- **Event Tap Recovery:** \(PHTVEventTapService.diagnosticSnapshot().reportDescription)\n"

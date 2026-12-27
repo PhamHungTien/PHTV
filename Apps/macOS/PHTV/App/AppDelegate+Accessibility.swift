@@ -294,9 +294,11 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
                 await PHTVEventTapService.verifyTapThreadHealth()
             }
         }
-        // Secure Event Input blocks every input method, however healthy the
-        // tap is. The monitor logs who holds it and flags long holds.
+        PHTVVietnameseInputMethodGuard.shared.refresh(reason: "health check")
+        // While Secure Event Input is on, no key reaches the tap, however
+        // healthy it is. The monitor notes who holds it for bug reports.
         PHTVSecureInputMonitor.shared.refresh()
+        PHTVStandInTypist.shared.check()
     }
 
     /// macOS 27.3 can answer "yes, for some apps". Only a real key tells

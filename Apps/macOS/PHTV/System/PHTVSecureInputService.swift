@@ -13,19 +13,18 @@ import Foundation
 import IOKit
 
 /// While any process keeps Secure Event Input on, macOS withholds keystrokes
-/// from every event tap, so no input method can add accents. Password fields
-/// turn it on briefly; some apps leave it on (a Terminal with Secure Keyboard
-/// Entry, a stuck password prompt, a browser that never released a password
-/// field). PHTV cannot override this, but it can name the app responsible so
-/// the user knows what to close. PHTVSecureInputMonitor follows it over time.
+/// from every event tap, so PHTV cannot type. Password fields turn it on
+/// briefly; some apps leave it on (a Terminal with Secure Keyboard Entry, a
+/// stuck password prompt, a browser that never released a password field).
+/// Only the app that turned it on can turn it off again. PHTVStandInTypist has
+/// macOS type meanwhile, PHTVSecureInputMonitor keeps the facts for bug reports.
 enum PHTVSecureInputService {
+    static var isEnabled: Bool { IsSecureEventInputEnabled() }
+
     struct Status: Equatable {
         let isEnabled: Bool
         let ownerPID: pid_t?
         let ownerName: String?
-        /// The holder wants the keys as they are and lets go by itself: a
-        /// virtual machine, while a game or its sign-in screen has them.
-        var isDeliberate = false
 
         static let disabled = Status(isEnabled: false, ownerPID: nil, ownerName: nil)
 
@@ -68,7 +67,7 @@ enum PHTVSecureInputService {
     }
 
     static func currentStatus() -> Status {
-        guard IsSecureEventInputEnabled() else {
+        guard isEnabled else {
             return .disabled
         }
         let session = CGSessionCopyCurrentDictionary() as? [String: Any]
@@ -76,11 +75,7 @@ enum PHTVSecureInputService {
             ?? ownerPID(fromSessionDictionary: session)
         let app = pid.flatMap { NSRunningApplication(processIdentifier: $0) }
         let name = app?.localizedName ?? pid.flatMap(processName(forPID:))
-        return Status(
-            isEnabled: true,
-            ownerPID: pid,
-            ownerName: name,
-            isDeliberate: PHTVAppDetectionService.isVirtualMachineApp(app?.bundleIdentifier))
+        return Status(isEnabled: true, ownerPID: pid, ownerName: name)
     }
 
     private static func processName(forPID pid: pid_t) -> String? {
@@ -89,6 +84,17 @@ enum PHTVSecureInputService {
         guard length > 0 else { return nil }
         let bytes = buffer.prefix(Int(length)).map { UInt8(bitPattern: $0) }
         return String(decoding: bytes, as: UTF8.self)
+    }
+
+    /// True when this user is at the Mac and the screen is not locked.
+    static func isSessionInUse() -> Bool {
+        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return true }
+        return isInUse(session: session)
+    }
+
+    static func isInUse(session: [String: Any]) -> Bool {
+        (session[kCGSessionOnConsoleKey as String] as? Bool ?? true)
+            && !(session["CGSSessionScreenIsLocked"] as? Bool ?? false)
     }
 
     /// True when the console session belongs to this user and is active.

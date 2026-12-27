@@ -21,6 +21,15 @@ private let phtvInputStateNotificationLanguageChangedFromBackend = NotificationN
         savedLanguageBeforeNonLatin = Int(language)
     }
 
+    /// Turning Vietnamese on in PHTV means PHTV should type it, even if another
+    /// input method is selected. In English nobody types for PHTV.
+    private func chooseTypist(forLanguage language: Int32) {
+        if language != 0 {
+            PHTVVietnameseInputMethodGuard.shared.choosePHTV(reason: "Vietnamese on")
+        }
+        PHTVStandInTypist.shared.check()
+    }
+
     @objc func handleLanguageChangedFromSwiftUI(_ notification: Notification) {
         if isUpdatingLanguage {
 #if DEBUG
@@ -44,6 +53,7 @@ private let phtvInputStateNotificationLanguageChangedFromBackend = NotificationN
             return
         }
         rememberExplicitLanguageChoiceDuringNonLatinInput(newLanguage)
+        defer { chooseTypist(forLanguage: newLanguage) }
 
         let currentLanguage = PHTVManager.currentLanguage()
         if currentLanguage == newLanguage {
@@ -182,6 +192,7 @@ private let phtvInputStateNotificationLanguageChangedFromBackend = NotificationN
 
         NotificationCenter.default.post(name: phtvInputStateNotificationLanguageChangedFromBackend,
                                         object: NSNumber(value: targetLanguage))
+        chooseTypist(forLanguage: targetLanguage)
 
         if willNotify && PHTVManager.isSmartSwitchKeyEnabled() {
             PHTVManager.notifyInputMethodChanged()

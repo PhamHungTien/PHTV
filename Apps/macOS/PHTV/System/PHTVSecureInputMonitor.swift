@@ -35,8 +35,6 @@ struct PHTVSecureInputHold: Equatable {
     /// What macOS reports as the holder at the last sample.
     var reportedPID: pid_t?
     var reportedName: String?
-    /// That holder means to keep the keys, and nothing is stuck.
-    var isDeliberate = false
     /// Apps whose keys reached PHTV during this hold.
     var passing: [pid_t: String] = [:]
     /// Apps whose keys did not reach PHTV during this hold.
@@ -51,23 +49,8 @@ enum PHTVKeyEvidence: Equatable {
     case missedTap
 }
 
-/// What the menu shows while Secure Input keeps PHTV from typing.
-struct PHTVSecureInputWarning: Equatable {
-    var title: String
-    /// The whole explanation, for tooltips.
-    var hint: String
-    /// The likely holder to bring forward and back, when it is not in front.
-    var switchTargetPID: pid_t?
-    var switchTargetName: String?
-    /// The holder the menu offers to quit: quitting it always releases the hold.
-    var quitTargetPID: pid_t?
-    var quitTargetName: String?
-}
-
 /// Pure bookkeeping, fed by the health check every couple of seconds.
 struct PHTVSecureInputTracker {
-    /// Typing a password takes a few seconds; a hold this long blocks typing.
-    static let attentionDelay: TimeInterval = 20
     /// Samples in a row with typed keys that never reached the tap.
     static let blockedAfterMisses = 2
     static let historyLimit = 16
@@ -115,7 +98,6 @@ struct PHTVSecureInputTracker {
         }
         current.reportedPID = status.ownerPID
         current.reportedName = status.ownerName
-        current.isDeliberate = status.isDeliberate
 
         if let pid = frontmostPID, let keys {
             let name = frontmostName ?? "pid \(pid)"
@@ -145,73 +127,6 @@ struct PHTVSecureInputTracker {
 
     func heldDuration(at date: Date) -> TimeInterval? {
         hold.map { max(0, date.timeIntervalSince($0.since)) }
-    }
-
-    /// The menu bar icon shows a lock once a hold has lasted past a
-    /// password's worth of typing, unless PHTV still sees the keys typed in
-    /// the app in front.
-    func needsAttention(at date: Date, frontmostPID: pid_t?) -> Bool {
-        guard let hold, !hold.isDeliberate, (heldDuration(at: date) ?? 0) >= Self.attentionDelay else { return false }
-        if let frontmostPID, hold.passing[frontmostPID] != nil { return false }
-        return true
-    }
-
-    /// What the menu says. Nothing before the lock shows, and nothing where
-    /// PHTV still gets the keys: there is no problem to solve then. Nor is
-    /// there one with a virtual machine that keeps the keys for a game, so it
-    /// is only named, without anything to quit.
-    func warning(at date: Date, frontmostPID: pid_t?, holderIsQuittable: Bool = true) -> PHTVSecureInputWarning? {
-        if let hold, hold.isDeliberate, let holder = hold.reportedName {
-            return PHTVSecureInputWarning(
-                title: L("\(Self.menuName(holder)) đang nhận phím trực tiếp"),
-                hint: L("Trò chơi, màn hình đăng nhập và máy Linux trong \(holder) cần đúng phím bạn nhấn nên PHTV tạm nghỉ. Trở lại màn hình Windows là gõ được tiếng Việt."))
-        }
-        guard let hold, needsAttention(at: date, frontmostPID: frontmostPID) else { return nil }
-        // The registry names the real holder: that app, wherever it is, is the
-        // one to quit. Several blocked apps mean the block is system-wide.
-        if let holder = hold.reportedName, let holderPID = hold.reportedPID {
-            let inFront = holderPID == frontmostPID
-            let everywhere = hold.blocked.count >= 2 || !inFront
-            var warning = PHTVSecureInputWarning(
-                title: L("\(Self.menuName(holder)) đang chặn bộ gõ"),
-                hint: everywhere
-                    ? L("\(holder)\(inFront ? "" : L(" (chạy nền)")) giữ Nhập liệu bảo mật nên mọi ứng dụng đều không gõ được tiếng Việt. Thoát hẳn \(holder) (⌘Q) để gõ lại.")
-                    : L("Thường do ô mật khẩu trong \(holder). Rời ô đó mà vẫn vậy thì thoát hẳn \(holder) (⌘Q) rồi mở lại."))
-            if holderIsQuittable {
-                warning.quitTargetPID = holderPID
-                warning.quitTargetName = Self.menuName(holder)
-            }
-            if !inFront {
-                warning.switchTargetPID = holderPID
-                warning.switchTargetName = Self.menuName(holder)
-            }
-            return warning
-        }
-        if let blocked = frontmostPID.flatMap({ hold.blocked[$0] }) ?? hold.blocked.values.sorted().first {
-            return PHTVSecureInputWarning(
-                title: L("\(Self.menuName(blocked)) đang chặn bộ gõ"),
-                hint: L("Phím gõ trong \(blocked) không tới được PHTV. Thoát hẳn \(blocked) (⌘Q) rồi mở lại."))
-        }
-        guard let name = hold.startName else {
-            return PHTVSecureInputWarning(
-                title: L("Nhập liệu bảo mật đang bật"),
-                hint: L("Đóng ô mật khẩu đang mở, hoặc khoá rồi mở khoá màn hình."))
-        }
-        if hold.startPID == frontmostPID {
-            return PHTVSecureInputWarning(
-                title: L("\(Self.menuName(name)) đang chặn bộ gõ"),
-                hint: L("Thường do ô mật khẩu hoặc Secure Keyboard Entry trong \(name)."))
-        }
-        return PHTVSecureInputWarning(
-            title: L("Có thể \(Self.menuName(name)) đang chặn bộ gõ"),
-            hint: L("Chưa được thì thoát hẳn \(name), hoặc khoá rồi mở khoá màn hình."),
-            switchTargetPID: hold.startPID,
-            switchTargetName: Self.menuName(name))
-    }
-
-    /// A menu is as wide as its longest title, so a long app name is cut.
-    static func menuName(_ name: String, limit: Int = 20) -> String {
-        name.count <= limit ? name : name.prefix(limit - 1).trimmingCharacters(in: .whitespaces) + "…"
     }
 
     /// One line for bug reports.
@@ -254,25 +169,21 @@ struct PHTVSecureInputTracker {
     }
 }
 
-/// Samples Secure Input from the health check, logs each change in public
-/// text and tells the menu bar when typing in the app in front is blocked.
+/// Samples Secure Input from the health check and logs each change in public
+/// text, so a bug report shows who held it and where typing was blocked.
 @MainActor
 final class PHTVSecureInputMonitor {
     static let shared = PHTVSecureInputMonitor()
 
     private var tracker = PHTVSecureInputTracker()
-    private(set) var needsAttention = false
-    private var didLogAttention = false
     private var lastSampleUptime: TimeInterval?
     private var lastTapMachTime: UInt64 = 0
-    private var frontmostPID: pid_t?
 
     private init() {}
 
     func refresh(now: Date = Date()) {
         let status = PHTVSecureInputService.currentStatus()
         let front = NSWorkspace.shared.frontmostApplication
-        frontmostPID = front?.processIdentifier
         let keys = sampleKeys()
         let changes = tracker.observe(
             status,
@@ -283,18 +194,6 @@ final class PHTVSecureInputMonitor {
         for change in changes {
             PHTVPublicLog.secureInput.notice("[SecureInput] \(change, privacy: .public)")
         }
-
-        let attention = tracker.needsAttention(at: now, frontmostPID: frontmostPID)
-        if attention, !didLogAttention, let hold = tracker.hold {
-            didLogAttention = true
-            PHTVPublicLog.secureInput.notice(
-                "[SecureInput] on for \(PHTVSecureInputTracker.logDuration(now.timeIntervalSince(hold.since)), privacy: .public), held by \(PHTVSecureInputTracker.describe(hold.reportedName, hold.reportedPID), privacy: .public); menu bar warning shown")
-        } else if !attention {
-            didLogAttention = false
-        }
-        guard attention != needsAttention else { return }
-        needsAttention = attention
-        NotificationCenter.default.post(name: NotificationName.secureInputAttentionChanged, object: nil)
     }
 
     /// Compares the tap's latest keyDown with the HID system's: a physical
@@ -309,26 +208,6 @@ final class PHTVSecureInputMonitor {
         if tapMachTime > lastTapMachTime { return .reachedTap }
         let sinceLastKey = CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .keyDown)
         return sinceLastKey < max(0.5, uptime - previousUptime) ? .missedTap : nil
-    }
-
-    func warning(now: Date = Date()) -> PHTVSecureInputWarning? {
-        tracker.warning(at: now, frontmostPID: frontmostPID, holderIsQuittable: holderIsQuittable)
-    }
-
-    /// An ordinary app the user can quit: not loginwindow (the lock screen
-    /// or a login prompt) and not PHTV.
-    private var holderIsQuittable: Bool {
-        guard let pid = tracker.hold?.reportedPID, pid != getpid(),
-              let app = NSRunningApplication(processIdentifier: pid),
-              app.activationPolicy == .regular,
-              app.bundleIdentifier != "com.apple.loginwindow" else { return false }
-        return true
-    }
-
-    /// The status item's tooltip while the icon shows the lock.
-    func toolTip(now: Date = Date()) -> String? {
-        guard needsAttention, let warning = warning(now: now) else { return nil }
-        return L("PHTV không thêm dấu được: \(warning.title). Mở menu PHTV để xem cách gõ lại.")
     }
 
     func reportDescription(now: Date = Date()) -> String {

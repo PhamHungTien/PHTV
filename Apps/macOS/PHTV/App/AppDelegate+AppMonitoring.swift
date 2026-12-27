@@ -270,6 +270,7 @@ private func phtvEnglishBehavior(
     @objc func receiveSleepNote(_ note: Notification) {
         _ = note
         StatusBarMenuManager.shared.prepareForSystemTransition()
+        PHTVStandInTypist.shared.handBackNow(reason: "sleep")
         cancelEventTapRecovery(reason: "willSleep")
         // Keep the health check scheduled: its timer pauses during sleep and
         // resumes on wake, so the tap comes back even if macOS never delivers
@@ -286,6 +287,12 @@ private func phtvEnglishBehavior(
         NSLog("[EventTap] Displays asleep — keeping the event tap installed")
     }
 
+    /// The next thing typed is the password that unlocks the Mac.
+    @objc func receiveScreenLocked(_ note: Notification) {
+        _ = note
+        PHTVStandInTypist.shared.handBackNow(reason: "screen locked")
+    }
+
     @objc func receiveScreenUnlocked(_ note: Notification) {
         _ = note
         startHealthCheckMonitoring()
@@ -299,6 +306,7 @@ private func phtvEnglishBehavior(
         _ = note
         NSLog("[Session] Did resign active — suspending event tap")
         StatusBarMenuManager.shared.prepareForSystemTransition()
+        PHTVStandInTypist.shared.handBackNow(reason: "another user")
         cancelEventTapRecovery(reason: "sessionResignActive")
         // Monitoring stays on. The health check skips work while another
         // session owns the console and restores the tap when this session is
@@ -369,6 +377,7 @@ private func phtvEnglishBehavior(
             // app before it ends here.
             refreshAppListContexts(forFrontmostBundleIdentifier: "pid.\(activeApp?.processIdentifier ?? 0)")
         }
+        PHTVStandInTypist.shared.check()
     }
 
     @objc func checkExcludedApp(_ bundleIdentifier: String) {
@@ -562,6 +571,12 @@ private func phtvEnglishBehavior(
             },
             makeNotificationTask(center: workspaceCenter, name: NSWorkspace.didActivateApplicationNotification) { appDelegate, notification in
                 appDelegate.activeAppChanged(notification)
+            },
+            makeNotificationTask(
+                center: DistributedNotificationCenter.default(),
+                name: Notification.Name("com.apple.screenIsLocked")
+            ) { appDelegate, notification in
+                appDelegate.receiveScreenLocked(notification)
             },
             makeNotificationTask(
                 center: DistributedNotificationCenter.default(),
