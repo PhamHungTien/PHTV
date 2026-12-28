@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.25] - 2026-12-28
+
+- Cửa sổ Cài đặt không còn tự bật lên sau mỗi lần PHTV tự cập nhật (#248). PHTV
+  cài bản mới rồi chạy tiếp trên thanh menu. Cửa sổ chỉ hiện khi bạn mở PHTV,
+  hoặc khi PHTV cần bạn cấp quyền gõ.
+- Máy vừa đăng nhập mà macOS chưa kịp cho PHTV nhận phím thì PHTV tự thử lại,
+  không mở Cài đặt ngay như trước.
+
 ## [3.7.24] - 2026-12-27
 
 Bản này sửa lỗi lâu lâu không gõ được dấu ở ứng dụng nào cả, mà chọn bộ gõ của
