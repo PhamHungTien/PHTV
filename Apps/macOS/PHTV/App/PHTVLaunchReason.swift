@@ -51,12 +51,12 @@ enum PHTVLaunchReason: Equatable, Sendable {
                 lastUpdateCheck: defaults.object(forKey: "SULastCheckTime") as? Date))
     }
 
-    /// PHTV 3.7.24 and older left no note when they updated themselves. They
-    /// did so right after looking for a new version. Someone who installs one
-    /// by hand opens it hours or days after that.
+    /// PHTV 3.7.24 and older left no note when they updated themselves. Only
+    /// Sparkle's own time says so: it is set right before Sparkle installs an
+    /// update, and hours old when someone installs one by hand.
     static func hasUpdatedItself(isFirstLaunchAfterUpdate: Bool, lastUpdateCheck: Date?, now: Date = Date()) -> Bool {
         guard isFirstLaunchAfterUpdate, let lastUpdateCheck else { return false }
-        return (0...3600).contains(now.timeIntervalSince(lastUpdateCheck))
+        return (0...PHTVRestartNote.lifetime).contains(now.timeIntervalSince(lastUpdateCheck))
     }
 
     static func isLoginEvent(_ event: NSAppleEventDescriptor?) -> Bool {

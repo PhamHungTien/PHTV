@@ -61,7 +61,7 @@ final class LaunchReasonTests: XCTestCase {
         }
         XCTAssertTrue(hasUpdatedItself(true, checked: 40))
         XCTAssertFalse(hasUpdatedItself(false, checked: 40), "the same version, opened by hand")
-        XCTAssertFalse(hasUpdatedItself(true, checked: 7200), "installed by hand")
+        XCTAssertFalse(hasUpdatedItself(true, checked: 1800), "installed by hand")
         XCTAssertFalse(hasUpdatedItself(true, checked: nil))
         XCTAssertFalse(hasUpdatedItself(true, checked: -7200))
     }
