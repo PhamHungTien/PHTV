@@ -14,7 +14,7 @@ struct PHTVCommands: Commands {
         }
 
         CommandGroup(replacing: .appSettings) {
-            Button(L("Cài đặt PHTV...")) { openWindow(id: "settings-main") }
+            Button(L("Cài đặt PHTV...")) { openWindow(id: SettingsWindowHelper.windowID) }
                 .keyboardShortcut(",", modifiers: .command)
         }
 

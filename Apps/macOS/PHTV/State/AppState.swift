@@ -19,6 +19,7 @@ final class AppState {
 
     // Transient requests survive opening a Settings scene and are consumed by its views.
     var requestedSettingsTab: SettingsTab?
+    var requestedSetupStep: Int?
     var donatePopoverRequested = false
     var convertToolRequested = false
 

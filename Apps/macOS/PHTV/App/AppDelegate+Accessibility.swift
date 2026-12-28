@@ -11,7 +11,6 @@ import AppKit
 import ApplicationServices
 import Foundation
 
-private let phtvDefaultsKeyShowUIOnStartup = "ShowUIOnStartup"
 private let phtvTCCRepairMaxAttemptsPerSession = 3
 private let phtvTCCRepairRetryCooldown: CFAbsoluteTime = 60
 private let phtvAccessibilityGrantRelaunchArgument = "--phtv-relaunched-after-accessibility-grant"
@@ -71,9 +70,7 @@ func phtvDeferredRelaunchProcessArguments(
         sleep \(phtvDeferredRelaunchPollIntervalSeconds)
     done
     sleep \(phtvDeferredRelaunchPollIntervalSeconds)
-    if [ "${1:-}" = "--phtv-background" ]; then
-        exec /usr/bin/open -g -n "$bundle_path" --args "$@"
-    elif [ "$#" -gt 0 ]; then
+    if [ "$#" -gt 0 ]; then
         exec /usr/bin/open -n "$bundle_path" --args "$@"
     else
         exec /usr/bin/open -n "$bundle_path"
@@ -455,13 +452,6 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
         }
         needsRelaunchAfterPermission = false
         isRelaunchingAfterPermissionGrant = false
-
-        let showUI = UserDefaults.standard.integer(forKey: phtvDefaultsKeyShowUIOnStartup)
-        if SettingsRelaunchPolicy.shouldShowSettingsOnStartup(
-            arguments: ProcessInfo.processInfo.arguments, preference: showUI == 1
-        ) {
-            onControlPanelSelected()
-        }
     }
 
     /// The permission came while PHTV was running. The tap normally receives
@@ -503,6 +493,9 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
 
         isRelaunchingAfterPermissionGrant = true
         publishTypingPermissionState(eventTapReady: false)
+        // The setup goes on where it stopped. Anyone else is back to typing.
+        PHTVRestartNote.leave(showsSettings: SettingsWindowHelper.isOpen
+            || !UserDefaults.standard.bool(forKey: UserDefaultsKey.onboardingCompleted))
         let relaunchArguments = [phtvAccessibilityGrantRelaunchArgument]
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/bin/sh")
@@ -524,6 +517,7 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
             quitForRelaunch()
         } catch {
             NSLog("[Accessibility] Failed to start deferred relaunch helper: %@", error.localizedDescription)
+            _ = PHTVRestartNote.take(from: .standard)
             isRelaunchingAfterPermissionGrant = false
             publishTypingPermissionState(eventTapReady: false)
             tryInitEventTap(attempt: 1)

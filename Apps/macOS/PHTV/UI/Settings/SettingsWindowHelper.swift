@@ -11,6 +11,15 @@ import AppKit
 
 @MainActor
 enum SettingsWindowHelper {
+    static let windowID = "settings-main"
+
+    /// SwiftUI makes the window the first time it opens and keeps it after
+    /// that.
+    static var window: NSWindow? {
+        NSApp.windows.first { $0.identifier?.rawValue.hasPrefix("settings") == true }
+    }
+
+    static var isOpen: Bool { window?.isVisible == true }
 
     static func openSettingsWindow() {
         if focusExistingSettingsWindow() {
@@ -22,49 +31,46 @@ enum SettingsWindowHelper {
         openNativeSettingsWindow()
     }
 
-    @discardableResult
-    private static func focusExistingSettingsWindow() -> Bool {
-        for window in NSApp.windows {
-            let identifier = window.identifier?.rawValue ?? ""
-            if identifier.hasPrefix("settings") || identifier == "com_apple_SwiftUI_Settings_window" {
-                let alwaysOnTop = AppState.shared.settingsWindowAlwaysOnTop
-                applyWindowConfiguration(to: window, alwaysOnTop: alwaysOnTop)
-
-                // Ensure window is not minimized
-                if window.isMiniaturized {
-                    window.deminiaturize(nil)
-                }
-
-                // Bring window to front after its final state is restored.
-                NSApp.setActivationPolicy(.regular)
-                window.makeKeyAndOrderFront(nil)
-
-                // Activate app
-                NSApp.activate(ignoringOtherApps: true)
-
-                return true
+    /// While PHTV launches, the menu that opens the window may not be there
+    /// yet.
+    static func openSettingsAfterLaunch() {
+        Task { @MainActor in
+            for _ in 0..<60 {
+                openSettingsWindow()
+                if isOpen { return }
+                try? await Task.sleep(for: .milliseconds(50))
             }
+            NSLog("[Settings] The window did not open after launch")
+        }
+    }
+
+    /// macOS 14 always opens the first window of a SwiftUI app at launch.
+    /// Later versions leave it closed, see `opensOnlyWhenAsked()`.
+    static func closeWindowOpenedAtLaunch() {
+        if #available(macOS 15.0, *) { return }
+        window?.close()
+    }
+
+    private static func focusExistingSettingsWindow() -> Bool {
+        guard let window else { return false }
+        applyWindowConfiguration(to: window, alwaysOnTop: AppState.shared.settingsWindowAlwaysOnTop)
+
+        // Ensure window is not minimized
+        if window.isMiniaturized {
+            window.deminiaturize(nil)
         }
 
-        return false
+        // Bring window to front after its final state is restored.
+        NSApp.setActivationPolicy(.regular)
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        return true
     }
 
     private static func openNativeSettingsWindow() {
-        if let appMenu = NSApp.mainMenu?.items.first?.submenu {
-            for item in appMenu.items {
-                if item.keyEquivalent == "," {
-                    appMenu.performActionForItem(at: appMenu.index(of: item))
-                    return
-                }
-            }
-        }
-        
-        // Fallback
-        if #available(macOS 13.0, *) {
-            NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-        } else {
-            NSApp.sendAction(Selector(("showPreferencesWindow:")), to: nil, from: nil)
-        }
+        guard let appMenu = NSApp.mainMenu?.items.first?.submenu,
+              let index = appMenu.items.firstIndex(where: { $0.keyEquivalent == "," }) else { return }
+        appMenu.performActionForItem(at: index)
     }
 
     static func applyWindowConfiguration(to window: NSWindow, alwaysOnTop: Bool) {
@@ -74,5 +80,17 @@ enum SettingsWindowHelper {
     }
 
     static func releaseSettingsWindow() {
+    }
+}
+
+extension Scene {
+    /// SwiftUI opens the first window of an app whenever the app starts, also
+    /// when an update starts it again.
+    func opensOnlyWhenAsked() -> some Scene {
+        if #available(macOS 15.0, *) {
+            return defaultLaunchBehavior(.suppressed)
+        } else {
+            return self
+        }
     }
 }

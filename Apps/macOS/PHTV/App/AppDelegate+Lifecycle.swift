@@ -13,11 +13,9 @@ import Darwin
 import Foundation
 
 private let phtvDefaultsKeyShowIconOnDock = "vShowIconOnDock"
-private let phtvDefaultsKeyShowUIOnStartup = "ShowUIOnStartup"
 private let phtvDefaultsKeyNonFirstTime = "NonFirstTime"
 private let phtvDefaultsKeyInitialToolTipDelay = "NSInitialToolTipDelay"
 
-private let phtvNotificationShowSettings = NotificationName.showSettings
 private let phtvNotificationApplicationWillTerminate = NotificationName.applicationWillTerminate
 
 private func phtvProcessOwnerUID(_ pid: pid_t) -> uid_t? {
@@ -80,6 +78,12 @@ func phtvIsRunningUnderXCTest() -> Bool {
             setupSwiftUIBridge()
             NSLog("[AppDelegate] XCTest host mode: skipping app launch side effects")
             return
+        }
+
+        let launchReason = PHTVLaunchReason.current()
+        PHTVPublicLog.runtime.notice("[Launch] \(String(describing: launchReason), privacy: .public)")
+        if !launchReason.showsSettings {
+            SettingsWindowHelper.closeWindowOpenedAtLaunch()
         }
 
         // Before anything asks macOS for a permission or adds a login item:
@@ -179,6 +183,10 @@ func phtvIsRunningUnderXCTest() -> Bool {
 
         syncRunOnStartupStatus(withFirstLaunch: isFirstLaunch)
 
+        if launchReason.showsSettings {
+            SettingsWindowHelper.openSettingsAfterLaunch()
+        }
+
         if !axTrustedAtLaunch {
             runHotkeyHealthCheck(reason: "launch-missing-typing-permission")
             publishTypingPermissionState(eventTapReady: false)
@@ -198,7 +206,7 @@ func phtvIsRunningUnderXCTest() -> Bool {
                 self.publishTypingPermissionState(eventTapReady: false)
                 self.startAccessibilityMonitoring(withInterval: 1.0, resetState: false)
                 self.startHealthCheckMonitoring()
-                NotificationCenter.default.post(name: phtvNotificationShowSettings, object: nil)
+                self.openSettingsIfTypingStaysOff()
             } else {
                 NSLog("[EventTap] Initialized successfully")
                 self.startAccessibilityMonitoring()
@@ -208,21 +216,12 @@ func phtvIsRunningUnderXCTest() -> Bool {
                 ClipboardHotkeyBridge.refreshClipboardHotkeyRegistration()
                 self.publishTypingPermissionState(eventTapReady: true)
                 self.syncCurrentFrontmostAppContext(reason: "launch", forceExcludedRecheck: true)
-
-                let showUI = UserDefaults.standard.integer(forKey: phtvDefaultsKeyShowUIOnStartup)
-                if SettingsRelaunchPolicy.shouldShowSettingsOnStartup(
-                    arguments: ProcessInfo.processInfo.arguments, preference: showUI == 1
-                ) {
-                    NotificationCenter.default.post(name: phtvNotificationShowSettings, object: nil)
-                }
             }
 
             self.runHotkeyHealthCheck(reason: "launch-after-eventtap-init")
             self.requestEventTapRecovery(reason: "launch", force: true)
             self.setQuickConvertString()
         }
-
-
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -234,8 +233,21 @@ func phtvIsRunningUnderXCTest() -> Bool {
         _ = sender
         _ = flag
 
-        onControlPanelSelected()
-        return true
+        openSettingsOnceInFront()
+        // SwiftUI would open the window by itself.
+        return false
+    }
+
+    /// Opening PHTV again brings it to the front. Tools can also open it in
+    /// the background, and then nobody asked for the window.
+    private func openSettingsOnceInFront() {
+        Task { @MainActor [weak self] in
+            for _ in 0..<10 where !NSApp.isActive {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            guard NSApp.isActive else { return }
+            self?.onControlPanelSelected()
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

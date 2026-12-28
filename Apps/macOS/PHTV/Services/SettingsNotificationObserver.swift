@@ -13,7 +13,6 @@ import AppKit
 final class SettingsNotificationObserver {
     static let shared = SettingsNotificationObserver()
     private var showSettingsTask: Task<Void, Never>?
-    private var createSettingsWindowTask: Task<Void, Never>?
 
     private init() {
         setupObservers()
@@ -26,18 +25,5 @@ final class SettingsNotificationObserver {
                 SettingsWindowHelper.openSettingsWindow()
             }
         }
-
-        createSettingsWindowTask = Task { @MainActor in
-            for await _ in NotificationCenter.default.notifications(named: NotificationName.createSettingsWindow) {
-                guard !Task.isCancelled else { break }
-                SettingsWindowHelper.openSettingsWindow()
-            }
-        }
     }
-
-}
-
-@MainActor
-func openSettingsWindow(with appState: AppState) {
-    SettingsWindowHelper.openSettingsWindow()
 }

@@ -159,6 +159,15 @@ private final class SparkleUpdaterDelegate: NSObject, SPUUpdaterDelegate {
         NSLog("[Sparkle] Will install update: %@", item.displayVersionString)
     }
 
+    /// PHTV comes back by itself after an update, usually while the person
+    /// types somewhere else. Only someone looking at its window gets it back.
+    nonisolated func updaterWillRelaunchApplication(_ updater: SPUUpdater) {
+        _ = updater
+        MainActor.assumeIsolated {
+            PHTVRestartNote.leave(showsSettings: NSApp.isActive && SettingsWindowHelper.isOpen)
+        }
+    }
+
     nonisolated func updater(_ updater: SPUUpdater,
                              willInstallUpdateOnQuit item: SUAppcastItem,
                              immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool {

@@ -20,19 +20,10 @@ private let phtvPermissionLaunchGracePeriod: TimeInterval = 12
     /// Shows the setup: from the start on a new Mac, at the permission step
     /// for someone who has seen the rest.
     func askPermission() {
-        NotificationCenter.default.post(name: NotificationName.showSettings, object: nil)
-
-        permissionGuidancePresentationTask?.cancel()
-        permissionGuidancePresentationTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(350))
-            guard !Task.isCancelled else { return }
-
-            var userInfo: [String: Any]?
-            if UserDefaults.standard.bool(forKey: UserDefaultsKey.onboardingCompleted) {
-                userInfo = [NotificationUserInfoKey.onboardingInitialStep: OnboardingView.permissionStepIndex]
-            }
-            NotificationCenter.default.post(name: NotificationName.showOnboarding, object: nil, userInfo: userInfo)
-        }
+        AppState.shared.requestedSetupStep = UserDefaults.standard.bool(forKey: UserDefaultsKey.onboardingCompleted)
+            ? OnboardingView.permissionStepIndex
+            : 0
+        SettingsWindowHelper.openSettingsAfterLaunch()
     }
 
     /// Asks at launch when the permission is missing, once the answer is sure.
@@ -56,6 +47,21 @@ private let phtvPermissionLaunchGracePeriod: TimeInterval = 12
                 }
             }
             self?.askPermission()
+        }
+    }
+
+    /// macOS can refuse the keyboard for a moment right after login, and PHTV
+    /// gets it a second later. Settings says what is wrong, so it opens only
+    /// for someone who still cannot type.
+    @nonobjc
+    func openSettingsIfTypingStaysOff() {
+        permissionGuidancePresentationTask?.cancel()
+        permissionGuidancePresentationTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(phtvPermissionLaunchGracePeriod))
+            guard !Task.isCancelled, let self,
+                  PHTVSecureInputService.isSessionOnConsole(),
+                  !self.currentTypingRuntimeHealthSnapshot().isTypingPermissionReady else { return }
+            SettingsWindowHelper.openSettingsWindow()
         }
     }
 

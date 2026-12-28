@@ -52,11 +52,22 @@ final class PHTVUpdateMaintenanceService: NSObject {
         ("RestoreIfInvalidWord", UserDefaultsKey.autoRestoreEnglishWord)
     ]
 
+    private static var currentBuild: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+    }
+
+    /// Another build ran before this one. Asked at launch, before the clean-up
+    /// notes that this one has run too.
+    static var isFirstLaunchAfterUpdate: Bool {
+        guard let lastRunBuild = UserDefaults.standard.string(forKey: lastMaintenanceBuildKey) else { return false }
+        return PHTVUpdateMaintenancePolicy.shouldRunMaintenance(lastRunBuild: lastRunBuild, currentBuild: currentBuild)
+    }
+
     /// Entry point, called once at launch. Cheap when nothing to do: a single
     /// UserDefaults read decides whether the background pass runs at all.
     class func runAfterUpdateIfNeeded() {
         let defaults = UserDefaults.standard
-        let currentBuild = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        let currentBuild = currentBuild
         let lastRunBuild = defaults.string(forKey: lastMaintenanceBuildKey)
 
         guard PHTVUpdateMaintenancePolicy.shouldRunMaintenance(

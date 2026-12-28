@@ -41,6 +41,9 @@ struct SettingsWindowContent: View {
             showDonatePopover = true
             appState.donatePopoverRequested = false
         }
+        .onChange(of: appState.requestedSetupStep) { _, _ in
+            showRequestedSetup()
+        }
         .task {
             isClosingSettingsWindow = false
             windowLifecycleToken = UUID()
@@ -58,10 +61,10 @@ struct SettingsWindowContent: View {
             appState.systemState.startLoginItemStatusMonitoring()
 
             // Check if onboarding should be shown (first launch)
-            checkAndShowOnboarding()
-        }
-        .task {
-            await observeShowOnboardingNotifications()
+            if !hasCompletedOnboarding, appState.requestedSetupStep == nil {
+                appState.requestedSetupStep = 0
+            }
+            showRequestedSetup()
         }
         .onDisappear {
             appState.flushPendingSettingsForWindowClose()
@@ -81,9 +84,7 @@ struct SettingsWindowContent: View {
                 let hasVisibleSettingsWindow = NSApp.windows.contains { window in
                     window.identifier?.rawValue.hasPrefix("settings") == true && window.isVisible
                 }
-                let isBackgroundLaunch = ProcessInfo.processInfo.arguments.contains(SettingsRelaunchPolicy.backgroundArgument)
-                let isActualClose = isClosingSettingsWindow || (!hasVisibleSettingsWindow && !isBackgroundLaunch)
-                guard isActualClose else { return }
+                guard isClosingSettingsWindow || !hasVisibleSettingsWindow else { return }
 
                 finalizeSettingsWindowClose()
             }
@@ -91,18 +92,6 @@ struct SettingsWindowContent: View {
         .onChange(of: appState.settingsWindowAlwaysOnTop) { _, _ in
             // Update window level when user toggles the setting
             updateSettingsWindowLevel()
-        }
-    }
-
-    @MainActor
-    private func observeShowOnboardingNotifications() async {
-        for await notification in NotificationCenter.default.notifications(named: NotificationName.showOnboarding) {
-            guard !Task.isCancelled else { return }
-            let requestedStep = notification.userInfo?[NotificationUserInfoKey.onboardingInitialStep] as? Int
-            onboardingInitialStep = requestedStep ?? 0
-            withAnimation(.easeInOut(duration: 0.3)) {
-                showOnboarding = true
-            }
         }
     }
 
@@ -197,6 +186,7 @@ struct SettingsWindowContent: View {
         pendingCloseTask = nil
         onboardingTask?.cancel()
         onboardingTask = nil
+        appState.requestedSetupStep = nil
         windowLifecycleToken = UUID()
 
         // Restore dock icon to user preference when settings closes.
@@ -225,18 +215,17 @@ struct SettingsWindowContent: View {
         // Closing preferences must not interrupt the input engine or status item.
     }
 
-    /// Check if onboarding should be shown (first time user)
-    private func checkAndShowOnboarding() {
-        if !hasCompletedOnboarding {
-            onboardingTask?.cancel()
-            // Small delay to ensure window is fully loaded
-            onboardingTask = Task { @MainActor in
-                try? await Task.sleep(for: .seconds(0.3))
-                guard !Task.isCancelled else { return }
-                onboardingInitialStep = 0
-                withAnimation(.easeInOut(duration: 0.3)) {
-                    showOnboarding = true
-                }
+    private func showRequestedSetup() {
+        guard appState.requestedSetupStep != nil else { return }
+        onboardingTask?.cancel()
+        // Small delay to ensure window is fully loaded
+        onboardingTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.3))
+            guard !Task.isCancelled, let step = appState.requestedSetupStep else { return }
+            appState.requestedSetupStep = nil
+            onboardingInitialStep = step
+            withAnimation(.easeInOut(duration: 0.3)) {
+                showOnboarding = true
             }
         }
     }

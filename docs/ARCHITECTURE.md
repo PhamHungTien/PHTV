@@ -136,6 +136,17 @@ bảng đặt cạnh System Settings và `PermissionGuideController` đi theo ng
 `SettingsBackupSchema`, `SettingsBackupService` và `MacroTransferCodec` sở hữu
 validation, codec, sao lưu và giao dịch persistence có journal/rollback.
 
+Cửa sổ Cài đặt chỉ mở khi có người mở PHTV. SwiftUI mặc định mở cửa sổ đầu tiên
+mỗi lần ứng dụng khởi động, trừ lúc đăng nhập máy, nên scene của cửa sổ này dùng
+`opensOnlyWhenAsked()` và PHTV tự quyết định:
+
+- `PHTVLaunchReason` phân biệt người dùng tự mở, macOS mở lúc đăng nhập, và PHTV
+  tự mở lại sau khi cập nhật hay được cấp quyền.
+- Trước khi thoát để mở lại, PHTV để lại `PHTVRestartNote`: cửa sổ đang dùng thì
+  lần chạy sau mở lại, còn không thì chạy lặng lẽ.
+- PHTV đang chạy mà được mở lần nữa: cửa sổ hiện khi PHTV được đưa ra trước, không
+  hiện khi bị mở trong nền (`open -g`).
+
 ## Khôi phục từ và persistence
 
 `InputMethodState` lưu công tắc và `AutoRestoreEnglishMode`; manager đồng bộ

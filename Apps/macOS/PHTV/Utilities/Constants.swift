@@ -197,7 +197,6 @@ enum NotificationName {
     static let runOnStartupChanged = NSNotification.Name("RunOnStartupChanged")
     static let applicationWillTerminate = NSNotification.Name("ApplicationWillTerminate")
     static let showSettings = NSNotification.Name("ShowSettings")
-    static let createSettingsWindow = NSNotification.Name("CreateSettingsWindow")
     static let phtvShowDockIcon = NSNotification.Name("PHTVShowDockIcon")
 
     // MARK: - UI Updates
@@ -207,7 +206,6 @@ enum NotificationName {
     static let showAboutTab = NSNotification.Name("ShowAboutTab")
     static let showMacroTab = NSNotification.Name("ShowMacroTab")
     static let showKeyboardCleaningTab = NSNotification.Name("ShowKeyboardCleaningTab")
-    static let showOnboarding = NSNotification.Name("ShowOnboarding")
     static let showConvertToolSheet = NSNotification.Name("ShowConvertToolSheet")
     static let openConvertToolSheet = NSNotification.Name("OpenConvertToolSheet")
     static let showConvertTool = NSNotification.Name("ShowConvertTool")
@@ -233,7 +231,6 @@ enum NotificationUserInfoKey {
     static let enabled = "enabled"
     static let macroId = "macroId"
     static let action = "action"
-    static let onboardingInitialStep = "onboardingInitialStep"
 }
 
 enum MacroUpdateAction {
