@@ -25,9 +25,9 @@ enum PHTVEventCallbackService {
     static func handle(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent, refcon: UnsafeMutableRawPointer?) -> Answer {
         let start = mach_absolute_time()
         if type == .keyDown { PHTVEventTapWatchdogService.noteMainTapKeyDown(timestamp: event.timestamp) }
-        let answer = autoreleasepool { answer(to: event, type: type, proxy: proxy) }
+        let result: Answer = autoreleasepool { answer(to: event, type: type, proxy: proxy) }
         PHTVCallbackLatencyMonitor.record(startedAt: start, type: type)
-        return answer
+        return result
     }
 
     // MARK: - Every event
