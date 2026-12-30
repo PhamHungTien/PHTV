@@ -99,6 +99,9 @@ struct SettingsView: View {
                     .font(.subheadline)
                     .foregroundStyle(.tertiary)
             }
+            // A sidebar cuts a text to one line unless it is told not to.
+            .lineLimit(4)
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
             .padding()
         } else {
@@ -170,6 +173,8 @@ struct SearchResultRow: View {
                     Text(L(key: item.title))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.primary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(item.tab.title)
                         .font(.caption)
                         .foregroundStyle(.tertiary)
