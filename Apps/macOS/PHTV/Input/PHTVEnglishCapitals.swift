@@ -42,7 +42,7 @@ enum PHTVEnglishCapitals {
             var (next, isCapital) = transition(
                 state: state, keyCode: keyCode, flags: pressed, uppercaseEnabled: isEnabled, uppercaseExcluded: isExcluded,
                 doubleSpacePeriodEnabled: settings.doubleSpacePeriod != 0)
-            if beginsSentence, isEnabled, !isExcluded, !isShortcut(pressed) {
+            if beginsSentence, isEnabled, !isExcluded, !pressed.hasOtherModifier {
                 if isLetterKey(keyCode) {
                     isCapital = isCapital || !isShifted && !pressed.contains(.maskAlphaShift)
                 } else if let ending = sentenceEnd(keyCode, isShifted: isShifted) {
@@ -67,7 +67,7 @@ enum PHTVEnglishCapitals {
         doubleSpacePeriodEnabled: Bool = false
     ) -> (nextState: PHTVEnglishUppercaseState, shouldForceUppercase: Bool) {
         guard uppercaseEnabled, !uppercaseExcluded else { return (.idle, false) }
-        if isShortcut(flags) { return (state, false) }
+        if flags.hasOtherModifier { return (state, false) }
         if doubleSpacePeriodEnabled, keyCode == KEY_SPACE, state.trailingSpace {
             return (PHTVEnglishUppercaseState(pending: true, needsSpaceConfirm: false, trailingSpace: true), false)
         }
@@ -102,9 +102,5 @@ enum PHTVEnglishCapitals {
     private static func isAroundSentence(_ keyCode: UInt16, isShifted: Bool) -> Bool {
         keyCode == KEY_QUOTE || keyCode == KEY_LEFT_BRACKET || keyCode == KEY_RIGHT_BRACKET
             || isShifted && (keyCode == KEY_9 || keyCode == KEY_0)
-    }
-
-    private static func isShortcut(_ flags: CGEventFlags) -> Bool {
-        PHTVEventContextBridgeService.hasOtherControlKey(withFlags: flags.rawValue)
     }
 }

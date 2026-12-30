@@ -63,7 +63,7 @@ enum PHTVEventCallbackService {
         case .keyDown:
             return keyDown(&key)
         case .keyUp:
-            if key.isPauseHeld { event.flags = key.flagsWithoutPauseKey }
+            if key.typesInPause { event.flags = key.flagsWithoutPauseKey }
             return pass
         case .flagsChanged:
             return modifierChanged(key)
@@ -98,10 +98,11 @@ enum PHTVEventCallbackService {
         }
 
         var pass: Answer { Unmanaged.passUnretained(event) }
-        var isVietnamese: Bool { settings.language != 0 }
+        /// What is typed with the pause key held down stays as it is.
+        var isVietnamese: Bool { settings.language != 0 && !isPaused }
         /// Some apps answer Accessibility late, or not while they are busy.
         var skipsAccessibility: Bool { app.prefersLowLatencyEventContext }
-        var hasOtherModifier: Bool { PHTVEventContextBridgeService.hasOtherControlKey(withFlags: flags.rawValue) }
+        var hasOtherModifier: Bool { flags.hasOtherModifier }
         /// Command and Control make it a command for the app, no text.
         var isCommand: Bool { flags.contains(.maskCommand) || flags.contains(.maskControl) }
         var isReturn: Bool { code == KEY_RETURN || code == KEY_ENTER }
@@ -114,12 +115,20 @@ enum PHTVEventCallbackService {
             PHTVUpperCaseExclusion.isExcluded(runtimeValue: settings.upperCaseExcludeScope, typingVietnamese: isVietnamese)
         }
 
-        var isPauseHeld: Bool {
-            PHTVModifierRuntimeStateService.pausePressedValue()
-                && PHTVHotkeyService.shouldStripPauseModifier(withFlags: flags.rawValue, pauseKeyCode: settings.pauseKey)
+        private var pauseKey: PHTVModifier? {
+            settings.pauseKeyEnabled == 0 ? nil : PHTVModifier(keyCode: UInt16(truncatingIfNeeded: settings.pauseKey))
+        }
+        /// Every event says itself which modifiers are down, so nothing is left
+        /// behind when nobody sees the pause key go up.
+        var isPaused: Bool { pauseKey.map(flags.contains) ?? false }
+        /// The key writes a letter or a sign, which the pause key must not
+        /// change. An arrow, or a key with Command, is a shortcut and keeps it.
+        var typesInPause: Bool {
+            guard let pauseKey, flags.contains(pauseKey), EngineMacroKeyMap.character(for: UInt32(code)) != 0 else { return false }
+            return PHTVModifier.allCases.allSatisfy { $0 == pauseKey || $0 == .shift || !flags.contains($0) }
         }
         var flagsWithoutPauseKey: CGEventFlags {
-            CGEventFlags(rawValue: PHTVHotkeyService.stripPauseModifier(forFlags: flags.rawValue, pauseKeyCode: settings.pauseKey))
+            CGEventFlags(rawValue: flags.rawValue & ~(pauseKey?.flag ?? 0))
         }
     }
 
@@ -161,16 +170,21 @@ enum PHTVEventCallbackService {
 
     // MARK: - A key goes down
 
+    private static let lastKeyWasVietnamese = OSAllocatedUnfairLock(initialState: true)
+
     private static func keyDown(_ key: inout Key) -> Answer {
+        // Fn makes a key of its own when it is pressed.
+        if key.code == KeyCode.globe { return key.pass }
         let settings = key.settings
-        // While the pause key is held it must not change what is typed. Real
-        // shortcuts keep it.
-        if key.isPauseHeld { key.event.flags = key.flagsWithoutPauseKey }
-        if settings.performLayoutCompat != 0 {
-            key.code = PHTVHotkeyService.convertEventToKeyboardLayoutCompatKeyCode(key.event, fallback: key.code)
+        if key.typesInPause { key.event.flags = key.flagsWithoutPauseKey }
+        if settings.performLayoutCompat != 0 { key.code = PHTVKeyboardLayout.usKeyCode(for: key.event, fallback: key.code) }
+
+        interruptModifiers()
+        if let action = shortcut(in: settings, where: { $0.isPressed(key: key.code, flags: key.flags) }) {
+            // One press is one action, however long the key stays down.
+            if key.event.getIntegerValueField(.keyboardEventAutorepeat) == 0 { PHTVRuntimeUIBridgeService.perform(action) }
+            return nil
         }
-        let convertHotkey = PHTVConvertToolHotkeyService.currentHotkey()
-        if isShortcutOfPHTV(key, convertHotkey: convertHotkey) { return nil }
 
         let isElsewhere = keysGoElsewhere(key.pid)
         let isInjectedText = PHTVInjectedTextService.isInjectedText(key.event)
@@ -178,24 +192,21 @@ enum PHTVEventCallbackService {
             bundleId: key.bundleId, pid: key.pid, skipAccessibility: key.skipsAccessibility)
         if focus.reset || isElsewhere || isInjectedText {
             PHTVEnglishCapitals.reset()
-            PHTVEngineSessionService.requestNewSessionInternal(allowUppercasePrime: false, preserveModifierState: true)
+            PHTVEngineSessionService.requestNewSessionInternal(allowUppercasePrime: false)
         }
-        let isText = !focus.bypass && !isInjectedText
-        let beginsSentence = isText && key.settings.upperCaseFirstChar != 0 && !key.isUppercaseExcluded && beginsSentence(with: key)
-
-        PHTVEventContextBridgeService.applyKeyDownModifierTracking(
-            forFlags: key.flags.rawValue,
-            restoreOnEscape: settings.restoreOnEscape,
-            customEscapeKey: settings.customEscapeKey,
-            switchHotkey: settings.switchKeyStatus,
-            switchHotkey2: settings.switchKey2Status,
-            convertHotkey: convertHotkey,
-            emojiEnabled: settings.enableEmojiHotkey,
-            emojiModifiers: settings.emojiHotkeyModifiers,
-            emojiHotkeyKeyCode: settings.emojiHotkeyKeyCode)
-
-        guard isText else { return key.pass }
-        guard key.isVietnamese else { return typeEnglish(&key, beginsSentence: beginsSentence) }
+        guard !focus.bypass, !isInjectedText else { return key.pass }
+        let beginsSentence = settings.upperCaseFirstChar != 0 && !key.isUppercaseExcluded && beginsSentence(with: key)
+        let isVietnamese = key.isVietnamese
+        let wasVietnamese = lastKeyWasVietnamese.withLock { last in
+            defer { last = isVietnamese }
+            return last
+        }
+        // Neither language knows what was typed in the other.
+        if isVietnamese != wasVietnamese {
+            if isVietnamese { engineForgetWord() } else { engineResetInputSession() }
+            PHTVKeyEventSenderService.forgetLetterLengths()
+        }
+        guard isVietnamese else { return typeEnglish(&key, beginsSentence: beginsSentence) }
         if beginsSentence { enginePrimeUpperCaseFirstChar() }
 
         // Another keyboard than ABC is on, and Vietnamese is not wanted there.
@@ -205,36 +216,23 @@ enum PHTVEventCallbackService {
         return typeVietnamese(key)
     }
 
-    /// Switching the language, converting the clipboard, the emoji picker.
-    private static func isShortcutOfPHTV(_ key: Key, convertHotkey: Int32) -> Bool {
-        let settings = key.settings
-        let action = PHTVEventContextBridgeService.processKeyDownHotkeyAndApplyState(
-            forKeyCode: key.code,
-            currentFlags: key.flags.rawValue,
-            switchHotkey: settings.switchKeyStatus,
-            switchHotkey2: settings.switchKey2Status,
-            convertHotkey: convertHotkey,
-            emojiEnabled: settings.enableEmojiHotkey,
-            emojiModifiers: settings.emojiHotkeyModifiers,
-            emojiHotkeyKeyCode: settings.emojiHotkeyKeyCode)
-        guard action != PHTVKeyDownHotkeyAction.none.rawValue else { return false }
-        // One press is one action, however long the key stays down.
-        if key.event.getIntegerValueField(.keyboardEventAutorepeat) != 0 { return true }
-        guard PHTVRuntimeUIBridgeService.handleKeyDownHotkeyActionFromRuntime(action) else { return false }
-        PHTVModifierRuntimeStateService.setLastFlagsValue(0)
-        PHTVModifierRuntimeStateService.setHasJustUsedHotKeyValue(true)
-        return true
-    }
+    /// The cursor may be where a sentence begins, and nobody has looked yet.
+    private static let mayBeginSentence = OSAllocatedUnfairLock(initialState: true)
+
+    static func setMayBeginSentence(_ mayBegin: Bool) { mayBeginSentence.withLock { $0 = mayBegin } }
 
     /// Whether the text before the cursor says that a sentence begins. Asked
-    /// once after the cursor has moved.
+    /// with the first letter after the cursor has moved.
     private static func beginsSentence(with key: Key) -> Bool {
-        PHTVEventContextBridgeService.shouldPrimeUppercaseOnKeyDown(
-            withFlags: key.flags.rawValue,
-            keyCode: key.code,
-            keyCharacter: EngineMacroKeyMap.character(for: UInt32(key.code) | (key.isShifted ? EngineBitMask.caps : 0)),
-            isNavigationKey: EngineInputClassification.isNavigationKey(key.code)
-        ) && !key.skipsAccessibility && PHTVFocusedText.beginsSentence()
+        let movesCursor = key.hasOtherModifier || key.code == KEY_TAB || EngineInputClassification.isNavigationKey(key.code)
+        let isText = !key.hasOtherModifier && key.code != KEY_SPACE && EngineMacroKeyMap.character(for: UInt32(key.code)) != 0
+        let asks = mayBeginSentence.withLock { mayBegin in
+            if movesCursor { mayBegin = true }
+            guard mayBegin, isText else { return false }
+            mayBegin = false
+            return true
+        }
+        return asks && !key.skipsAccessibility && PHTVFocusedText.beginsSentence()
     }
 
     // MARK: - English
@@ -333,73 +331,44 @@ enum PHTVEventCallbackService {
 
     // MARK: - Shift, Control, Option, Command, Fn
 
+    private static let modifiers = OSAllocatedUnfairLock(initialState: PHTVModifierPresses())
+
+    /// Another key or a click: the modifiers that are down belong to it.
+    static func interruptModifiers() { modifiers.withLock { $0.interrupt() } }
+
+    /// Switching the language, converting the clipboard, the emoji picker.
+    private static func shortcut(in settings: PHTVRuntimeSettings, where isPressed: (PHTVHotkey) -> Bool) -> PHTVHotkeyAction? {
+        let hotkeys: [(PHTVHotkey?, PHTVHotkeyAction)] = [
+            (PHTVHotkey(status: settings.switchKeyStatus), .switchLanguage),
+            (PHTVHotkey(status: settings.switchKey2Status), .switchLanguage),
+            (PHTVHotkey(status: PHTVConvertToolHotkeyService.currentHotkey()), .convertClipboard),
+            (settings.enableEmojiHotkey == 0 ? nil
+                : PHTVHotkey(pickerKeyCode: settings.emojiHotkeyKeyCode, modifiers: settings.emojiHotkeyModifiers), .openPicker),
+        ]
+        return hotkeys.first { hotkey, _ in hotkey.map { isPressed($0) } ?? false }?.1
+    }
+
+    /// The app always gets the event: it saw the key go down, so it must see it
+    /// go up.
     private static func modifierChanged(_ key: Key) -> Answer {
-        let settings = key.settings, flags = key.flags.rawValue
-        let lastFlags = PHTVModifierRuntimeStateService.lastFlagsValue()
-        guard let flagsBefore = PHTVHotkeyService.flagsBeforeRelease(ofKeyCode: key.code, flags: flags) else {
-            // A key that is reported down a second time is not a new press.
-            guard flags != lastFlags else { return key.pass }
-            let press = PHTVEventContextBridgeService.handleModifierPress(
-                withFlags: flags,
-                keyCode: key.code,
-                restoreOnEscape: settings.restoreOnEscape,
-                customEscapeKey: settings.customEscapeKey,
-                pauseKeyEnabled: settings.pauseKeyEnabled,
-                pauseKeyCode: settings.pauseKey,
-                currentLanguage: settings.language,
-                switchHotkey: settings.switchKeyStatus,
-                switchHotkey2: settings.switchKey2Status)
-            if press.shouldUpdateLanguage { PHTVEngineRuntimeFacade.setCurrentLanguage(press.language) }
-            return key.pass
-        }
+        let (code, flags, target) = (key.code, key.flags, key.pid)
+        let released = modifiers.withLock { $0.change(key: code, flags: flags, in: target) }
+        guard released != 0 else { return key.pass }
 
-        let convertHotkey = PHTVConvertToolHotkeyService.currentHotkey()
-        let release = PHTVEventContextBridgeService.handleModifierRelease(
-            oldFlags: flagsBefore,
-            newFlags: flags,
-            shortcutFlags: lastFlags,
-            keyCode: key.code,
-            restoreOnEscape: settings.restoreOnEscape,
-            customEscapeKey: settings.customEscapeKey,
-            switchHotkey: settings.switchKeyStatus,
-            switchHotkey2: settings.switchKey2Status,
-            convertHotkey: convertHotkey,
-            emojiEnabled: settings.enableEmojiHotkey,
-            emojiModifiers: settings.emojiHotkeyModifiers,
-            emojiKeyCode: settings.emojiHotkeyKeyCode,
-            tempOffSpellingEnabled: settings.tempOffSpelling,
-            tempOffEngineEnabled: settings.tempOffEngine,
-            pauseKeyEnabled: settings.pauseKeyEnabled,
-            pauseKeyCode: settings.pauseKey,
-            currentLanguage: settings.language)
-
-        // The key that gives the typed letters back was pressed on its own.
-        if release.shouldAttemptRestore, engineRestoreToRawKeys() {
+        let settings = key.settings
+        // The key that gives the typed letters back, pressed on its own.
+        if settings.restoreOnEscape != 0, let restoreKey = PHTVModifier(keyCode: UInt16(truncatingIfNeeded: settings.customEscapeKey)),
+           released & PHTVModifier.allFlags == restoreKey.flag, engineRestoreToRawKeys() {
             _ = PHTVCharacterOutputService.replaceWord(
                 with: engineHookResultSnapshot(), keyCode: KeyCode.noKey, endingWith: nil, in: prepareTarget(of: key),
                 settings: settings, skipAccessibility: key.skipsAccessibility)
-            // The app saw the key go down, so it must see it go up.
-            return key.pass
+        } else if let action = shortcut(in: settings, where: { $0.isPressed(released: released) }) {
+            PHTVRuntimeUIBridgeService.perform(action)
+        } else if settings.tempOffSpelling != 0, released & PHTVModifier.control.flag != 0 {
+            engineTempOffSpellChecking()
+        } else if settings.tempOffEngine != 0, released & PHTVModifier.command.flag != 0 {
+            engineTempOff()
         }
-        if release.shouldUpdateLanguage { PHTVEngineRuntimeFacade.setCurrentLanguage(release.language) }
-
-        if PHTVRuntimeUIBridgeService.handleModifierReleaseHotkeyActionFromRuntime(release.releaseAction) {
-            PHTVModifierRuntimeStateService.setHasJustUsedHotKeyValue(true)
-            let passes = PHTVHotkeyService.shouldPassThroughModifierReleaseEvent(
-                forReleaseAction: release.releaseAction,
-                switchHotkey: settings.switchKeyStatus,
-                switchHotkey2: settings.switchKey2Status,
-                convertHotkey: convertHotkey,
-                emojiEnabled: settings.enableEmojiHotkey,
-                emojiHotkeyKeyCode: settings.emojiHotkeyKeyCode)
-            return passes ? key.pass : nil
-        }
-        switch PHTVModifierReleaseAction(rawValue: release.releaseAction) {
-        case .tempOffSpelling: engineTempOffSpellChecking()
-        case .tempOffEngine: engineTempOff()
-        default: break
-        }
-        PHTVModifierRuntimeStateService.setHasJustUsedHotKeyValue(false)
         return key.pass
     }
 }

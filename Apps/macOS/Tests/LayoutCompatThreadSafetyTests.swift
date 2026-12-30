@@ -43,10 +43,7 @@ final class LayoutCompatThreadSafetyTests: XCTestCase {
             // Invalidate here so no main-queue prewarm can refill the cache
             // between the reset and the lookup below.
             PHTVCacheStateService.invalidateLayoutCache()
-            result = PHTVHotkeyService.convertEventToKeyboardLayoutCompatKeyCode(
-                event,
-                fallback: sentinel
-            )
+            result = PHTVKeyboardLayout.usKeyCode(for: event, fallback: sentinel)
             done.fulfill()
         }
         wait(for: [done], timeout: 5)
@@ -64,7 +61,7 @@ final class LayoutCompatThreadSafetyTests: XCTestCase {
         PHTVCacheStateService.invalidateLayoutCache()
         XCTAssertEqual(PHTVCacheStateService.cachedLayoutConversion(KEY_A), noValue)
 
-        PHTVHotkeyService.prewarmLayoutCompatCache()
+        PHTVKeyboardLayout.prewarm()
 
         XCTAssertNotEqual(
             PHTVCacheStateService.cachedLayoutConversion(KEY_A),
@@ -75,7 +72,7 @@ final class LayoutCompatThreadSafetyTests: XCTestCase {
 
     func testOffMainConversionUsesPrewarmedCacheValue() throws {
         PHTVCacheStateService.invalidateLayoutCache()
-        PHTVHotkeyService.prewarmLayoutCompatCache()
+        PHTVKeyboardLayout.prewarm()
 
         let cached = PHTVCacheStateService.cachedLayoutConversion(KEY_S)
         try XCTSkipIf(cached == noValue, "Layout did not resolve on this machine")
@@ -84,10 +81,7 @@ final class LayoutCompatThreadSafetyTests: XCTestCase {
         var result: UInt16 = 0
         let done = expectation(description: "off-main conversion returns cached value")
         DispatchQueue.global(qos: .userInteractive).async {
-            result = PHTVHotkeyService.convertEventToKeyboardLayoutCompatKeyCode(
-                event,
-                fallback: 0
-            )
+            result = PHTVKeyboardLayout.usKeyCode(for: event, fallback: 0)
             done.fulfill()
         }
         wait(for: [done], timeout: 5)

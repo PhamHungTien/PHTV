@@ -51,6 +51,14 @@ func engineInitialize() { shared.use { $0.vKeyInit() } }
 func engineStartNewSession() { shared.use { $0.startNewSession() } }
 /// The cursor is somewhere else: nothing typed before may be changed.
 func engineResetInputSession() { shared.use { $0.resetInputSession() } }
+/// The same, but a sentence still begins where it did.
+func engineForgetWord() {
+    shared.use {
+        let capitals = $0.capitals
+        $0.resetInputSession()
+        $0.capitals = capitals
+    }
+}
 func enginePrimeUpperCaseFirstChar() { shared.use { $0.vPrimeUpperCaseFirstChar() } }
 /// Off, or on again, for this word.
 func engineTempOffSpellChecking() { shared.use { $0.vTempOffSpellChecking() } }

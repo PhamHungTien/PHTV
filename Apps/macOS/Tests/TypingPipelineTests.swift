@@ -101,6 +101,8 @@ final class TypingPipelineTests: XCTestCase {
             { Runtime.setSwitchKeyStatus(settings.switchKeyStatus) },
             { Runtime.setSwitchKey2Status(settings.switchKey2Status) },
             { Runtime.setPauseKeyEnabled(settings.pauseKeyEnabled) },
+            { Runtime.setPauseKey(settings.pauseKey) },
+            { Runtime.setCustomEscapeKey(settings.customEscapeKey) },
             { Runtime.setOtherLanguageMode(settings.otherLanguage) },
             { Runtime.setFixRecommendBrowser(settings.fixRecommendBrowser) },
             { Runtime.setSendKeyStepByStepEnabled(stepByStep) },
@@ -117,7 +119,7 @@ final class TypingPipelineTests: XCTestCase {
         Runtime.setFixRecommendBrowser(1)
         TypingSimulator.loadDictionaries()
         PHTVKeyEventSenderService.initializeEventSource()
-        PHTVModifierRuntimeStateService.resetTransientHotkeyState(savedLanguage: 1)
+        PHTVEventCallbackService.interruptModifiers()
         // Whatever keyboard is on while the tests run.
         PHTVVietnameseInputMethodGuard.noteCurrentSource(composesVietnamese: false)
     }
@@ -397,13 +399,60 @@ final class TypingPipelineTests: XCTestCase {
     func testOptionGivesBackTheTypedLetters() {
         Setup().apply()
         engineInitialize()
-        let escapeKey = PHTVEngineRuntimeFacade.customEscapeKey()
-        defer { PHTVEngineRuntimeFacade.setCustomEscapeKey(escapeKey) }
         PHTVEngineRuntimeFacade.setCustomEscapeKey(58)
         let option = [Key(code: 58), Key(code: 58)]
         for app in ["com.apple.TextEdit", "com.google.Chrome"] {
             XCTAssertEqual(document(typing: TypingSimulator.keys("chaof") + option, in: app).text, "xin chaof", app)
             XCTAssertEqual(document(typing: TypingSimulator.keys("chaof ") + option, in: app).text, "xin chào ", app)
+        }
+    }
+
+    /// Held down, the pause key writes what is on the keys. The word before it
+    /// is finished then, and Vietnamese goes on after it.
+    func testThePauseKey() {
+        Setup().apply()
+        engineInitialize()
+        PHTVEngineRuntimeFacade.setPauseKeyEnabled(1)
+        PHTVEngineRuntimeFacade.setPauseKey(58)
+        func held(_ text: String) -> [Key] {
+            [Key(code: 58)] + TypingSimulator.keys(text).map {
+                var key = $0
+                key.modifiers = .maskAlternate
+                return key
+            } + [Key(code: 58)]
+        }
+        for escapeKey in [Int32(KEY_ESC), 58] {
+            // The same key can give the typed letters back. Vietnamese was
+            // off for good after that.
+            PHTVEngineRuntimeFacade.setCustomEscapeKey(escapeKey)
+            for app in ["com.apple.TextEdit", "com.google.Chrome"] {
+                let keys = TypingSimulator.keys("tie") + held("aas Dd") + TypingSimulator.keys("s tieengs ")
+                let field = document(typing: keys, in: app)
+                XCTAssertEqual(field.text, "xin tieaas Dds tiếng ", app)
+                XCTAssertFalse(field.keys.contains { $0.flags.contains(.maskAlternate) }, "Option-A writes å")
+                let alone = document(typing: TypingSimulator.keys("chaof") + held("") + TypingSimulator.keys(" tieengs"), in: app)
+                XCTAssertEqual(alone.text, "xin \(escapeKey == 58 ? "chaof" : "chào") tiếng", app)
+            }
+        }
+    }
+
+    /// Neither language changes letters that were typed in the other.
+    func testTheOtherLanguageStartsANewWord() {
+        Setup(macros: [MacroItem(shortcut: "btw", expansion: "by the way")]).apply()
+        engineInitialize()
+        PHTVEngineRuntimeFacade.setUseMacroInEnglishMode(1)
+        defer { PHTVEngineRuntimeFacade.setUseMacroInEnglishMode(0) }
+        for (first, second, text) in [("tie", "s ", "ties "), ("chaof", "s ", "chàos "), ("bt", "w ", "btw ")] {
+            for language: Int32 in [1, 0] {
+                PHTVEngineRuntimeFacade.setCurrentLanguage(language)
+                _ = document(typing: TypingSimulator.keys("x"), in: "com.apple.TextEdit")
+                let before = document(typing: TypingSimulator.keys(first), in: "com.apple.TextEdit").text
+                PHTVEngineRuntimeFacade.setCurrentLanguage(1 - language)
+                nextPID -= 1
+                let after = document(typing: TypingSimulator.keys(second), in: "com.apple.TextEdit", startsNewWord: false).text
+                let isEnglish = language == 0
+                XCTAssertEqual(before + after, "xin " + (isEnglish && first == "chaof" ? "chaof" : String(text.dropLast(2))) + "xin " + (isEnglish && second == "w " ? "ư " : second))
+            }
         }
     }
 

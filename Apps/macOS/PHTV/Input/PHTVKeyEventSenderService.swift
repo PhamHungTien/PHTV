@@ -37,7 +37,7 @@ struct PHTVPressedKey {
     }
 
     private static func character(of event: CGEvent, engineCode: CGKeyCode, flags: CGEventFlags) -> UInt16? {
-        guard !PHTVEventContextBridgeService.hasOtherControlKey(withFlags: flags.rawValue) else { return nil }
+        guard !flags.hasOtherModifier else { return nil }
         let character = EngineMacroKeyMap.character(
             for: UInt32(engineCode) | (isShifted(engineCode, flags: flags) ? EngineBitMask.caps : 0))
         guard character != 0 else { return nil }

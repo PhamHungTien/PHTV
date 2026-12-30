@@ -24,11 +24,8 @@ enum PHTVEngineSessionService {
 
     /// The cursor may be somewhere else now: forget the word that was typed,
     /// together with everything known about the place it was typed in.
-    /// - Parameters:
-    ///   - allowUppercasePrime: look whether a sentence begins there.
-    ///   - preserveModifierState: a key that is down now was pressed before, and
-    ///     its release is still to come.
-    static func requestNewSessionInternal(allowUppercasePrime: Bool, preserveModifierState: Bool = false) {
+    /// - Parameter allowUppercasePrime: look whether a sentence begins there.
+    static func requestNewSessionInternal(allowUppercasePrime: Bool) {
         PHTVFocusedPlace.forget()
         engineResetInputSession()
         PHTVKeyEventSenderService.forgetLetterLengths()
@@ -38,7 +35,6 @@ enum PHTVEngineSessionService {
             && !PHTVAppDetectionService.prefersLowLatencyEventContext(PHTVAppContextService.currentFrontmostBundleId())
             && PHTVFocusedText.beginsSentence()
         if beginsSentence { enginePrimeUpperCaseFirstChar() }
-        PHTVModifierRuntimeStateService.startNewSession(
-            pendingUppercasePrimeCheck: !beginsSentence, keepsModifiers: preserveModifierState)
+        PHTVEventCallbackService.setMayBeginSentence(!beginsSentence)
     }
 }

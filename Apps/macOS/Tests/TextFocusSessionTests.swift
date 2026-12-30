@@ -84,32 +84,4 @@ final class TextFocusSessionTests: XCTestCase {
         XCTAssertNil(budget.remaining(at: 100.011))
         XCTAssertNil(budget.remaining(at: 200))
     }
-
-    func testFocusResetPreservesHeldModifierUntilRelease() {
-        PHTVModifierRuntimeStateService.resetTransientHotkeyState(savedLanguage: 1)
-        defer { PHTVModifierRuntimeStateService.resetTransientHotkeyState(savedLanguage: 1) }
-        let option = CGEventFlags.maskAlternate.rawValue
-        let press = PHTVEventContextBridgeService.handleModifierPress(
-            withFlags: option, keyCode: 58,
-            restoreOnEscape: 0, customEscapeKey: 0,
-            pauseKeyEnabled: 1, pauseKeyCode: 58, currentLanguage: 1,
-            switchHotkey: 0, switchHotkey2: 0)
-        XCTAssertTrue(press.shouldUpdateLanguage)
-        XCTAssertEqual(press.language, 0)
-        PHTVEngineSessionService.requestNewSessionInternal(
-            allowUppercasePrime: false, preserveModifierState: true)
-        XCTAssertEqual(PHTVModifierRuntimeStateService.lastFlagsValue(), option)
-        XCTAssertTrue(PHTVModifierRuntimeStateService.pausePressedValue())
-        let release = PHTVEventContextBridgeService.handleModifierRelease(
-            oldFlags: PHTVModifierRuntimeStateService.lastFlagsValue(), newFlags: 0, keyCode: 58,
-            restoreOnEscape: 0, customEscapeKey: 0,
-            switchHotkey: 0, switchHotkey2: 0, convertHotkey: 0,
-            emojiEnabled: 0, emojiModifiers: 0, emojiKeyCode: 0,
-            tempOffSpellingEnabled: 0, tempOffEngineEnabled: 0,
-            pauseKeyEnabled: 1, pauseKeyCode: 58, currentLanguage: 0)
-        XCTAssertTrue(release.shouldUpdateLanguage)
-        XCTAssertEqual(release.language, 1)
-        XCTAssertFalse(PHTVModifierRuntimeStateService.pausePressedValue())
-    }
-
 }

@@ -68,7 +68,7 @@ private final class PHTVSessionRequestState: @unchecked Sendable {
 
     @objc(phtv_invalidateLayoutCache)
     class func phtv_invalidateLayoutCache() {
-        PHTVHotkeyService.invalidateLayoutCache()
+        PHTVKeyboardLayout.invalidate()
     }
 
     /// Remembers the language for the app in front. Call it with the change

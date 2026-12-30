@@ -31,7 +31,7 @@ enum PHTVInjectedTextService {
         // A keyboard has no process. Remote control programs do, but they send
         // the key the user pressed.
         guard pid > 0, keyCode == KEY_A || keyCode == KEY_SPACE,
-              !PHTVEventContextBridgeService.hasOtherControlKey(withFlags: event.flags.rawValue),
+              !event.flags.hasOtherModifier,
               let key = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: true) else {
             return false
         }

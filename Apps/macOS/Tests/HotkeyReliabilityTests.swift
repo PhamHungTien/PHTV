@@ -224,15 +224,21 @@ final class HotkeyReliabilityTests: XCTestCase {
 
         XCTAssertEqual(snapshot["emojiHotkeyKeyCode"]?.intValue, 0)
         XCTAssertEqual(defaults.integer(forKey: "vEmojiHotkeyKeyCode"), 0)
-        XCTAssertTrue(
-            PHTVHotkeyService.checkEmojiHotkey(
-                enabled: 1,
-                keycode: 0,
-                flags: UInt64(CGEventFlags.maskCommand.rawValue),
-                emojiModifiers: Int32(commandModifiers),
-                emojiHotkeyKeyCode: 0
-            )
-        )
+        XCTAssertEqual(PHTVHotkey(pickerKeyCode: 0, modifiers: Int32(commandModifiers))?.key, 0)
+    }
+
+    /// Issue #241: "Right Command" alone lost its side when PHTV started.
+    func testEmojiHotkeyKeepsTheSideOfASingleModifier() {
+        let defaults = UserDefaults.standard
+        let rightCommand = Int(NSEvent.ModifierFlags.command.rawValue | 0x0010)
+        defaults.set(true, forKey: "vEnableEmojiHotkey")
+        for (keyCode, expected) in [(Int(KeyCode.noKey), rightCommand), (Int(KeyCode.eKey), Int(NSEvent.ModifierFlags.command.rawValue))] {
+            defaults.set(rightCommand, forKey: "vEmojiHotkeyModifiers")
+            defaults.set(keyCode, forKey: "vEmojiHotkeyKeyCode")
+            PHTVManager.loadEmojiHotkeySettingsFromDefaults()
+            XCTAssertEqual(PHTVManager.runtimeSettingsSnapshot()["emojiHotkeyModifiers"]?.intValue, expected)
+            XCTAssertEqual(defaults.integer(forKey: "vEmojiHotkeyModifiers"), expected)
+        }
     }
 
     func testCarbonHotkeyRegistrationSupportsPrintableOptionCombos() {
@@ -252,85 +258,6 @@ final class HotkeyReliabilityTests: XCTestCase {
             PHTVCarbonHotkeyRegistration.canRegisterWithCarbon(
                 modifiers: [.option],
                 keyCode: KeyCode.noKey
-            )
-        )
-    }
-
-    func testModifierOnlySwitchReleasePassesThroughFlagsChangedEvent() {
-        let modifierOnlySwitchHotkey = Int32(bitPattern: 0x000009FE)
-        let emptyConvertHotkey = Int32(bitPattern: 0xFE0000FE)
-
-        XCTAssertTrue(
-            PHTVHotkeyService.shouldPassThroughModifierReleaseEvent(
-                forReleaseAction: PHTVModifierReleaseAction.switchLanguage.rawValue,
-                switchHotkey: modifierOnlySwitchHotkey,
-                switchHotkey2: emptyConvertHotkey,
-                convertHotkey: emptyConvertHotkey,
-                emojiEnabled: 0,
-                emojiHotkeyKeyCode: Int32(KeyCode.eKey)
-            )
-        )
-    }
-
-    func testKeyedSwitchReleaseStillConsumesEvent() {
-        let commandSpaceSwitchHotkey = Int32(bitPattern: 0x00000431)
-        let emptyConvertHotkey = Int32(bitPattern: 0xFE0000FE)
-
-        XCTAssertFalse(
-            PHTVHotkeyService.shouldPassThroughModifierReleaseEvent(
-                forReleaseAction: PHTVModifierReleaseAction.switchLanguage.rawValue,
-                switchHotkey: commandSpaceSwitchHotkey,
-                switchHotkey2: emptyConvertHotkey,
-                convertHotkey: emptyConvertHotkey,
-                emojiEnabled: 0,
-                emojiHotkeyKeyCode: Int32(KeyCode.eKey)
-            )
-        )
-    }
-
-    func testModifierOnlyEmojiReleasePassesThroughFlagsChangedEvent() {
-        let emptyConvertHotkey = Int32(bitPattern: 0xFE0000FE)
-
-        XCTAssertTrue(
-            PHTVHotkeyService.shouldPassThroughModifierReleaseEvent(
-                forReleaseAction: PHTVModifierReleaseAction.emojiPicker.rawValue,
-                switchHotkey: Int32(bitPattern: 0x00000431),
-                switchHotkey2: emptyConvertHotkey,
-                convertHotkey: emptyConvertHotkey,
-                emojiEnabled: 1,
-                emojiHotkeyKeyCode: Int32(bitPattern: 0x000000FE)
-            )
-        )
-    }
-
-    func testModifierOnlySecondarySwitchReleasePassesThroughFlagsChangedEvent() {
-        let modifierOnlySwitchHotkey = Int32(bitPattern: 0x000009FE)
-        let emptyHotkey = Int32(bitPattern: 0xFE0000FE)
-
-        XCTAssertTrue(
-            PHTVHotkeyService.shouldPassThroughModifierReleaseEvent(
-                forReleaseAction: PHTVModifierReleaseAction.switchLanguage.rawValue,
-                switchHotkey: emptyHotkey,
-                switchHotkey2: modifierOnlySwitchHotkey,
-                convertHotkey: emptyHotkey,
-                emojiEnabled: 0,
-                emojiHotkeyKeyCode: Int32(KeyCode.eKey)
-            )
-        )
-    }
-
-    func testKeyedSecondarySwitchReleaseStillConsumesEvent() {
-        let commandSpaceSwitchHotkey = Int32(bitPattern: 0x00000431)
-        let emptyHotkey = Int32(bitPattern: 0xFE0000FE)
-
-        XCTAssertFalse(
-            PHTVHotkeyService.shouldPassThroughModifierReleaseEvent(
-                forReleaseAction: PHTVModifierReleaseAction.switchLanguage.rawValue,
-                switchHotkey: emptyHotkey,
-                switchHotkey2: commandSpaceSwitchHotkey,
-                convertHotkey: emptyHotkey,
-                emojiEnabled: 0,
-                emojiHotkeyKeyCode: Int32(KeyCode.eKey)
             )
         )
     }

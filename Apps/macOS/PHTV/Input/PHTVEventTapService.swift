@@ -153,9 +153,7 @@ import os
 
     private static func resetTransientTapRuntimeState() {
         PHTVTextFocusSessionService.clear()
-        PHTVModifierRuntimeStateService.resetTransientHotkeyState(
-            savedLanguage: PHTVEngineRuntimeFacade.currentLanguage()
-        )
+        PHTVEventCallbackService.interruptModifiers()
         PHTVEnglishCapitals.reset()
     }
 
@@ -326,9 +324,8 @@ import os
         let monitor = NSEvent.addGlobalMonitorForEvents(
             matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
         ) { _ in
+            PHTVEventCallbackService.interruptModifiers()
             PHTVEngineSessionService.requestNewSessionInternal(allowUppercasePrime: true)
-            PHTVModifierRuntimeStateService.setSingleModifierSwitchPressedKeyValue(0)
-            PHTVModifierRuntimeStateService.setKeyPressedWhileSingleModifierHeldValue(false)
         }
         runtimeState.withLock { state in
             state.mouseClickMonitor = monitor

@@ -1,5 +1,6 @@
 import Carbon
 import CoreGraphics
+import os
 import XCTest
 @testable import PHTV
 
@@ -29,6 +30,9 @@ final class HotkeySequenceTests: XCTestCase {
 
     private var held: Set<Key> = []
     private var restore: [() -> Void] = []
+    private let actions = OSAllocatedUnfairLock<[PHTVHotkeyAction]>(initialState: [])
+    /// What reached the app.
+    private var events: [CGEvent] = []
 
     override func setUp() async throws {
         try await super.setUp()
@@ -53,16 +57,17 @@ final class HotkeySequenceTests: XCTestCase {
         Runtime.setPauseKeyEnabled(0)
         Runtime.setRestoreOnEscape(0)
         Runtime.setEmojiHotkeySettings(0, 0, 0)
-        PHTVModifierRuntimeStateService.resetTransientHotkeyState(savedLanguage: 1)
+        let actions = actions
+        actions.withLock { $0 = [] }
+        PHTVRuntimeUIBridgeService.testReceiver.withLock { $0 = { action in actions.withLock { $0.append(action) } } }
+        PHTVEventCallbackService.interruptModifiers()
         held = []
+        events = []
     }
 
     override func tearDown() async throws {
-        // A shortcut that fired switches the language on the next turn of the
-        // main actor. Let it, then put the settings back.
-        for _ in 0..<20 { await Task.yield() }
+        PHTVRuntimeUIBridgeService.testReceiver.withLock { $0 = nil }
         restore.forEach { $0() }
-        PHTVModifierRuntimeStateService.resetTransientHotkeyState(savedLanguage: 1)
         try await super.tearDown()
     }
 
@@ -72,26 +77,33 @@ final class HotkeySequenceTests: XCTestCase {
         held.reduce(CGEventFlags.maskNonCoalesced.rawValue) { $0 | $1.flags }
     }
 
+    /// Returns false when the app does not get the event.
     @discardableResult
-    private func send(_ type: CGEventType, _ keyCode: UInt16, isRepeat: Bool = false) -> Bool {
+    private func send(_ type: CGEventType, _ keyCode: UInt16, isRepeat: Bool = false, target: Int64 = 0) -> Bool {
         let event = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: type != .keyUp)!
         event.flags = CGEventFlags(rawValue: flags)
         event.setIntegerValueField(.eventSourceUserData, value: 0)
+        event.setIntegerValueField(.eventSourceUnixProcessID, value: 0)
         event.setIntegerValueField(.keyboardEventAutorepeat, value: isRepeat ? 1 : 0)
-        return PHTVEventCallbackService.handle(
+        event.setIntegerValueField(.eventTargetUnixProcessID, value: target)
+        let passes = PHTVEventCallbackService.handle(
             proxy: OpaquePointer(bitPattern: 1)!, type: type, event: event, refcon: nil) != nil
+        if passes { events.append(event) }
+        return passes
     }
 
-    private func press(_ key: Key) {
+    private func press(_ key: Key, target: Int64 = 0) {
         held.insert(key)
-        send(.flagsChanged, key.rawValue)
+        XCTAssertTrue(send(.flagsChanged, key.rawValue, target: target))
     }
 
-    /// Whether letting go of the key switched the language.
-    private func release(_ key: Key) -> Bool {
+    /// What letting go of the key did. The app must see it in any case, or the
+    /// modifier stays down there.
+    private func release(_ key: Key, target: Int64 = 0) -> PHTVHotkeyAction? {
         held.remove(key)
-        send(.flagsChanged, key.rawValue)
-        return PHTVModifierRuntimeStateService.hasJustUsedHotKeyValue()
+        actions.withLock { $0 = [] }
+        XCTAssertTrue(send(.flagsChanged, key.rawValue, target: target))
+        return actions.withLock { $0.first }
     }
 
     private func tap(_ keyCode: Int) {
@@ -105,8 +117,8 @@ final class HotkeySequenceTests: XCTestCase {
         for (first, second) in [(Key.control, Key.shift), (.shift, .control)] {
             press(.control)
             press(.shift)
-            XCTAssertTrue(release(first))
-            XCTAssertFalse(release(second))
+            XCTAssertEqual(release(first), .switchLanguage)
+            XCTAssertNil(release(second))
         }
     }
 
@@ -114,17 +126,24 @@ final class HotkeySequenceTests: XCTestCase {
         press(.capsLock)
         press(.control)
         press(.shift)
-        XCTAssertTrue(release(.shift))
-        XCTAssertFalse(release(.control))
-        XCTAssertFalse(release(.capsLock))
+        XCTAssertEqual(release(.shift), .switchLanguage)
+        XCTAssertNil(release(.control))
+        XCTAssertNil(release(.capsLock))
     }
 
     func testAKeyReportedTwiceIsPressedOnce() {
         press(.control)
         press(.shift)
         send(.flagsChanged, Key.shift.rawValue)
-        XCTAssertTrue(release(.shift))
-        XCTAssertFalse(release(.control))
+        XCTAssertEqual(release(.shift), .switchLanguage)
+        XCTAssertNil(release(.control))
+        // Neither does the second report make a new press after a key.
+        press(.control)
+        press(.shift)
+        tap(kVK_ANSI_T)
+        send(.flagsChanged, Key.shift.rawValue)
+        XCTAssertNil(release(.shift))
+        XCTAssertNil(release(.control))
     }
 
     /// Command is let go first: Control and Shift are still down, but only
@@ -138,9 +157,9 @@ final class HotkeySequenceTests: XCTestCase {
                 press(.shift)
                 press(.command)
                 tap(kVK_ANSI_4)
-                XCTAssertFalse(release(first), "\(first) first")
-                XCTAssertFalse(release(second), "\(first), \(second)")
-                XCTAssertFalse(release(third), "\(first), \(second), \(third)")
+                XCTAssertNil(release(first), "\(first) first")
+                XCTAssertNil(release(second), "\(first), \(second)")
+                XCTAssertNil(release(third), "\(first), \(second), \(third)")
             }
         }
     }
@@ -150,22 +169,30 @@ final class HotkeySequenceTests: XCTestCase {
         for shortcut in [Self.rightCommandAlone, Int32(kVK_RightCommand)] {
             PHTVEngineRuntimeFacade.setSwitchKeyStatus(shortcut)
             press(.rightCommand)
-            XCTAssertTrue(release(.rightCommand))
+            XCTAssertEqual(release(.rightCommand), .switchLanguage)
 
             press(.rightCommand)
             tap(kVK_ANSI_C)
-            XCTAssertFalse(release(.rightCommand))
+            XCTAssertNil(release(.rightCommand))
 
             press(.rightCommand)
-            XCTAssertTrue(release(.rightCommand), "the shortcut before must not use up the next press")
+            XCTAssertEqual(release(.rightCommand), .switchLanguage, "the shortcut before must not use up the next press")
 
             press(.rightCommand)
             press(.shift)
-            XCTAssertFalse(release(.shift))
-            XCTAssertFalse(release(.rightCommand))
+            XCTAssertNil(release(.shift))
+            XCTAssertNil(release(.rightCommand))
 
             press(.rightCommand)
-            XCTAssertTrue(release(.rightCommand), "nor must another modifier")
+            XCTAssertEqual(release(.rightCommand), .switchLanguage, "nor must another modifier")
+
+            // The other one, or both.
+            press(.command)
+            XCTAssertNil(release(.command))
+            press(.command)
+            press(.rightCommand)
+            XCTAssertNil(release(.command))
+            XCTAssertNil(release(.rightCommand))
         }
     }
 
@@ -174,10 +201,66 @@ final class HotkeySequenceTests: XCTestCase {
         press(.control)
         press(.shift)
         tap(kVK_ANSI_T)
-        XCTAssertFalse(release(.shift))
-        XCTAssertFalse(release(.control))
+        XCTAssertNil(release(.shift))
+        XCTAssertNil(release(.control))
         press(.control)
-        XCTAssertTrue(release(.control))
+        XCTAssertEqual(release(.control), .switchLanguage)
+    }
+
+    func testAClickOrAnotherAppInBetweenIsNoShortcut() {
+        press(.control)
+        press(.shift)
+        PHTVEventCallbackService.interruptModifiers()
+        XCTAssertNil(release(.shift))
+        XCTAssertNil(release(.control))
+
+        press(.control, target: 4_100_001)
+        press(.shift, target: 4_100_001)
+        XCTAssertNil(release(.shift, target: 4_100_002))
+        XCTAssertNil(release(.control, target: 4_100_002))
+    }
+
+    /// The word typed last gets a new session while the keys are down, which
+    /// says nothing about them.
+    func testANewWordDoesNotUndoAShortcut() {
+        press(.control)
+        press(.shift)
+        PHTVEngineSessionService.requestNewSessionInternal(allowUppercasePrime: false)
+        XCTAssertEqual(release(.shift), .switchLanguage)
+        XCTAssertNil(release(.control))
+    }
+
+    /// Secure Input swallows keys: PHTV may never see one go up.
+    func testAReleaseNobodySawDoesNoHarm() {
+        PHTVEngineRuntimeFacade.setSwitchKeyStatus(Int32(0x0100 | kVK_Space))
+        press(.control)
+        held = []
+        XCTAssertTrue(send(.keyDown, UInt16(kVK_Space)), "a plain space is no shortcut")
+        PHTVEngineRuntimeFacade.setSwitchKeyStatus(Self.controlShift)
+        press(.control)
+        held = []
+        press(.shift)
+        XCTAssertNil(release(.shift))
+        press(.control)
+        press(.shift)
+        XCTAssertEqual(release(.shift), .switchLanguage)
+    }
+
+    func testThePickerOpensWithTheChosenSideOnly() {
+        // Recorded as "Right Command" alone.
+        PHTVEngineRuntimeFacade.setEmojiHotkeySettings(1, Int32(CGEventFlags.maskCommand.rawValue | 0x0010), Int32(KeyCode.noKey))
+        press(.rightCommand)
+        XCTAssertEqual(release(.rightCommand), .openPicker)
+        press(.command)
+        XCTAssertNil(release(.command))
+        // Fn has one side.
+        PHTVEngineRuntimeFacade.setEmojiHotkeySettings(1, Int32(CGEventFlags.maskSecondaryFn.rawValue), Int32(KeyCode.noKey))
+        press(.fn)
+        send(.keyDown, KeyCode.globe)
+        XCTAssertEqual(release(.fn), .openPicker)
+        press(.fn)
+        tap(kVK_UpArrow)
+        XCTAssertNil(release(.fn))
     }
 
     // MARK: - Modifiers with a key
@@ -186,35 +269,85 @@ final class HotkeySequenceTests: XCTestCase {
     func testAShortcutWithAKeyWaitsForThatKey() {
         PHTVEngineRuntimeFacade.setSwitchKeyStatus(Int32(0x0100))
         press(.control)
-        XCTAssertFalse(release(.control))
+        XCTAssertNil(release(.control))
         press(.control)
         XCTAssertFalse(send(.keyDown, UInt16(kVK_ANSI_A)), "the app must not get the key")
-        XCTAssertFalse(release(.control))
+        XCTAssertEqual(actions.withLock { $0 }, [.switchLanguage])
+        XCTAssertNil(release(.control))
+        press(.control)
+        press(.shift)
+        XCTAssertTrue(send(.keyDown, UInt16(kVK_ANSI_A)), "Control-Shift-A is another shortcut")
+        XCTAssertNil(release(.shift))
+        XCTAssertNil(release(.control))
     }
 
-    func testHoldingAShortcutSwitchesOnce() async {
+    func testHoldingAShortcutSwitchesOnce() {
         PHTVEngineRuntimeFacade.setSwitchKeyStatus(Int32(0x0100 | kVK_Space))
         press(.control)
-        for _ in 0..<5 {
-            XCTAssertFalse(send(.keyDown, UInt16(kVK_Space), isRepeat: true), "the app must not get the key")
+        for isRepeat in [false, true, true, true] {
+            XCTAssertFalse(send(.keyDown, UInt16(kVK_Space), isRepeat: isRepeat), "the app must not get the key")
         }
-        for _ in 0..<20 { await Task.yield() }
-        XCTAssertEqual(PHTVEngineRuntimeFacade.currentLanguage(), 0)
+        XCTAssertEqual(actions.withLock { $0 }, [.switchLanguage])
+        XCTAssertNil(release(.control))
+    }
+
+    /// macOS marks F-keys and arrows with Fn, whether it is down or not.
+    func testFKeysNeedNoFn() {
+        PHTVEngineRuntimeFacade.setEmojiHotkeySettings(1, Int32(CGEventFlags.maskCommand.rawValue), Int32(kVK_ANSI_E))
+        for stored in [Int32(kVK_F12), Int32(0x1000 | kVK_F12)] {
+            PHTVEngineRuntimeFacade.setSwitchKeyStatus(stored)
+            for down in [[], [Key.fn]] {
+                held = Set(down)
+                actions.withLock { $0 = [] }
+                XCTAssertFalse(send(.keyDown, UInt16(kVK_F12)))
+                XCTAssertEqual(actions.withLock { $0 }, [.switchLanguage])
+            }
+        }
+        held = [.rightCommand]
+        XCTAssertFalse(send(.keyDown, UInt16(kVK_ANSI_E)))
+        XCTAssertEqual(actions.withLock { $0.last }, .openPicker)
+        held = [.command, .option]
+        XCTAssertTrue(send(.keyDown, UInt16(kVK_ANSI_E)))
+    }
+
+    func testNoShortcutIsSet() {
+        XCTAssertNil(PHTVHotkey(status: Self.none))
+        XCTAssertNil(PHTVHotkey(status: Int32(KeyCode.noKey)))
+        XCTAssertNil(PHTVHotkey(pickerKeyCode: Int32(kVK_ANSI_E), modifiers: 0))
+        PHTVEngineRuntimeFacade.setSwitchKeyStatus(Self.none)
+        press(.control)
+        press(.shift)
+        XCTAssertNil(release(.control))
+        XCTAssertNil(release(.shift))
     }
 
     // MARK: - Pause key
 
-    func testVietnameseComesBackAfterTypingWithThePauseKey() {
+    /// The modifiers the app gets with a key.
+    private func flags(of keyCode: Int) -> CGEventFlags {
+        events = []
+        tap(keyCode)
+        return events.first?.flags ?? []
+    }
+
+    func testThePauseKeyWritesPlainLetters() {
         PHTVEngineRuntimeFacade.setCurrentLanguage(1)
         PHTVEngineRuntimeFacade.setPauseKeyEnabled(1)
-        PHTVEngineRuntimeFacade.setPauseKey(58)
+        PHTVEngineRuntimeFacade.setPauseKey(Int32(KeyCode.leftOption))
         press(.option)
-        XCTAssertEqual(PHTVEngineRuntimeFacade.currentLanguage(), 0)
-        tap(kVK_ANSI_A)
-        tap(kVK_ANSI_S)
-        XCTAssertEqual(PHTVEngineRuntimeFacade.currentLanguage(), 0)
-        _ = release(.option)
+        XCTAssertFalse(flags(of: kVK_ANSI_A).contains(.maskAlternate), "Option-A would write å")
+        press(.shift)
+        let capital = flags(of: kVK_ANSI_P)
+        XCTAssertTrue(capital.contains(.maskShift))
+        XCTAssertFalse(capital.contains(.maskAlternate), "Option-Shift-P would write ∏")
+        XCTAssertNil(release(.shift))
+        // These are shortcuts: a word to the left, a whole word away.
+        XCTAssertTrue(flags(of: kVK_LeftArrow).contains(.maskAlternate))
+        XCTAssertTrue(flags(of: kVK_Delete).contains(.maskAlternate))
+        press(.command)
+        XCTAssertTrue(flags(of: kVK_ANSI_V).contains(.maskAlternate))
+        XCTAssertNil(release(.command))
+        XCTAssertNil(release(.option))
         XCTAssertEqual(PHTVEngineRuntimeFacade.currentLanguage(), 1)
-        XCTAssertFalse(PHTVModifierRuntimeStateService.pausePressedValue())
     }
 }
