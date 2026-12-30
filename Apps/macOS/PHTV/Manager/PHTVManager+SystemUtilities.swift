@@ -117,7 +117,7 @@ func phtvShouldTreatTCCEntryAsCorrupt(
         var converted = false
 
         if let html = htmlString {
-            htmlString = convertTextWithEngine(html)
+            htmlString = PHTVConvertToolTextConversionService.convertHTML(html)
             converted = true
         }
         if let raw = rawString {
