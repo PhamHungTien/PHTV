@@ -118,7 +118,7 @@ enum PHTVKeyEventSenderService {
     ) -> (down: CGEvent, up: CGEvent)? {
         guard let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),
               let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false) else { return nil }
-        let flags = down.flags.union(flags).union(.maskNonCoalesced).subtracting(.maskSecondaryFn)
+        let flags = modifiers(of: down, adding: flags)
         let keyboardType = target.keyboardType
         for event in [down, up] {
             event.flags = flags
@@ -131,8 +131,16 @@ enum PHTVKeyEventSenderService {
         return (down, up)
     }
 
+    /// The modifiers of a new event are those asked for and no others. A source
+    /// goes on with those of the last key it posted: after Option and an arrow,
+    /// the next Backspace would delete a whole word.
+    static func modifiers(of event: CGEvent, adding flags: CGEventFlags) -> CGEventFlags {
+        event.flags.intersection(.maskNumericPad).union(flags).union(.maskNonCoalesced)
+    }
+
     private static func press(_ key: CGKeyCode, adding flags: CGEventFlags = []) {
-        guard let source = source.withLockUnchecked({ $0 }),
+        // For the same reason a key with modifiers has a source to itself.
+        guard let source = flags.isEmpty ? source.withLockUnchecked({ $0 }) : CGEventSource(stateID: .privateState),
               let events = events(key, adding: flags, writing: nil, source: source) else { return }
         post(events.down)
         post(events.up)
@@ -317,7 +325,7 @@ enum PHTVKeyEventSenderService {
     }
 
     static func sendPasteShortcut() -> Bool {
-        guard let source = source.withLockUnchecked({ $0 }),
+        guard let source = CGEventSource(stateID: .privateState),
               let command = events(KeyCode.leftCommand, adding: .maskCommand, writing: nil, source: source),
               let paste = events(KeyCode.vKey, adding: .maskCommand, writing: nil, source: source) else { return false }
         command.up.flags = []
