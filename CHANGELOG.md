@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.28] - 2026-12-31
+
 Cửa sổ Cài đặt được sắp xếp lại cho gọn và dễ tìm. Không bỏ tính năng nào.
 
 **Cài đặt**

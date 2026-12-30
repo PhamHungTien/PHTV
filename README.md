@@ -80,6 +80,7 @@ Engine xử lý dữ liệu gõ **offline trên máy** và không gửi nội du
 - **Engine offline** - Telex/VNI, macro và từ điển chạy trực tiếp trên máy; tính năng mạng tùy chọn được công khai rõ
 - **Telex, VNI, Simple Telex** - Đầy đủ các phương pháp gõ phổ biến
 - **Nhiều bảng mã** - Unicode, TCVN3 (ABC), VNI Windows, Unicode tổ hợp, CP1258
+- **Chuyển đổi bảng mã** - Đưa tài liệu cũ gõ bằng TCVN3, VNI về Unicode và ngược lại, tự nhận ra bảng mã của văn bản
 - **Native macOS** - Giao diện SwiftUI hiện đại, hỗ trợ Dark Mode
 
 ### Gõ thông minh
