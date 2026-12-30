@@ -25,6 +25,19 @@ final class KeyEventModifierTests: XCTestCase {
         }
     }
 
+    /// macOS marks what a program types. PHTV types text on the key "a": without
+    /// the mark that was the "a" still held down, and never reached the app.
+    func testMacOSCanTellTheKeysOfPHTVFromTheKeyboard() throws {
+        for code in [CGKeyCode(KEY_A), KeyCode.delete, KeyCode.leftArrow] {
+            let key = try XCTUnwrap(CGEvent(
+                keyboardEventSource: CGEventSource(stateID: .privateState), virtualKey: code, keyDown: true))
+            XCTAssertTrue(key.flags.contains(.madeByProgram), "macOS uses another mark now, key \(code)")
+            for flags in [CGEventFlags(), .maskShift, .maskAlternate] {
+                XCTAssertTrue(PHTVKeyEventSenderService.modifiers(of: key, adding: flags).contains(.madeByProgram), "key \(code)")
+            }
+        }
+    }
+
     func testAnArrowStaysAnArrow() throws {
         let arrow = try XCTUnwrap(CGEvent(
             keyboardEventSource: CGEventSource(stateID: .privateState), virtualKey: KeyCode.leftArrow, keyDown: true))
@@ -33,4 +46,9 @@ final class KeyEventModifierTests: XCTestCase {
             PHTVKeyEventSenderService.modifiers(of: arrow, adding: .maskAlternate),
             [.maskNumericPad, .maskAlternate, .maskNonCoalesced])
     }
+}
+
+extension CGEventFlags {
+    /// Has no name in the SDK. A key of the keyboard does not have it.
+    static let madeByProgram = CGEventFlags(rawValue: 0x2000_0000)
 }

@@ -20,6 +20,7 @@ final class TypingPipelineTests: XCTestCase {
         /// as address bars and spreadsheets do.
         var completes = false
         private(set) var keys: [(code: UInt16, flags: CGEventFlags)] = []
+        private var keysDown: Set<UInt16> = []
 
         init(_ text: String, deletesMarksWithLetter: Bool = false) {
             units = Array(text.utf16)
@@ -38,8 +39,15 @@ final class TypingPipelineTests: XCTestCase {
         }
 
         func receive(_ event: CGEvent, _ type: CGEventType) {
-            guard type == .keyDown else { return }
             let code = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
+            guard type == .keyDown else {
+                keysDown.remove(code)
+                return
+            }
+            // A key that goes down again while it is down is one that the user
+            // holds: macOS shows its accents and types nothing. It can tell that
+            // from what a program types on the same key.
+            guard keysDown.insert(code).inserted || event.flags.contains(.madeByProgram) else { return }
             keys.append((code, event.flags))
             let isShifted = event.flags.contains(.maskShift) || event.flags.contains(.maskAlphaShift) && isLetterKey(code)
             switch code {
@@ -135,7 +143,7 @@ final class TypingPipelineTests: XCTestCase {
 
     private func document(
         typing keys: [Key], in app: String, startsNewWord: Bool = true, completes: Bool = false, capsLock: Bool = false,
-        sending: @escaping (CGEvent) -> Void = { _ in }
+        rollsOver: Bool = false, sending: @escaping (CGEvent) -> Void = { _ in }
     ) -> TextField {
         nextPID += 1
         let field = TextField("xin ", deletesMarksWithLetter: PHTVAppDetectionService.containsUnicodeCompound(app))
@@ -148,6 +156,9 @@ final class TypingPipelineTests: XCTestCase {
         }
         if startsNewWord { PHTVEngineSessionService.requestNewSessionInternal(allowUppercasePrime: false) }
         var isOptionDown = false
+        /// Lets go of the last key.
+        var release: () -> Void = {}
+        var lastCode: UInt16?
         for key in keys {
             PHTVAppContextService.updateFrontmostBundleCache(app)
             PHTVCacheStateService.setTestBundleId(app, forPID: nextPID)
@@ -159,13 +170,15 @@ final class TypingPipelineTests: XCTestCase {
                     proxy: OpaquePointer(bitPattern: 1)!, type: .flagsChanged, event: event, refcon: nil)
                 continue
             }
-            for type in [CGEventType.keyDown, .keyUp] {
+            let pid = nextPID
+            func send(_ type: CGEventType) {
                 let event = CGEvent(keyboardEventSource: nil, virtualKey: key.code, keyDown: type == .keyDown)!
                 event.flags = key.modifiers.union(key.isShifted ? .maskShift : []).union(capsLock ? .maskAlphaShift : [])
+                    .union(key.text == nil ? [] : .madeByProgram)
                 let character = key.character(capsLock: capsLock)
                 var text = key.text.map { Array($0.utf16) } ?? (character == 0 ? [] : [character])
                 if !text.isEmpty { event.keyboardSetUnicodeString(stringLength: text.count, unicodeString: &text) }
-                event.setIntegerValueField(.eventTargetUnixProcessID, value: Int64(nextPID))
+                event.setIntegerValueField(.eventTargetUnixProcessID, value: Int64(pid))
                 // A keyboard has no process, a program that types has one.
                 if key.text == nil { event.setIntegerValueField(.eventSourceUnixProcessID, value: 0) }
                 if PHTVEventCallbackService.handle(
@@ -173,7 +186,14 @@ final class TypingPipelineTests: XCTestCase {
                     field.receive(event, type)
                 }
             }
+            // Fast typists press a key before they let go of the last one.
+            if !rollsOver || lastCode == key.code { release(); release = {} }
+            send(.keyDown)
+            release()
+            release = { send(.keyUp) }
+            lastCode = key.code
         }
+        release()
         return field
     }
 
@@ -191,7 +211,9 @@ final class TypingPipelineTests: XCTestCase {
         }
     }
 
-    private func check(_ setup: Setup, in app: String, rounds: Int, stepByStep: Bool = false, codeTable: Int = 0) {
+    private func check(
+        _ setup: Setup, in app: String, rounds: Int, stepByStep: Bool = false, codeTable: Int = 0, rollsOver: Bool = false
+    ) {
         setup.apply()
         engineInitialize()
         PHTVEngineRuntimeFacade.setSendKeyStepByStepEnabled(stepByStep)
@@ -200,7 +222,7 @@ final class TypingPipelineTests: XCTestCase {
             let keys = TypingSimulator.randomKeys(vni: setup.inputType == 1, count: 24, using: &generator)
             let expected = (try? TypingSimulator.type(keys, after: "xin ", capsLock: setup.capsLock)) ?? "?"
             PHTVEngineRuntimeFacade.setCurrentCodeTable(Int32(codeTable))
-            let field = document(typing: keys, in: app, capsLock: setup.capsLock)
+            let field = document(typing: keys, in: app, capsLock: setup.capsLock, rollsOver: rollsOver)
             PHTVEngineRuntimeFacade.setCurrentCodeTable(0)
             // Some apps get the letters of table 3 in one piece.
             let isRight = codeTable == 3
@@ -242,6 +264,23 @@ final class TypingPipelineTests: XCTestCase {
                 check(setup, in: app, rounds: isTerminal ? 1 : rounds)
             }
             check(Setup(name: "step by step", macros: macros), in: app, rounds: isTerminal ? 1 : rounds, stepByStep: true)
+            check(Setup(name: "the last key still down", macros: macros), in: app, rounds: isTerminal ? 1 : rounds, rollsOver: true)
+        }
+    }
+
+    /// PHTV types text on the key "a", which may be the one still held down
+    /// when the key for its tone comes: "barn" was "ản" in 3.7.26.
+    func testAKeyMayStillBeDownWhenTheNextOneComes() {
+        Setup().apply()
+        engineInitialize()
+        for app in ["com.apple.TextEdit", "com.google.Chrome", "com.vng.zalo", "com.anthropic.claudefordesktop", "com.microsoft.VSCode"] {
+            for (keys, text) in [
+                ("barn mowis", "bản mới"), ("chuaw", "chưa"), ("quas", "quá"), ("dduaw", "đưa"), ("vuawf phast", "vừa phát"),
+                ("khawsc", "khắc"), ("tari nafo haxy", "tải nào hãy"), ("aans", "ấn"),
+            ] {
+                let field = document(typing: TypingSimulator.keys(keys + " "), in: app, rollsOver: true)
+                XCTAssertEqual(field.text, "xin " + text + " ", app)
+            }
         }
     }
 

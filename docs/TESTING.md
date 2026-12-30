@@ -132,6 +132,10 @@ Dùng [COMPATIBILITY.md](COMPATIBILITY.md) và ghi lại:
 - phiên bản macOS, chip và keyboard layout;
 - Telex, VNI và Simple Telex;
 - chữ thường, Shift, Caps Lock, Backspace, Space và dấu câu;
+- **gõ tay thật nhanh**, phím sau bấm khi chưa nhả phím trước, nhất là "a" rồi tới
+  phím dấu ("bản", "chưa", "quá", "đưa"). Công cụ gõ tự động nhả từng phím một nên
+  không bao giờ thấy lỗi ở đây: bản 3.7.26 phải thu hồi vì vậy;
+- mở Spotlight, gõ vài chữ, ẩn đi rồi gõ tiếp vào ứng dụng cũ;
 - Terminal/CLI, trình duyệt, IDE, ứng dụng chat và editor đặc biệt;
 - mất/khôi phục quyền Accessibility và event tap;
 - cấp quyền lần đầu theo bảng hướng dẫn trên macOS 27.3 trở lên và trên một bản
@@ -140,6 +144,18 @@ Dùng [COMPATIBILITY.md](COMPATIBILITY.md) và ghi lại:
 - mở PHTV ngay trong DMG: PHTV đề nghị chuyển vào Applications;
 - Control+V/PHTV Picker khi mở đóng nhanh;
 - cập nhật Sparkle từ bản public trước đó.
+
+macOS ghi lại việc chuyển từng phím tới ứng dụng (không ghi là phím gì). Trong lúc
+gõ thử, xem nhật ký:
+
+```bash
+/usr/bin/log stream --predicate 'process == "WindowServer" AND category == "KeyboardEvent"'
+```
+
+Mỗi lần PHTV sửa chữ là một loạt sự kiện trong cùng một mili giây. Dòng
+`kCGSEventKeyDown was part of a sequence` nghĩa là macOS coi phím đó là phím đang
+giữ lặp lại. Nếu người gõ không giữ phím nào mà vẫn có dòng này thì chữ PHTV gửi đi
+đang bị nhầm với phím của người dùng.
 
 ## Khôi phục từ và nhập/xuất dữ liệu
 

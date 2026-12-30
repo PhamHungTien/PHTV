@@ -134,8 +134,14 @@ enum PHTVKeyEventSenderService {
     /// The modifiers of a new event are those asked for and no others. A source
     /// goes on with those of the last key it posted: after Option and an arrow,
     /// the next Backspace would delete a whole word.
+    ///
+    /// Everything else stays as macOS made it. One bit says that the event comes
+    /// from a program. PHTV types text on the key "a", and without that bit it
+    /// was the "a" the user had not let go of yet, repeating: macOS kept it for
+    /// its menu of accents, and the Backspaces took a letter too many.
     static func modifiers(of event: CGEvent, adding flags: CGEventFlags) -> CGEventFlags {
-        event.flags.intersection(.maskNumericPad).union(flags).union(.maskNonCoalesced)
+        let modifiers = CGEventFlags(rawValue: PHTVModifier.allFlags | PHTVModifier.allSides).union(.maskAlphaShift)
+        return event.flags.subtracting(modifiers).union(flags).union(.maskNonCoalesced)
     }
 
     private static func press(_ key: CGKeyCode, adding flags: CGEventFlags = []) {
