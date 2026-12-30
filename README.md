@@ -46,12 +46,6 @@ open /Applications/PHTV.app
 3. Nhấn **Control + Shift** để chuyển đổi Việt/Anh (có thể tùy chỉnh trong Settings).
 4. Bắt đầu gõ.
 
-## Video hướng dẫn
-
-Xem [video hướng dẫn PHTV trên YouTube](https://www.youtube.com/watch?v=VaE4dZncBRs).
-
-[![Xem video hướng dẫn PHTV trên YouTube](https://img.youtube.com/vi/VaE4dZncBRs/hqdefault.jpg)](https://www.youtube.com/watch?v=VaE4dZncBRs)
-
 ## Quyền & Riêng tư
 
 PHTV chỉ cần đúng một quyền của macOS để hoạt động:
@@ -197,7 +191,7 @@ Engine xử lý dữ liệu gõ **offline trên máy** và không gửi nội du
 
 ### Homebrew (khuyên dùng)
 
-PHTV đã có trong [Homebrew Cask chính thức](https://formulae.brew.sh/cask/phtv), không cần thêm tap riêng.
+PHTV đã có trong [Homebrew Cask chính thức](https://formulae.brew.sh/cask/phtv).
 
 ```bash
 brew install --cask phtv
