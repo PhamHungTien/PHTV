@@ -176,9 +176,6 @@ final class MacroState {
             forKey: UserDefaultsKey.emojiHotkeyModifiers,
             default: Int(Defaults.emojiHotkeyModifiers)
         )
-        if emojiHotkeyModifiersRaw == 0 {
-            emojiHotkeyModifiersRaw = Int(Defaults.emojiHotkeyModifiers)
-        }
         let keyCodeObject = defaults.object(forKey: UserDefaultsKey.emojiHotkeyKeyCode)
         if keyCodeObject == nil {
             emojiHotkeyKeyCode = Defaults.emojiHotkeyKeyCode
@@ -193,6 +190,10 @@ final class MacroState {
                 emojiHotkeyKeyCode = Defaults.emojiHotkeyKeyCode
                 defaults.set(Int(Defaults.emojiHotkeyKeyCode), forKey: UserDefaultsKey.emojiHotkeyKeyCode)
             }
+        }
+        // A key needs a modifier; without a key there is no shortcut.
+        if emojiHotkeyModifiersRaw == 0, emojiHotkeyKeyCode != KeyCode.noKey {
+            emojiHotkeyModifiersRaw = Int(Defaults.emojiHotkeyModifiers)
         }
     }
 

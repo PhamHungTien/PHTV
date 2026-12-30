@@ -226,16 +226,16 @@ private let phtvCoreSettingsLogState = PHTVCoreSettingsLogState()
             enabled = defaults.bool(forKey: UserDefaultsKey.enableEmojiHotkey) ? 1 : 0
         }
 
+        let rawKeyCode = defaults.integer(forKey: UserDefaultsKey.emojiHotkeyKeyCode)
         let rawModifiers = Int32(defaults.integer(forKey: UserDefaultsKey.emojiHotkeyModifiers))
         var modifiers = rawModifiers & modifierMask
-        if modifiers == 0 {
+        if modifiers == 0, rawKeyCode != Int(KeyCode.noKey) {
             modifiers = defaultModifiers
             shouldPersistNormalizedValues = true
         } else if modifiers != rawModifiers {
             shouldPersistNormalizedValues = true
         }
 
-        let rawKeyCode = defaults.integer(forKey: UserDefaultsKey.emojiHotkeyKeyCode)
         let isValidKeyCode = (0...Int(KeyCode.keyMask)).contains(rawKeyCode) || rawKeyCode == Int(KeyCode.noKey)
         let keyCode: Int32
         if isValidKeyCode {
