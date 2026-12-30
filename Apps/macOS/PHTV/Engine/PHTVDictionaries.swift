@@ -60,23 +60,42 @@ struct PHTVWordTrie: Sendable {
 
     /// Whether a word that is not rare begins with these letters, or is them.
     func beginsCommonWord(_ letters: some Collection<UInt8>) -> Bool {
-        guard !letters.isEmpty else { return false }
-        return data.withUnsafeBytes { bytes in
-            guard let start = Self.node(of: letters, in: bytes) else { return false }
-            // Common words are close to any node that leads to one, and a
-            // damaged file must not keep this going.
-            var remaining = nodeCount, pending = [start]
-            while let node = pending.popLast(), remaining > 0 {
+        var isFound = false
+        forEachWord(beginningWith: letters) { _, commonness in
+            isFound = commonness > 0
+            return !isFound
+        }
+        return isFound
+    }
+
+    /// Goes through the words that begin with these letters, in alphabetical
+    /// order, for as long as `body` returns true.
+    func forEachWord(beginningWith letters: some Collection<UInt8>, _ body: (_ word: [UInt8], _ commonness: Int) -> Bool) {
+        guard !letters.isEmpty else { return }
+        data.withUnsafeBytes { bytes in
+            guard let start = Self.node(of: letters, in: bytes) else { return }
+            var word = Array(letters)
+            var pending = [(node: start, letter: UInt8?.none, length: word.count)]
+            // A damaged file must not keep this going.
+            var remaining = nodeCount
+            while let (node, letter, length) = pending.popLast(), remaining > 0 {
                 remaining -= 1
-                guard let header = Self.header(of: node, in: bytes) else { return false }
-                if header & Self.endBit != 0, (header >> Self.commonnessShift) & 3 != 0 { return true }
-                let children = (header & Self.letterBits).nonzeroBitCount
-                guard node + 4 + children * 4 <= bytes.count else { return false }
-                for slot in (0..<children).reversed() {
-                    pending.append(Self.headerSize + Int(Self.number(in: bytes, at: node + 4 + slot * 4)))
+                if let letter {
+                    word.removeSubrange((length - 1)...)
+                    word.append(letter)
+                }
+                guard length <= Self.maximumWordLength, let header = Self.header(of: node, in: bytes) else { return }
+                if header & Self.endBit != 0, !body(word, Int((header >> Self.commonnessShift) & 3)) { return }
+                var children = header & Self.letterBits, slot = children.nonzeroBitCount
+                guard node + 4 + slot * 4 <= bytes.count else { return }
+                // The last one first, so that the first is the next to go.
+                while children != 0 {
+                    let letter = UInt8(31 - children.leadingZeroBitCount)
+                    slot -= 1
+                    pending.append((Self.headerSize + Int(Self.number(in: bytes, at: node + 4 + slot * 4)), letter, length + 1))
+                    children &= ~(1 << letter)
                 }
             }
-            return false
         }
     }
 
