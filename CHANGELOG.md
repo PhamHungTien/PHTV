@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Cửa sổ Cài đặt được sắp xếp lại cho gọn và dễ tìm. Không bỏ tính năng nào.
+
+**Cài đặt**
+
+- Các trang chia làm ba nhóm: **Gõ tiếng Việt**, **Tiện ích** và **PHTV**. Trang
+  Hệ thống cũ giờ là **Cài đặt chung**, trang PHTV Picker là **Emoji & GIF**.
+- **Chuyển đổi bảng mã** có trang riêng. Khi dán, PHTV tự nhận ra bảng mã của văn
+  bản, trên mọi máy Mac.
+- Tìm cài đặt thì trang cuộn tới đúng mục và tô sáng mục đó.
+- Xoá nhầm một gõ tắt thì bấm **Hoàn tác**.
+- Cửa sổ Ủng hộ có thêm chỗ tặng sao cho PHTV trên GitHub.
+
+**Sửa lỗi**
+
+- Gỡ phím tắt của PHTV Picker hoặc Clipboard là gỡ hẳn. Trước đây chỉ bấm ⌘ hoặc
+  ⌃ vẫn mở bảng.
+- Chuyển từ TCVN3 không còn ra chữ hoa lẫn lộn như "CỘng hÒa".
+- **Hoa đầu câu** và **Hoa mỗi từ** giữ đúng chữ hoa có dấu ở đầu từ. **Xoá hết
+  dấu** không đổi chữ hoa thành chữ thường, và dùng được cả khi hai bảng mã giống
+  nhau.
+- Chuyển mã Clipboard giữ nguyên định dạng của văn bản và thay luôn phông chữ cũ
+  như .VnTime, VNI-Times.
+
 ## [3.7.27] - 2026-12-31
 
 Bản này giữ nguyên cách nhận phím của 3.7.25 và chỉ sửa phần từ tiếng Anh. Nếu

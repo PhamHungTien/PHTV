@@ -168,7 +168,6 @@ enum NotificationName {
     static let settingsObserverDidChange = NSNotification.Name("SettingsObserverDidChange")
     static let inputMethodChanged = NSNotification.Name("InputMethodChanged")
     static let codeTableChanged = NSNotification.Name("CodeTableChanged")
-    static let toggleEnabled = NSNotification.Name("ToggleEnabled")
     static let hotkeyChanged = NSNotification.Name("HotkeyChanged")
     static let settingsReset = NSNotification.Name("SettingsReset")
     static let settingsResetToDefaults = NSNotification.Name("SettingsResetToDefaults")
@@ -203,14 +202,6 @@ enum NotificationName {
     static let menuBarIconSizeChanged = NSNotification.Name("MenuBarIconSizeChanged")
     static let menuBarIconPreferenceChanged = NSNotification.Name("MenuBarIconPreferenceChanged")
     static let inputSourceChanged = NSNotification.Name("PHTVInputSourceChanged")
-    static let showAboutTab = NSNotification.Name("ShowAboutTab")
-    static let showMacroTab = NSNotification.Name("ShowMacroTab")
-    static let showKeyboardCleaningTab = NSNotification.Name("ShowKeyboardCleaningTab")
-    static let showConvertToolSheet = NSNotification.Name("ShowConvertToolSheet")
-    static let openConvertToolSheet = NSNotification.Name("OpenConvertToolSheet")
-    static let showConvertTool = NSNotification.Name("ShowConvertTool")
-    static let openConvertTool = NSNotification.Name("OpenConvertTool")
-    static let showAbout = NSNotification.Name("ShowAbout")
 
     // MARK: - Updates
     static let checkForUpdatesResponse = NSNotification.Name("CheckForUpdatesResponse")

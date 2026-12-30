@@ -1,12 +1,12 @@
 # Phụ âm tùy chỉnh
 
-Trong **Cài đặt → Bộ gõ → Phụ âm nhanh**, bật **Phụ âm tùy chỉnh**.
+Trong **Cài đặt → Bộ gõ → Chính tả**, bật **Phụ âm tùy chỉnh** rồi bấm **Sửa…**.
 Nhập một hoặc hai chữ cái phụ âm không dấu, rồi nhấn Enter hoặc **Thêm**.
 Ví dụ: `Z`, `DZ`, `BL`. Các mục trùng nhau không được thêm; chữ thường
 được chuyển thành chữ hoa. Nhấn dấu × để xoá từng mục.
 
 Mặc định là `Z, F, W, J, DZ`, giữ tương thích với cài đặt trước đây.
-**Khôi phục mặc định** chỉ thay danh sách này. Tắt tính năng vẫn giữ danh sách
+**Mặc định** chỉ thay danh sách này. Tắt tính năng vẫn giữ danh sách
 để dùng lại; danh sách trống không bổ sung phụ âm nào. Tối đa 64 mục.
 Phụ âm tiếng Việt chuẩn luôn được giữ nguyên.
 

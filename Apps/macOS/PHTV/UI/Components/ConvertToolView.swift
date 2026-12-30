@@ -6,12 +6,8 @@
 //  Copyright © 2026 Phạm Hùng Tiến. All rights reserved.
 //
 
-import SwiftUI
 import AppKit
-
-#if canImport(FoundationModels)
-import FoundationModels
-#endif
+import SwiftUI
 
 /// Các bảng mã tiếng Việt hỗ trợ chuyển đổi
 enum ConvertCodeTable: Int, CaseIterable, Identifiable {
@@ -42,19 +38,9 @@ enum ConvertCodeTable: Int, CaseIterable, Identifiable {
         case .cp1258: return "CP1258"
         }
     }
-
-    var description: String {
-        switch self {
-        case .unicode: return L("Chuẩn quốc tế")
-        case .tcvn3: return L("Tiêu chuẩn cũ")
-        case .vniWindows: return L("Bảng mã VNI")
-        case .unicodeCompound: return L("Dạng tổ hợp")
-        case .cp1258: return "Code Page 1258"
-        }
-    }
 }
 
-/// Chế độ nhập liệu
+/// Where the text comes from.
 enum ConvertInputMode: String, CaseIterable, Identifiable {
     case manual = "Chuyển văn bản"
     case clipboard = "Chuyển Clipboard"
@@ -63,36 +49,35 @@ enum ConvertInputMode: String, CaseIterable, Identifiable {
     var title: String { L(key: rawValue) }
 }
 
+/// Turns old documents into text that every app can read, and back.
 struct ConvertToolView: View {
-    @Environment(\.dismiss) private var dismiss
-
-    @SceneStorage("ConvertToolInputMode") private var storedInputMode = ConvertInputMode.manual.rawValue
-    @AppStorage(UserDefaultsKey.convertToolFromCode) private var storedSourceCodeTable = Defaults.convertToolFromCode
-    @AppStorage(UserDefaultsKey.convertToolToCode) private var storedTargetCodeTable = Defaults.convertToolToCode
-    
-    // Additional options stored in UserDefaults
+    @SceneStorage("ConvertToolInputMode") private var mode = ConvertInputMode.manual
+    // PHTVConvertToolTextConversionService reads the same stored choices.
+    @AppStorage(UserDefaultsKey.convertToolFromCode) private var storedSource = Defaults.convertToolFromCode
+    @AppStorage(UserDefaultsKey.convertToolToCode) private var storedTarget = Defaults.convertToolToCode
     @AppStorage("convertToolToAllCaps") private var toAllCaps = false
     @AppStorage("convertToolToAllNonCaps") private var toAllNonCaps = false
     @AppStorage("convertToolToCapsFirstLetter") private var toCapsFirstLetter = false
     @AppStorage("convertToolToCapsEachWord") private var toCapsEachWord = false
     @AppStorage("convertToolRemoveMark") private var removeMark = false
-    @AppStorage("convertToolLiveConvert") private var liveConvert = true
+    @AppStorage("convertToolLiveConvert") private var convertsWhileTyping = true
 
-    @State private var inputText: String = ""
-    @State private var clipboardContent: String = ""
-    @State private var convertedContent: String = ""
-    @State private var isConverting = false
-    @State private var showResult = false
-    @State private var resultMessage = ""
-    @State private var isSuccess = false
-    @State private var showCopiedMessage = false
-    
-    // macOS 27 On-Device AI State
-    @State private var isAIAvailable = false
-    @State private var isDetectingAI = false
+    @State private var text = ""
+    @State private var clipboard = ""
+    /// The clipboard holds the result now; converting it once more would spoil it.
+    @State private var isClipboardConverted = false
+    @State private var result = ""
+    /// The answer to "Tự nhận diện", for as long as the text stays the same.
+    @State private var detected: (text: String, table: ConvertCodeTable?)?
+    @State private var message: Message?
 
-    private enum CaseTransformationMode: String, CaseIterable, Identifiable {
-        case none = "Không đổi chữ"
+    private struct Message: Equatable {
+        let text: String
+        var isWarning = false
+    }
+
+    private enum LetterCase: String, CaseIterable, Identifiable {
+        case none = "Giữ nguyên"
         case allCaps = "CHỮ HOA"
         case allNonCaps = "chữ thường"
         case capsFirstLetter = "Hoa đầu câu"
@@ -102,893 +87,333 @@ struct ConvertToolView: View {
         var title: String { L(key: rawValue) }
     }
 
-    private var caseTransformation: CaseTransformationMode {
-        get {
+    private var letterCase: Binding<LetterCase> {
+        Binding {
             if toAllCaps { return .allCaps }
             if toAllNonCaps { return .allNonCaps }
             if toCapsFirstLetter { return .capsFirstLetter }
             if toCapsEachWord { return .capsEachWord }
             return .none
+        } set: { choice in
+            toAllCaps = choice == .allCaps
+            toAllNonCaps = choice == .allNonCaps
+            toCapsFirstLetter = choice == .capsFirstLetter
+            toCapsEachWord = choice == .capsEachWord
         }
-        nonmutating set {
-            toAllCaps = newValue == .allCaps
-            toAllNonCaps = newValue == .allNonCaps
-            toCapsFirstLetter = newValue == .capsFirstLetter
-            toCapsEachWord = newValue == .capsEachWord
-        }
     }
 
-    private var inputMode: ConvertInputMode {
-        get { ConvertInputMode(rawValue: storedInputMode) ?? .manual }
-        nonmutating set { storedInputMode = newValue.rawValue }
+    private var source: ConvertCodeTable {
+        get { ConvertCodeTable(rawValue: storedSource) ?? .tcvn3 }
+        nonmutating set { storedSource = newValue.rawValue }
     }
 
-    private var sourceCodeTable: ConvertCodeTable {
-        get { ConvertCodeTable(rawValue: storedSourceCodeTable) ?? .tcvn3 }
-        nonmutating set { storedSourceCodeTable = newValue.rawValue }
+    private var target: ConvertCodeTable {
+        get { ConvertCodeTable(rawValue: storedTarget) ?? .unicode }
+        nonmutating set { storedTarget = newValue.rawValue }
     }
 
-    private var targetCodeTable: ConvertCodeTable {
-        get { ConvertCodeTable(rawValue: storedTargetCodeTable) ?? .unicode }
-        nonmutating set { storedTargetCodeTable = newValue.rawValue }
-    }
+    private var input: String { mode == .clipboard ? clipboard : text }
 
-    private var currentText: String {
-        inputMode == .clipboard ? clipboardContent : inputText
-    }
+    /// With the same encoding on both sides there are still the capitals and the marks to change.
+    private var changesText: Bool { source != target || letterCase.wrappedValue != .none || removeMark }
 
-    private var canConvert: Bool {
-        !currentText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !isConverting
-            && sourceCodeTable != targetCodeTable
-    }
-
-    private var isClipboardEmpty: Bool {
-        clipboardContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    /// Everything the result depends on.
+    private var choices: [String] {
+        [mode.rawValue, "\(storedSource)", "\(storedTarget)", letterCase.wrappedValue.rawValue, "\(removeMark)"]
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Header
-            headerView
-
-            // Mode Selector
-            Picker("", selection: Binding(
-                get: { inputMode },
-                set: { inputMode = $0; showResult = false }
-            )) {
-                ForEach(ConvertInputMode.allCases) { mode in
-                    Text(mode.title).tag(mode)
-                }
+        VStack(spacing: 14) {
+            Picker("", selection: $mode) {
+                ForEach(ConvertInputMode.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
-            .padding(.horizontal, 20)
-            .padding(.bottom, 8)
+            .labelsHidden()
+            .fixedSize()
 
-            Divider()
+            choicesCard
 
-            // Pickers and Quick Presets Toolbar
-            toolbarView
-                .padding(.horizontal, 20)
-                .padding(.vertical, 8)
-
-            Divider()
-
-            // Main Content Area
-            Group {
-                switch inputMode {
-                case .clipboard:
-                    clipboardView
-                case .manual:
-                    manualInputView
-                }
+            HStack(spacing: 14) {
+                sourcePane
+                resultPane
             }
-            .frame(maxHeight: .infinity)
-            .padding(16)
 
-            Divider()
-
-            // Footer
-            footerView
-                .padding(.horizontal, 20)
-                .padding(.vertical, 8)
+            footer
         }
-        .settingsBackground()
-        .frame(width: 680, height: 480)
+        .padding(SettingsLayout.contentPadding)
+        .frame(maxWidth: 960)
+        // Without a minimum of its own the page would ask for the height it has
+        // when it is as narrow as can be, and the window would grow to it.
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+        .onChange(of: choices) {
+            isClipboardConverted = false
+            readClipboard()
+            convertWhileTyping()
+        }
+        .onChange(of: text) { convertWhileTyping() }
+        .onChange(of: convertsWhileTyping) { convertWhileTyping() }
         .task {
-            #if canImport(FoundationModels)
-            if #available(macOS 26.0, *) {
-                isAIAvailable = SystemLanguageModel.default.isAvailable
-            }
-            #endif
-        }
-        .task(id: inputMode) {
-            guard inputMode == .clipboard else { return }
-            loadClipboardContent()
-        }
-        .onChange(of: inputText) { _, _ in
-            if liveConvert && inputMode == .manual {
-                performLiveConversion()
-            }
-        }
-        .onChange(of: sourceCodeTable) { _, _ in
-            if liveConvert && inputMode == .manual {
-                performLiveConversion()
-            }
-        }
-        .onChange(of: targetCodeTable) { _, _ in
-            if liveConvert && inputMode == .manual {
-                performLiveConversion()
-            }
-        }
-        .onChange(of: toAllCaps) { _, _ in
-            if liveConvert && inputMode == .manual {
-                performLiveConversion()
-            }
-        }
-        .onChange(of: toAllNonCaps) { _, _ in
-            if liveConvert && inputMode == .manual {
-                performLiveConversion()
-            }
-        }
-        .onChange(of: toCapsFirstLetter) { _, _ in
-            if liveConvert && inputMode == .manual {
-                performLiveConversion()
-            }
-        }
-        .onChange(of: toCapsEachWord) { _, _ in
-            if liveConvert && inputMode == .manual {
-                performLiveConversion()
-            }
-        }
-        .onChange(of: removeMark) { _, _ in
-            if liveConvert && inputMode == .manual {
-                performLiveConversion()
-            }
-        }
-        .onChange(of: liveConvert) { _, newValue in
-            if newValue && inputMode == .manual {
-                performLiveConversion()
+            readClipboard()
+            // Something may have been copied while another app was in front.
+            for await _ in NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification) {
+                readClipboard()
             }
         }
     }
 
-    // MARK: - Header View
-    private var headerView: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "arrow.triangle.2.circlepath")
-                .font(.title2)
-                .foregroundStyle(Color.accentColor)
+    // MARK: - Choices
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(L("Chuyển đổi bảng mã"))
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-
-                Text(L("Văn bản và Clipboard"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-
-            GlassCloseButton(action: { dismiss() }, size: 32)
-                .help(L("Đóng (Esc)"))
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-    }
-
-    // MARK: - Toolbar View (Pickers & Presets)
-    private var toolbarView: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 16) {
-                // Source Picker
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Text(L("Từ bảng mã"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        
-                        if isAIAvailable {
-                            Button(action: detectSourceEncodingWithAI) {
-                                HStack(spacing: 3) {
-                                    if isDetectingAI {
-                                        ProgressView()
-                                            .controlSize(.small)
-                                            .scaleEffect(0.6)
-                                            .frame(width: 10, height: 10)
-                                    } else {
-                                        Image(systemName: "sparkles")
-                                    }
-                                    Text(L("Nhận diện"))
-                                        .font(.system(size: 10, weight: .semibold))
-                                }
-                            }
-                            .adaptiveBorderedButtonStyle()
-                            .controlSize(.small)
-                            .help(L("Nhận diện bảng mã trên thiết bị"))
-                            .disabled(inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isDetectingAI)
-                        }
-                    }
-                    
-                    Picker("", selection: Binding(
-                        get: { sourceCodeTable },
-                        set: { sourceCodeTable = $0; showResult = false }
-                    )) {
-                        ForEach(ConvertCodeTable.allCases) { table in
-                            Text(table.displayName).tag(table)
-                        }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(maxWidth: .infinity)
+    private var choicesCard: some View {
+        SettingsCard {
+            SettingsFlowLayout(spacing: 10) {
+                labeled(L("Từ")) {
+                    tablePicker(L("Từ bảng mã"), selection: Binding(get: { source }, set: { source = $0 }))
                 }
-                
-                // Swap Button
                 Button {
-                    let temp = sourceCodeTable
-                    sourceCodeTable = targetCodeTable
-                    targetCodeTable = temp
-                    showResult = false
+                    (source, target) = (target, source)
                 } label: {
                     Image(systemName: "arrow.left.arrow.right")
-                        .font(.system(size: 12, weight: .medium))
-                        .frame(width: 16, height: 16)
                 }
-                .adaptiveBorderedButtonStyle()
-                .buttonBorderShape(.circle)
+                .buttonStyle(.borderless)
                 .help(L("Đổi chiều chuyển mã"))
-                .padding(.top, 14)
-                
-                // Target Picker
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L("Sang bảng mã"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    
-                    Picker("", selection: Binding(
-                        get: { targetCodeTable },
-                        set: { targetCodeTable = $0; showResult = false }
-                    )) {
-                        ForEach(ConvertCodeTable.allCases) { table in
-                            Text(table.displayName).tag(table)
-                        }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(maxWidth: .infinity)
+                .accessibilityLabel(L("Đổi chiều chuyển mã"))
+                labeled(L("Sang")) {
+                    tablePicker(L("Sang bảng mã"), selection: Binding(get: { target }, set: { target = $0 }))
                 }
-            }
-
-            // Quick Presets
-            HStack(spacing: 8) {
-                Text(L("Nhanh:"))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-
-                presetButton(from: .tcvn3, to: .unicode)
-                presetButton(from: .vniWindows, to: .unicode)
-                presetButton(from: .unicodeCompound, to: .unicode)
-
-                Spacer()
-            }
-        }
-    }
-
-    private func presetButton(from source: ConvertCodeTable, to target: ConvertCodeTable) -> some View {
-        let isSelected = sourceCodeTable == source && targetCodeTable == target
-        return Button("\(source.shortName) → \(target.shortName)") {
-            sourceCodeTable = source
-            targetCodeTable = target
-            showResult = false
-        }
-        .adaptiveBorderedButtonStyle()
-        .controlSize(.small)
-        .tint(isSelected ? .accentColor : .secondary)
-    }
-
-    // MARK: - Clipboard View (Dashboard Layout)
-    private var clipboardView: some View {
-        VStack(spacing: 12) {
-            // Dashboard Card
-            VStack(spacing: 10) {
-                HStack(spacing: 12) {
-                    // Clipboard Icon with background glow
-                    ZStack {
-                        Circle()
-                            .fill(Color.accentColor.opacity(0.1))
-                            .frame(width: 36, height: 36)
-                        
-                        Image(systemName: "doc.on.clipboard.fill")
-                            .font(.system(size: 15))
-                            .foregroundStyle(Color.accentColor)
-                    }
-                    
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L("Bảng tạm hệ thống"))
-                            .font(.subheadline)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(.primary)
-                        
-                        if isClipboardEmpty {
-                            Text(L("Clipboard hiện tại đang trống hoặc không có chữ"))
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        } else {
-                            Text(L("Chứa \(clipboardContent.count) ký tự (khoảng \(clipboardContent.split(separator: " ").count) từ)"))
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    
-                    Spacer()
-                    
-                    // Refresh Button
-                    Button(action: loadClipboardContent) {
-                        Label(L("Làm mới"), systemImage: "arrow.clockwise")
-                            .font(.caption)
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Color.accentColor)
+                Button(L("Tự nhận diện")) { detect(isAsked: true) }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(input.isEmpty)
+                    .help(L("Đoán bảng mã của văn bản gốc"))
+                Menu(L("Chọn nhanh")) {
+                    preset(from: .tcvn3, to: .unicode)
+                    preset(from: .vniWindows, to: .unicode)
+                    preset(from: .unicodeCompound, to: .unicode)
                 }
-                .padding(.horizontal, 12)
-                .padding(.top, 10)
-                
-                Divider()
-                
-                // Preview box
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L("Nội dung xem trước:"))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    
-                    if isClipboardEmpty {
-                        VStack(spacing: 6) {
-                            Image(systemName: "doc.text.magnifyingglass")
-                                .font(.system(size: 20))
-                                .foregroundStyle(.tertiary)
-                            Text(L("Không có dữ liệu văn bản. Hãy sao chép văn bản cần chuyển mã trước."))
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
-                                .multilineTextAlignment(.center)
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Color(NSColor.controlBackgroundColor).opacity(0.3))
-                        .cornerRadius(6)
-                    } else {
-                        ScrollView {
-                            Text(clipboardContent)
-                                .font(.system(.caption2, design: .monospaced))
-                                .foregroundStyle(.secondary)
-                                .padding(6)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Color(NSColor.controlBackgroundColor).opacity(0.3))
-                        .cornerRadius(6)
-                    }
-                }
-                .frame(height: 64)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 10)
-            }
-            .background(Color(NSColor.controlBackgroundColor).opacity(0.4))
-            .cornerRadius(12)
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(NSColor.separatorColor), lineWidth: 1))
-            
-            // Clipboard Options Strip
-            HStack(spacing: 20) {
-                // Dropdown for Case transformation
-                HStack(spacing: 6) {
-                    Text(L("Kiểu chữ"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    
-                    Picker("", selection: Binding(
-                        get: { caseTransformation },
-                        set: { caseTransformation = $0; showResult = false }
-                    )) {
-                        ForEach(CaseTransformationMode.allCases) { mode in
-                            Text(mode.title).tag(mode)
-                        }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(width: 140)
-                }
-                
-                // Checkbox for Accents Removal
-                Toggle(L("Bỏ dấu"), isOn: Binding(
-                    get: { removeMark },
-                    set: { removeMark = $0; showResult = false }
-                ))
-                .toggleStyle(.checkbox)
-                
-                Spacer()
-            }
-            .padding(.horizontal, 8)
-            
-            // Action Banner
-            if showResult {
-                HStack(spacing: 8) {
-                    Image(systemName: isSuccess ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(isSuccess ? .green : .red)
-                    Text(resultMessage)
-                        .font(.caption)
-                        .foregroundStyle(isSuccess ? .green : .red)
-                    Spacer()
-                }
-                .padding(8)
-                .background(isSuccess ? Color.green.opacity(0.1) : Color.red.opacity(0.1))
-                .cornerRadius(8)
-            }
-            
-            Spacer()
-        }
-    }
-
-    // MARK: - Manual Input View
-    private var manualInputView: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 16) {
-                // Left Column (Source Editor)
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Label(L("Văn bản gốc"), systemImage: "doc.text")
-                            .font(.subheadline)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(.secondary)
-                        
-                        Spacer()
-                        
-                        Button(action: pasteClipboardToInput) {
-                            Image(systemName: "doc.on.clipboard")
-                                .help(L("Dán từ clipboard"))
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Color.accentColor)
-                        
-                        Button(action: { inputText = ""; convertedContent = ""; showResult = false }) {
-                            Image(systemName: "trash")
-                                .help(L("Xóa văn bản"))
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.red)
-                        .disabled(inputText.isEmpty)
-                    }
-                    
-                    ZStack(alignment: .topLeading) {
-                        TextEditor(text: $inputText)
-                            .font(.system(.body, design: .monospaced))
-                            .roundedTextArea()
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .cornerRadius(6)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 6)
-                                    .stroke(Color(NSColor.separatorColor), lineWidth: 1)
-                            )
-                        
-                        if inputText.isEmpty {
-                            Text(L("Nhập hoặc dán văn bản"))
-                                .font(.body)
-                                .foregroundStyle(.tertiary)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 8)
-                                .allowsHitTesting(false)
-                        }
-                    }
-                    
-                    HStack {
-                        Spacer()
-                        Text(L("\(inputText.count) ký tự"))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                
-                // Right Column (Target/Output View)
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Label(L("Văn bản sau chuyển"), systemImage: "doc.plaintext")
-                            .font(.subheadline)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(.secondary)
-                        
-                        Spacer()
-                        
-                        Button(action: {
-                            copyResultToClipboard()
-                            showCopiedMessage = true
-                            Task {
-                                try? await Task.sleep(for: .seconds(2))
-                                showCopiedMessage = false
-                            }
-                        }) {
-                            HStack(spacing: 4) {
-                                Image(systemName: showCopiedMessage ? "checkmark.circle.fill" : "doc.on.doc")
-                                Text(showCopiedMessage ? L("Đã sao chép") : L("Sao chép"))
-                                    .font(.caption)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(showCopiedMessage ? .green : Color.accentColor)
-                        .disabled(convertedContent.isEmpty)
-                    }
-                    
-                    ZStack(alignment: .topLeading) {
-                        TextEditor(text: .constant(convertedContent))
-                            .font(.system(.body, design: .monospaced))
-                            .roundedTextArea()
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .cornerRadius(6)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 6)
-                                    .stroke(Color(NSColor.separatorColor), lineWidth: 1)
-                            )
-                            .opacity(0.9)
-                        
-                        if convertedContent.isEmpty {
-                            Text(L("Kết quả"))
-                                .font(.body)
-                                .foregroundStyle(.tertiary)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 8)
-                                .allowsHitTesting(false)
-                        }
-                    }
-                    
-                    HStack {
-                        Spacer()
-                        Text(L("\(convertedContent.count) ký tự"))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-            
-            // Options strip
-            HStack(spacing: 20) {
-                // Dropdown for Case transformation
-                HStack(spacing: 6) {
-                    Text(L("Kiểu chữ"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    
-                    Picker("", selection: Binding(
-                        get: { caseTransformation },
-                        set: { caseTransformation = $0; if liveConvert { performLiveConversion() } }
-                    )) {
-                        ForEach(CaseTransformationMode.allCases) { mode in
-                            Text(mode.title).tag(mode)
-                        }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(width: 140)
-                }
-                
-                // Checkbox for Accents Removal
-                Toggle(L("Bỏ dấu"), isOn: Binding(
-                    get: { removeMark },
-                    set: { removeMark = $0; if liveConvert { performLiveConversion() } }
-                ))
-                .toggleStyle(.checkbox)
-                
-                Spacer()
-                
-                // Toggle for Live convert
-                Toggle(L("Chuyển trực tiếp"), isOn: $liveConvert)
-                .toggleStyle(.switch)
                 .controlSize(.small)
+                .fixedSize()
             }
-            .padding(.top, 4)
-        }
-    }
-
-    // MARK: - Footer View
-    private var footerView: some View {
-        HStack {
-            Button(L("Đóng")) {
-                dismiss()
-            }
-            .keyboardShortcut(.escape)
-            .adaptiveBorderedButtonStyle()
-
-            Spacer()
-
-            if showResult && inputMode == .manual {
-                Text(resultMessage)
-                    .font(.caption)
-                    .foregroundStyle(isSuccess ? Color.secondary : Color.red)
-                    .lineLimit(1)
-                    .frame(maxWidth: 320, alignment: .trailing)
-            } else if !isConverting && inputMode == .manual {
-                if !inputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, sourceCodeTable == targetCodeTable {
-                    Text(L("Bảng mã nguồn và đích phải khác nhau"))
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                }
-            }
-
-            Button {
-                if inputMode == .clipboard {
-                    performClipboardConversion()
-                } else {
-                    performManualConversion()
-                }
-            } label: {
-                if isConverting {
-                    ProgressView()
-                        .controlSize(.small)
-                        .frame(width: 16, height: 16)
-                } else {
-                    Label(inputMode == .clipboard ? L("Chuyển đổi Clipboard") : L("Chuyển đổi"), systemImage: "arrow.triangle.2.circlepath")
-                }
-            }
-            .keyboardShortcut(.return)
-            .disabled(!canConvert)
-            .adaptiveProminentButtonStyle()
-        }
-    }
-
-    // MARK: - Actions
-    private func loadClipboardContent() {
-        let pasteboard = NSPasteboard.general
-        clipboardContent = pasteboard.string(forType: .string) ?? ""
-        showResult = false
-    }
-
-    private func pasteClipboardToInput() {
-        let pasteboard = NSPasteboard.general
-        let content = pasteboard.string(forType: .string) ?? ""
-        clipboardContent = content
-        inputText = content
-        showResult = false
-        if liveConvert {
-            performLiveConversion()
-        }
-    }
-
-    private func performLiveConversion() {
-        guard !inputText.isEmpty else {
-            convertedContent = ""
-            showResult = false
-            return
-        }
-        
-        let sourceCode = sourceCodeTable
-        let targetCode = targetCodeTable
-        guard sourceCode != targetCode else {
-            convertedContent = ""
-            return
-        }
-        
-        let defaults = UserDefaults.standard
-        let originalFromCode = defaults.integer(forKey: UserDefaultsKey.convertToolFromCode)
-        let originalToCode = defaults.integer(forKey: UserDefaultsKey.convertToolToCode)
-        let originalAllCaps = defaults.bool(forKey: "convertToolToAllCaps")
-        let originalAllNonCaps = defaults.bool(forKey: "convertToolToAllNonCaps")
-        let originalCapsFirst = defaults.bool(forKey: "convertToolToCapsFirstLetter")
-        let originalCapsEach = defaults.bool(forKey: "convertToolToCapsEachWord")
-        let originalRemoveMark = defaults.bool(forKey: "convertToolRemoveMark")
-        
-        defaults.set(sourceCode.rawValue, forKey: UserDefaultsKey.convertToolFromCode)
-        defaults.set(targetCode.rawValue, forKey: UserDefaultsKey.convertToolToCode)
-        defaults.set(toAllCaps, forKey: "convertToolToAllCaps")
-        defaults.set(toAllNonCaps, forKey: "convertToolToAllNonCaps")
-        defaults.set(toCapsFirstLetter, forKey: "convertToolToCapsFirstLetter")
-        defaults.set(toCapsEachWord, forKey: "convertToolToCapsEachWord")
-        defaults.set(removeMark, forKey: "convertToolRemoveMark")
-        
-        let result = PHTVConvertToolTextConversionService.convertText(inputText)
-        
-        defaults.set(originalFromCode, forKey: UserDefaultsKey.convertToolFromCode)
-        defaults.set(originalToCode, forKey: UserDefaultsKey.convertToolToCode)
-        defaults.set(originalAllCaps, forKey: "convertToolToAllCaps")
-        defaults.set(originalAllNonCaps, forKey: "convertToolToAllNonCaps")
-        defaults.set(originalCapsFirst, forKey: "convertToolToCapsFirstLetter")
-        defaults.set(originalCapsEach, forKey: "convertToolToCapsEachWord")
-        defaults.set(originalRemoveMark, forKey: "convertToolRemoveMark")
-        
-        convertedContent = result
-        isSuccess = true
-        showResult = true
-        resultMessage = L("Đã tự động chuyển đổi \(inputText.count) ký tự")
-    }
-
-    private func performManualConversion() {
-        guard !inputText.isEmpty else { return }
-        
-        isConverting = true
-        showResult = false
-        
-        let sourceCode = sourceCodeTable
-        let targetCode = targetCodeTable
-        
-        Task { @MainActor in
-            let defaults = UserDefaults.standard
-            let originalFromCode = defaults.integer(forKey: UserDefaultsKey.convertToolFromCode)
-            let originalToCode = defaults.integer(forKey: UserDefaultsKey.convertToolToCode)
-            let originalAllCaps = defaults.bool(forKey: "convertToolToAllCaps")
-            let originalAllNonCaps = defaults.bool(forKey: "convertToolToAllNonCaps")
-            let originalCapsFirst = defaults.bool(forKey: "convertToolToCapsFirstLetter")
-            let originalCapsEach = defaults.bool(forKey: "convertToolToCapsEachWord")
-            let originalRemoveMark = defaults.bool(forKey: "convertToolRemoveMark")
-            
-            defaults.set(sourceCode.rawValue, forKey: UserDefaultsKey.convertToolFromCode)
-            defaults.set(targetCode.rawValue, forKey: UserDefaultsKey.convertToolToCode)
-            defaults.set(toAllCaps, forKey: "convertToolToAllCaps")
-            defaults.set(toAllNonCaps, forKey: "convertToolToAllNonCaps")
-            defaults.set(toCapsFirstLetter, forKey: "convertToolToCapsFirstLetter")
-            defaults.set(toCapsEachWord, forKey: "convertToolToCapsEachWord")
-            defaults.set(removeMark, forKey: "convertToolRemoveMark")
-            
-            let result = PHTVConvertToolTextConversionService.convertText(inputText)
-            
-            defaults.set(originalFromCode, forKey: UserDefaultsKey.convertToolFromCode)
-            defaults.set(originalToCode, forKey: UserDefaultsKey.convertToolToCode)
-            defaults.set(originalAllCaps, forKey: "convertToolToAllCaps")
-            defaults.set(originalAllNonCaps, forKey: "convertToolToAllNonCaps")
-            defaults.set(originalCapsFirst, forKey: "convertToolToCapsFirstLetter")
-            defaults.set(originalCapsEach, forKey: "convertToolToCapsEachWord")
-            defaults.set(originalRemoveMark, forKey: "convertToolRemoveMark")
-            
-            isConverting = false
-            showResult = true
-            
-            if !result.isEmpty && result != inputText {
-                isSuccess = true
-                convertedContent = result
-                resultMessage = L("Đã chuyển đổi \(inputText.count) ký tự từ \(sourceCode.displayName) sang \(targetCode.displayName)")
-                NSSound.beep()
-            } else if result == inputText {
-                isSuccess = false
-                resultMessage = L("Văn bản không thay đổi hoặc không chứa ký tự tiếng Việt.")
-            } else {
-                isSuccess = false
-                resultMessage = L("Không thể chuyển đổi.")
-            }
-        }
-    }
-
-    private func performClipboardConversion() {
-        let textToConvert = clipboardContent
-        guard !textToConvert.isEmpty else { return }
-        
-        isConverting = true
-        showResult = false
-        
-        let sourceCode = sourceCodeTable
-        let targetCode = targetCodeTable
-        
-        // Capture choices into defaults for the service
-        let defaults = UserDefaults.standard
-        let originalAllCaps = defaults.bool(forKey: "convertToolToAllCaps")
-        let originalAllNonCaps = defaults.bool(forKey: "convertToolToAllNonCaps")
-        let originalCapsFirst = defaults.bool(forKey: "convertToolToCapsFirstLetter")
-        let originalCapsEach = defaults.bool(forKey: "convertToolToCapsEachWord")
-        let originalRemoveMark = defaults.bool(forKey: "convertToolRemoveMark")
-        
-        defaults.set(toAllCaps, forKey: "convertToolToAllCaps")
-        defaults.set(toAllNonCaps, forKey: "convertToolToAllNonCaps")
-        defaults.set(toCapsFirstLetter, forKey: "convertToolToCapsFirstLetter")
-        defaults.set(toCapsEachWord, forKey: "convertToolToCapsEachWord")
-        defaults.set(removeMark, forKey: "convertToolRemoveMark")
-        
-        Task { @MainActor in
-            let success = PHTVConvertToolTextConversionService.quickConvertClipboard(
-                fromCode: Int32(sourceCode.rawValue),
-                toCode: Int32(targetCode.rawValue)
-            )
-            
-            // Restore defaults
-            defaults.set(originalAllCaps, forKey: "convertToolToAllCaps")
-            defaults.set(originalAllNonCaps, forKey: "convertToolToAllNonCaps")
-            defaults.set(originalCapsFirst, forKey: "convertToolToCapsFirstLetter")
-            defaults.set(originalCapsEach, forKey: "convertToolToCapsEachWord")
-            defaults.set(originalRemoveMark, forKey: "convertToolRemoveMark")
-            
-            let pasteboard = NSPasteboard.general
-            let newContent = pasteboard.string(forType: .string) ?? ""
-            
-            isConverting = false
-            showResult = true
-            
-            if success && !newContent.isEmpty && newContent != textToConvert {
-                isSuccess = true
-                clipboardContent = newContent
-                resultMessage = L("Đã chuyển đổi thành công clipboard (\(newContent.count) ký tự)")
-                NSSound.beep()
-            } else if newContent == textToConvert {
-                isSuccess = false
-                resultMessage = L("Không đổi hoặc không chứa ký tự tiếng Việt cần chuyển.")
-            } else {
-                isSuccess = false
-                resultMessage = L("Lỗi khi chuyển đổi clipboard.")
-            }
-        }
-    }
-
-    private func copyResultToClipboard() {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(convertedContent, forType: .string)
-        resultMessage = L("Đã copy kết quả vào clipboard!")
-    }
-    
-    // MARK: - macOS 27 On-Device AI Detection Logic
-    private func detectSourceEncodingWithAI() {
-        let text = inputText
-        guard !text.isEmpty else { return }
-        
-        isDetectingAI = true
-        showResult = false
-        
-        Task { @MainActor in
-            #if canImport(FoundationModels)
-            if #available(macOS 26.0, *) {
-                do {
-                    let session = LanguageModelSession()
-                    let prompt = """
-                    Analyze this Vietnamese text snippet and determine its encoding format. Answer with ONLY one of these exact names: 'Unicode', 'TCVN3', 'VNI Windows', 'Unicode Compound', or 'CP 1258'. Do not include any other text, explanation, or conversational filler.
-                    
-                    Text snippet:
-                    "\(text.prefix(150))"
-                    """
-                    
-                    let response = try await session.respond(to: prompt)
-                    let responseText = response.content.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-                    
-                    isDetectingAI = false
-                    
-                    if responseText.contains("tcvn3") || responseText.contains("abc") {
-                        sourceCodeTable = .tcvn3
-                        showAIDetectionSuccess(detected: .tcvn3)
-                    } else if responseText.contains("vni") {
-                        sourceCodeTable = .vniWindows
-                        showAIDetectionSuccess(detected: .vniWindows)
-                    } else if responseText.contains("compound") || responseText.contains("tổ hợp") {
-                        sourceCodeTable = .unicodeCompound
-                        showAIDetectionSuccess(detected: .unicodeCompound)
-                    } else if responseText.contains("1258") {
-                        sourceCodeTable = .cp1258
-                        showAIDetectionSuccess(detected: .cp1258)
-                    } else if responseText.contains("unicode") {
-                        sourceCodeTable = .unicode
-                        showAIDetectionSuccess(detected: .unicode)
-                    } else {
-                        isSuccess = false
-                        showResult = true
-                        resultMessage = L("AI phản hồi không xác định: \(response.content)")
+            .padding(.vertical, 10)
+            SettingsDivider()
+            SettingsFlowLayout(spacing: 14) {
+                labeled(L("Kiểu chữ")) {
+                    Picker(L("Kiểu chữ"), selection: letterCase) {
+                        ForEach(LetterCase.allCases) { Text($0.title).tag($0) }
                     }
-                } catch {
-                    isDetectingAI = false
-                    isSuccess = false
-                    showResult = true
-                    resultMessage = L("Lỗi AI nhận diện: \(error.localizedDescription)")
+                    .labelsHidden()
+                    .fixedSize()
                 }
-            } else {
-                isDetectingAI = false
+                Toggle(L("Xoá hết dấu"), isOn: $removeMark)
+                    .toggleStyle(.checkbox)
+                    .help("tiếng Việt → tieng Viet")
+                if mode == .manual {
+                    Toggle(L("Chuyển ngay khi gõ"), isOn: $convertsWhileTyping)
+                        .toggleStyle(.checkbox)
+                }
             }
-            #else
-            isDetectingAI = false
-            #endif
+            .controlSize(.small)
+            .padding(.vertical, 10)
+        }
+        .settingsName(SettingsTab.convertTool.title)
+    }
+
+    private func labeled(_ name: String, @ViewBuilder content: () -> some View) -> some View {
+        HStack(spacing: 6) {
+            Text(name)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            content()
         }
     }
-    
-    private func showAIDetectionSuccess(detected: ConvertCodeTable) {
-        isSuccess = true
-        showResult = true
-        resultMessage = L("AI nhận diện thành công bảng mã nguồn: \(detected.displayName)")
-        NSSound.beep()
-        if liveConvert {
-            performLiveConversion()
+
+    private func tablePicker(_ name: String, selection: Binding<ConvertCodeTable>) -> some View {
+        Picker(name, selection: selection) {
+            ForEach(ConvertCodeTable.allCases) { Text($0.displayName).tag($0) }
         }
+        .labelsHidden()
+        .controlSize(.small)
+        .fixedSize()
+    }
+
+    private func preset(from newSource: ConvertCodeTable, to newTarget: ConvertCodeTable) -> some View {
+        Button("\(newSource.shortName) → \(newTarget.shortName)") {
+            (source, target) = (newSource, newTarget)
+        }
+    }
+
+    // MARK: - Text
+
+    private var sourcePane: some View {
+        pane(L("Văn bản gốc"), text: mode == .clipboard ? .constant(clipboard) : $text, placeholder: mode == .clipboard
+            ? L("Không có dữ liệu văn bản. Hãy sao chép văn bản cần chuyển mã trước.") : L("Nhập hoặc dán văn bản")) {
+            if mode == .clipboard {
+                iconButton("arrow.clockwise", name: L("Làm mới"), action: readClipboard)
+            } else {
+                iconButton("doc.on.clipboard", name: L("Dán từ clipboard")) {
+                    text = NSPasteboard.general.string(forType: .string) ?? ""
+                    detect(isAsked: false)
+                }
+                iconButton("trash", name: L("Xóa văn bản")) { text = "" }
+                    .disabled(text.isEmpty)
+            }
+        }
+    }
+
+    private var resultPane: some View {
+        pane(L("Kết quả"), text: .constant(result), placeholder: "") {
+            iconButton("doc.on.doc", name: L("Sao chép")) {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(result, forType: .string)
+                message = Message(text: L("Đã sao chép kết quả"))
+            }
+            .disabled(result.isEmpty)
+        }
+    }
+
+    private func iconButton(_ icon: String, name: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: icon) }
+            .buttonStyle(.borderless)
+            .help(name)
+            .accessibilityLabel(name)
+    }
+
+    private func pane(
+        _ title: String, text: Binding<String>, placeholder: String, @ViewBuilder buttons: () -> some View
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Text(title)
+                    .font(.headline)
+                Spacer(minLength: 0)
+                if !text.wrappedValue.isEmpty {
+                    Text(L("\(text.wrappedValue.count) ký tự"))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+                buttons()
+            }
+            TextEditor(text: text)
+                .font(.body)
+                .accessibilityLabel(title)
+                .scrollContentBackground(.hidden)
+                .padding(6)
+                .overlay(alignment: .topLeading) {
+                    if text.wrappedValue.isEmpty {
+                        Text(placeholder)
+                            .foregroundStyle(.tertiary)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 6)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 10))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(.primary.opacity(0.12), lineWidth: 1)
+                }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: - Footer
+
+    private var footer: some View {
+        HStack(spacing: 12) {
+            if let note {
+                Text(note.text)
+                    .foregroundStyle(note.isWarning ? .orange : .secondary)
+            }
+            Spacer(minLength: 0)
+            if mode == .clipboard {
+                Button(L("Chuyển đổi Clipboard"), action: convertClipboard)
+                    .adaptiveProminentButtonStyle()
+                    .disabled(clipboard.isEmpty || !changesText || isClipboardConverted)
+            } else if !convertsWhileTyping {
+                Button(L("Chuyển đổi")) { convertInput(tellsResult: true) }
+                    .adaptiveProminentButtonStyle()
+                    .keyboardShortcut(.return)
+                    .disabled(text.isEmpty || !changesText)
+            }
+        }
+        .font(.callout)
+        .frame(minHeight: 28)
+    }
+
+    private var note: Message? {
+        if let message { return message }
+        if let detected, detected.text == input {
+            switch detected.table {
+            case nil: return Message(text: L("Không đoán được: văn bản không có dấu tiếng Việt"), isWarning: true)
+            case target: return Message(text: L("Văn bản đã là \(target.displayName)"))
+            case source: return Message(text: L("Văn bản gốc là \(source.displayName)"))
+            case .some: break // Another one has been chosen since.
+            }
+        }
+        return changesText ? nil : Message(text: L("Hai bảng mã giống nhau, chỉ còn đổi được kiểu chữ và xoá dấu"))
+    }
+
+    // MARK: - Converting
+
+    private func readClipboard() {
+        guard mode == .clipboard else { return }
+        let content = NSPasteboard.general.string(forType: .string) ?? ""
+        guard content != clipboard, !(isClipboardConverted && content == result) else { return }
+        clipboard = content
+        isClipboardConverted = false
+        detect(isAsked: false)
+        convertInput(tellsResult: false)
+    }
+
+    /// Asked for it says what it found, also that it found nothing.
+    private func detect(isAsked: Bool) {
+        let table = PHTVEncodingDetector.encoding(of: input)
+        if let table { source = table }
+        detected = isAsked || table == target ? (input, table) : nil
+        message = nil
+    }
+
+    private func convertWhileTyping() {
+        message = nil
+        guard mode == .clipboard || convertsWhileTyping else {
+            result = ""
+            return
+        }
+        convertInput(tellsResult: false)
+    }
+
+    private func convertInput(tellsResult: Bool) {
+        guard changesText else {
+            result = ""
+            return
+        }
+        // The service reads the stored choices, also if they have never been changed.
+        (storedSource, storedTarget) = (source.rawValue, target.rawValue)
+        result = PHTVConvertToolTextConversionService.convertText(input)
+        guard tellsResult else { return }
+        message = result == input
+            ? Message(text: L("Văn bản không thay đổi hoặc không chứa ký tự tiếng Việt."), isWarning: true)
+            : Message(text: L("Đã chuyển đổi \(input.count) ký tự"))
+    }
+
+    /// Through the service, so the formatted copy of the text is converted as well.
+    private func convertClipboard() {
+        let original = clipboard
+        let isDone = PHTVConvertToolTextConversionService.quickConvertClipboard(
+            fromCode: Int32(source.rawValue), toCode: Int32(target.rawValue))
+        let converted = NSPasteboard.general.string(forType: .string) ?? ""
+        guard isDone, converted != original else {
+            message = Message(text: L("Không đổi hoặc không chứa ký tự tiếng Việt cần chuyển."), isWarning: true)
+            return
+        }
+        result = converted
+        isClipboardConverted = true
+        message = Message(text: L("Clipboard đã được chuyển sang \(target.displayName), chỉ cần dán"))
     }
 }
 
 #Preview {
     ConvertToolView()
+        .frame(width: 640, height: 560)
 }

@@ -74,7 +74,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var isInNonLatinInputSource = false
     var monitoringNotificationTasks: [Task<Void, Never>] = []
     var settingsBridgeNotificationTasks: [Task<Void, Never>] = []
-    var legacySwiftUINotificationTasks: [Task<Void, Never>] = []
     var sparkleNotificationTasks: [Task<Void, Never>] = []
 
     // Tracks last logged LoginItem status to suppress repeated identical warnings.
@@ -112,9 +111,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         settingsBridgeNotificationTasks.forEach { $0.cancel() }
         settingsBridgeNotificationTasks.removeAll()
-
-        legacySwiftUINotificationTasks.forEach { $0.cancel() }
-        legacySwiftUINotificationTasks.removeAll()
 
         sparkleNotificationTasks.forEach { $0.cancel() }
         sparkleNotificationTasks.removeAll()

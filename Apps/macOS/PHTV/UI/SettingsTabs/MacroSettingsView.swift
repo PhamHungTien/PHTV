@@ -6,574 +6,420 @@
 //  Copyright © 2026 Phạm Hùng Tiến. All rights reserved.
 //
 
+import Observation
 import SwiftUI
 import UniformTypeIdentifiers
-import Observation
 
+/// Short words that PHTV writes out in full.
 struct MacroSettingsView: View {
     @Environment(AppState.self) private var appState
     @State private var macros: [MacroItem] = []
     @State private var systemReplacementCount = 0
-    @State private var selectedMacro: UUID?
-    @State private var showingAddMacro = false
-    @State private var editingMacro: MacroItem? = nil  // nil = not editing, set to show edit sheet
+    @State private var selectedCategory: UUID?
+    @State private var editor: Editor?
+    /// The macro just added or changed.
+    @State private var highlightedMacro: UUID?
+    @State private var deletedMacro: DeletedMacro?
 
-    // Animation and highlight states
-    @State private var recentlyAddedId: UUID? = nil
-    @State private var recentlyEditedId: UUID? = nil
-    @State private var highlightResetTask: Task<Void, Never>? = nil
-    // Category states
-    @State private var selectedCategoryId: UUID? = nil  // nil = show all
-    @State private var showingAddCategory = false
-    @State private var editingCategory: MacroCategory? = nil  // nil = not editing, set to show edit sheet
-    @State private var showingExportSheet = false
-    @State private var showingImportSheet = false
+    @State private var isExporting = false
+    @State private var isImporting = false
     @State private var exportDocument = MacroExportDocument(data: Data())
-    @State private var fileTransferErrorMessage = ""
-    @State private var showFileTransferError = false
+    @State private var fileError: String?
     private var bindable: Bindable<AppState> { Bindable(appState) }
 
     private static var cachedMacrosData: Data?
     private static var cachedMacros: [MacroItem] = []
 
-    /// Filtered macros based on selected category
-    private var filteredMacros: [MacroItem] {
-        guard let categoryId = selectedCategoryId else {
-            return macros  // Show all when "Tất cả" is selected
+    private enum Editor: Identifiable {
+        case newMacro
+        case macro(MacroItem)
+        case newCategory
+        case category(MacroCategory)
+
+        var id: String {
+            switch self {
+            case .newMacro: "newMacro"
+            case .macro(let macro): macro.id.uuidString
+            case .newCategory: "newCategory"
+            case .category(let category): category.id.uuidString
+            }
         }
-        return macros.filter { $0.categoryId == categoryId }
     }
 
-    /// Count macros for a category
-    private func macroCount(for categoryId: UUID) -> Int {
-        return macros.filter { $0.categoryId == categoryId }.count
+    private struct DeletedMacro {
+        let macro: MacroItem
+        let index: Int
+    }
+
+    private var shownMacros: [MacroItem] {
+        guard let selectedCategory else { return macros }
+        return macros.filter { $0.categoryId == selectedCategory }
     }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: SettingsLayout.sectionSpacing) {
-                // Macro Configuration
-                SettingsCard(
-                    title: L("Thiết lập gõ tắt"),
-                    subtitle: L("Bật/tắt và cấu hình hành vi mở rộng"),
-                    icon: "text.badge.plus"
-                ) {
-                    VStack(spacing: 0) {
-                        SettingsToggleRow(
-                            icon: "text.badge.plus",
-                            iconColor: .accentColor,
-                            title: L("Bật gõ tắt"),
-                            subtitle: appState.useMacro ? L("Cho phép mở rộng từ viết tắt") : L("Tắt mở rộng từ viết tắt"),
-                            isOn: bindable.useMacro
-                        )
-
-                        SettingsDivider()
-
-                        SettingsToggleRow(
-                            icon: "globe",
-                            iconColor: .accentColor,
-                            title: L("Gõ tắt trong chế độ tiếng Anh"),
-                            subtitle: L("Cho phép mở rộng ngay cả khi đang ở chế độ Anh"),
-                            isOn: bindable.useMacroInEnglishMode
-                        )
-                        .disabled(!appState.useMacro)
-                        .opacity(appState.useMacro ? 1 : 0.5)
-
-                        SettingsDivider()
-
-                        SettingsToggleRow(
-                            icon: "textformat.abc",
-                            iconColor: .accentColor,
-                            title: L("Tự động viết hoa"),
-                            subtitle: L("Viết hoa ký tự đầu của nội dung mở rộng"),
-                            isOn: bindable.autoCapsMacro
-                        )
-                        .disabled(!appState.useMacro)
-                        .opacity(appState.useMacro ? 1 : 0.5)
-
-                        SettingsDivider()
-
-                        SettingsToggleRow(
-                            icon: "keyboard.badge.eye",
-                            iconColor: .compatTeal,
-                            title: L("Dùng Thay thế văn bản của macOS"),
-                            subtitle: appState.useSystemTextReplacements
-                                ? L("Đang ghép \(systemReplacementCount) mục từ System Settings vào runtime")
-                                : L("Đọc từ Bàn phím › Thay thế văn bản, không ghi đè gõ tắt của bạn"),
-                            isOn: bindable.useSystemTextReplacements
-                        )
-                        .disabled(!appState.useMacro)
-                        .opacity(appState.useMacro ? 1 : 0.5)
-
-                        SettingsDivider()
-
-                        HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(L("Làm mới từ macOS"))
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.primary)
-                                Text(L("\(systemReplacementCount) mục trong Thay thế văn bản"))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            Spacer()
-
-                            Button(action: refreshSystemTextReplacements) {
-                                Label(L("Làm mới"), systemImage: "arrow.clockwise")
-                                    .font(.subheadline)
-                            }
-                            .adaptiveBorderedButtonStyle()
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .disabled(!appState.useMacro || !appState.useSystemTextReplacements)
-                        .opacity(appState.useMacro && appState.useSystemTextReplacements ? 1 : 0.5)
-                    }
-                }
-
-                MacroExcludedAppsSettingsCard()
-
-                // Categories
-                SettingsCard(
-                    title: L("Danh mục"),
-                    subtitle: L("Nhóm gõ tắt theo chủ đề để dễ quản lý"),
-                    icon: "folder.fill"
-                ) {
-                    VStack(spacing: 0) {
-                        // Category toolbar
-                        SettingsFlowLayout {
-                            Button(action: { showingAddCategory = true }) {
-                                Label(L("Thêm"), systemImage: "plus.circle.fill")
-                                    .font(.subheadline)
-                            }
-                            .adaptiveBorderedButtonStyle()
-
-                            Button(action: { editCategory() }) {
-                                Label(L("Sửa"), systemImage: "pencil.circle.fill")
-                                    .font(.subheadline)
-                            }
-                            .adaptiveBorderedButtonStyle()
-                            .disabled(selectedCategoryId == nil || selectedCategoryId == MacroCategory.defaultCategory.id)
-
-                            Button(action: { deleteCategory() }) {
-                                Label(L("Xóa"), systemImage: "minus.circle.fill")
-                                    .font(.subheadline)
-                            }
-                            .adaptiveBorderedButtonStyle()
-                            .disabled(selectedCategoryId == nil || selectedCategoryId == MacroCategory.defaultCategory.id)
-
-                        }
-                        .padding(.bottom, 12)
-
-                        Divider()
-                            .padding(.bottom, 8)
-
-                        // Category list
-                        VStack(spacing: 4) {
-                            // "All" option - shows all macros
-                            CategoryRowView(
-                                name: L("Tất cả"),
-                                icon: "tray.2.fill",
-                                color: .accentColor,
-                                count: macros.count,
-                                isSelected: selectedCategoryId == nil,
-                                isEditable: false
-                            )
-                            .onTapGesture {
-                                withAnimation(.easeInOut(duration: 0.15)) {
-                                    selectedCategoryId = nil
-                                }
-                            }
-
-                            // User categories
-                            ForEach(appState.macroCategories) { category in
-                                CategoryRowView(
-                                    name: category.name,
-                                    icon: category.icon,
-                                    color: category.swiftUIColor,
-                                    count: macroCount(for: category.id),
-                                    isSelected: selectedCategoryId == category.id,
-                                    isEditable: true,
-                                    onEdit: {
-                                        editingCategory = category  // Setting this opens the sheet
-                                    }
-                                )
-                                .onTapGesture {
-                                    withAnimation(.easeInOut(duration: 0.15)) {
-                                        selectedCategoryId = category.id
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                .disabled(!appState.useMacro)
-                .opacity(appState.useMacro ? 1 : 0.5)
-
-                // Macro List
-                SettingsCard(
-                    title: L("Danh sách gõ tắt"),
-                    subtitle: L("Quản lý và tìm nhanh theo danh mục"),
-                    icon: "list.bullet.rectangle",
-                    trailing: {
-                        Text(L("\(filteredMacros.count) mục"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                    }
-                ) {
-                    VStack(spacing: 0) {
-                        // Toolbar
-                        SettingsFlowLayout {
-                            Button(action: { showingAddMacro = true }) {
-                                Label(L("Thêm"), systemImage: "plus.circle.fill")
-                                    .font(.subheadline)
-                            }
-                            .adaptiveBorderedButtonStyle()
-                            .disabled(!appState.useMacro)
-
-                            Button(action: { editMacro() }) {
-                                Label(L("Sửa"), systemImage: "pencil.circle.fill")
-                                    .font(.subheadline)
-                            }
-                            .adaptiveBorderedButtonStyle()
-                            .disabled(selectedMacro == nil || !appState.useMacro)
-
-                            Button(action: { deleteMacro() }) {
-                                Label(L("Xóa"), systemImage: "minus.circle.fill")
-                                    .font(.subheadline)
-                            }
-                            .adaptiveBorderedButtonStyle()
-                            .disabled(selectedMacro == nil || !appState.useMacro)
-
-
-                            Button(action: { exportMacros() }) {
-                                Label(L("Xuất"), systemImage: "square.and.arrow.up")
-                                    .font(.subheadline)
-                            }
-                            .adaptiveBorderedButtonStyle()
-                            .disabled(macros.isEmpty || !appState.useMacro)
-
-                            Button(action: { importMacros() }) {
-                                Label(L("Nhập"), systemImage: "square.and.arrow.down")
-                                    .font(.subheadline)
-                            }
-                            .adaptiveBorderedButtonStyle()
-                            .disabled(!appState.useMacro)
-
-
-                        }
-                        .padding(.bottom, 12)
-
-                        Divider()
-                            .padding(.bottom, 8)
-
-                        // Content
-                        if filteredMacros.isEmpty {
-                            EmptyMacroView(
-                                useMacro: appState.useMacro,
-                                isFiltered: selectedCategoryId != nil,
-                                onAdd: { showingAddMacro = true }
-                            )
-                        } else {
-                            MacroListView(
-                                macros: filteredMacros,
-                                categories: allCategories,
-                                selectedMacro: $selectedMacro,
-                                recentlyAddedId: recentlyAddedId,
-                                recentlyEditedId: recentlyEditedId,
-                                onEdit: { macro in
-                                    editingMacro = macro  // Setting this opens the sheet
-                                }
-                            )
-                        }
-                    }
-                }
-
-                Spacer(minLength: SettingsLayout.sectionSpacing)
+        SettingsPage {
+            SettingsCard {
+                SettingsToggleRow(
+                    title: L("Bật gõ tắt"),
+                    caption: L("Gõ chữ viết tắt rồi nhấn phím cách, PHTV viết ra đầy đủ"),
+                    isOn: bindable.useMacro
+                )
             }
-            .settingsPageFrame(maxWidth: 960)
+            // The list can be looked after while it is not in use.
+            listCard
+            Group {
+                optionsCard
+                excludedAppsCard
+            }
+            .disabled(!appState.useMacro)
+            .opacity(appState.useMacro ? 1 : 0.5)
         }
-        .environment(\.settingsContentMaxWidth, 960)
-        .settingsBackground()
-        .alert(L("Không thể xử lý file"), isPresented: $showFileTransferError) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(fileTransferErrorMessage)
-        }
+        .sheet(item: $editor, content: editorView)
         .fileExporter(
-            isPresented: $showingExportSheet,
+            isPresented: $isExporting,
             document: exportDocument,
             contentType: .json,
-            defaultFilename: "phtv-macros.json"
-        ) { result in
-            switch result {
-            case .success:
-                PHTVLogger.shared.macro("[MacroSettings] Exported \(macros.count) macros")
-            case .failure(let error):
-                if (error as? CocoaError)?.code == .userCancelled {
-                    return
-                }
-                presentFileTransferError(L("Không thể xuất file: \(error.localizedDescription)"))
-            }
-        }
+            defaultFilename: "phtv-macros.json",
+            onCompletion: handleExport
+        )
         .fileImporter(
-            isPresented: $showingImportSheet,
+            isPresented: $isImporting,
             allowedContentTypes: [.json, .commaSeparatedText, .plainText],
-            allowsMultipleSelection: false
-        ) { result in
-            handleMacroImport(result)
-        }
-        .sheet(isPresented: $showingAddMacro) {
-            MacroEditorView(
-                isPresented: $showingAddMacro,
-                categories: appState.macroCategories,
-                defaultCategoryId: selectedCategoryId
-            )
-            .environment(appState)
-        }
-        .sheet(item: $editingMacro) { macro in
-            MacroEditorView(
-                isPresented: Binding(
-                    get: { editingMacro != nil },
-                    set: { if !$0 { editingMacro = nil } }
-                ),
-                editingMacro: macro,
-                categories: appState.macroCategories
-            )
-            .environment(appState)
-        }
-        .sheet(isPresented: $showingAddCategory) {
-            MacroCategoryEditorView(
-                editingCategory: nil,
-                existingCategories: appState.macroCategories,
-                onSave: { category in
-                    appState.macroCategories.append(category)
-                    appState.saveSettings()
-                }
-            )
-        }
-        .sheet(item: $editingCategory) { category in
-            MacroCategoryEditorView(
-                editingCategory: category,
-                existingCategories: appState.macroCategories,
-                onSave: { updatedCategory in
-                    if let index = appState.macroCategories.firstIndex(where: { $0.id == updatedCategory.id }) {
-                        appState.macroCategories[index] = updatedCategory
-                        appState.saveSettings()
-                    }
-                    editingCategory = nil  // Close sheet
-                }
-            )
+            allowsMultipleSelection: false,
+            onCompletion: handleImport
+        )
+        .alert(
+            L("Không thể xử lý file"),
+            isPresented: Binding(get: { fileError != nil }, set: { if !$0 { fileError = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(fileError ?? "")
         }
         .task {
             loadMacros()
             refreshSystemReplacementCount()
+            for await update in NotificationCenter.default.notifications(named: NotificationName.macrosUpdated) {
+                handleUpdate(macro: update.userInfo?[NotificationUserInfoKey.macroId] as? UUID)
+            }
         }
-        .onDisappear {
-            highlightResetTask?.cancel()
-            highlightResetTask = nil
-            macros = []
-            systemReplacementCount = 0
-            selectedMacro = nil
-            recentlyAddedId = nil
-            recentlyEditedId = nil
-            editingMacro = nil
-            editingCategory = nil
+        .task(id: highlightedMacro) {
+            guard highlightedMacro != nil, (try? await Task.sleep(for: .seconds(2))) != nil else { return }
+            withAnimation { highlightedMacro = nil }
         }
-        .task {
-            await observeMacrosUpdatedNotifications()
+        .task(id: deletedMacro?.macro.id) {
+            guard deletedMacro != nil, (try? await Task.sleep(for: .seconds(10))) != nil else { return }
+            withAnimation { deletedMacro = nil }
         }
     }
 
-    @MainActor
-    private func observeMacrosUpdatedNotifications() async {
-        for await notification in NotificationCenter.default.notifications(named: NotificationName.macrosUpdated) {
-            guard !Task.isCancelled else { return }
-            handleMacrosUpdated(notification)
-        }
-    }
+    // MARK: - List
 
-    @MainActor
-    private func handleMacrosUpdated(_ notification: Notification) {
-        PHTVLogger.shared.macro("[MacroSettings] Received MacrosUpdated notification, reloading...")
-
-        // Check if notification contains info about added/edited macro
-        if let userInfo = notification.userInfo,
-           let macroId = userInfo[NotificationUserInfoKey.macroId] as? UUID,
-           let action = userInfo[NotificationUserInfoKey.action] as? String {
-
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) {
-                loadMacros()
-
-                if action == MacroUpdateAction.added {
-                    recentlyAddedId = macroId
-                } else if action == MacroUpdateAction.edited {
-                    recentlyEditedId = macroId
+    private var listCard: some View {
+        SettingsCard(
+            L("Danh sách gõ tắt"),
+            accessory: {
+                Button { editor = .newMacro } label: {
+                    Label(L("Thêm"), systemImage: "plus")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityLabel(L("Thêm gõ tắt"))
+            }
+        ) {
+            if !appState.macroCategories.isEmpty || !macros.isEmpty {
+                categories
+                SettingsDivider()
+            }
+            if shownMacros.isEmpty {
+                emptyList
+            } else {
+                LazyVStack(spacing: 0) {
+                    ForEach(shownMacros) { macro in
+                        MacroRow(
+                            macro: macro,
+                            category: appState.macroCategories.first { $0.id == macro.categoryId },
+                            isHighlighted: macro.id == highlightedMacro,
+                            onEdit: { editor = .macro(macro) },
+                            onDelete: { delete(macro) }
+                        )
+                        if macro.id != shownMacros.last?.id {
+                            SettingsDivider()
+                        }
+                    }
                 }
             }
+            SettingsDivider()
+            listFooter
+        }
+    }
 
-            scheduleHighlightReset(for: macroId)
-        } else {
-            // Default animation for other updates
-            withAnimation(.easeInOut(duration: 0.3)) {
-                loadMacros()
+    private var categories: some View {
+        SettingsFlowLayout(spacing: 6) {
+            MacroCategoryChip(
+                name: L("Tất cả"), count: macros.count, isSelected: selectedCategory == nil,
+                action: { selectedCategory = nil }
+            )
+            ForEach(appState.macroCategories) { category in
+                MacroCategoryChip(
+                    name: category.name, icon: category.icon, color: category.swiftUIColor,
+                    count: macros.count { $0.categoryId == category.id },
+                    isSelected: selectedCategory == category.id,
+                    action: { selectedCategory = category.id }
+                )
+                .contextMenu { categoryActions(category) }
+            }
+            if let category = appState.macroCategories.first(where: { $0.id == selectedCategory }) {
+                Menu {
+                    categoryActions(category)
+                } label: {
+                    Image(systemName: "ellipsis")
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help(L("Sửa hoặc xoá danh mục \(category.name)"))
+                .accessibilityLabel(L("Sửa hoặc xoá danh mục \(category.name)"))
+            }
+            Button { editor = .newCategory } label: {
+                Label(L("Danh mục mới"), systemImage: "plus")
+            }
+            .buttonStyle(.borderless)
+            .controlSize(.small)
+            .help(L("Thêm danh mục để xếp gõ tắt theo nhóm"))
+        }
+        .padding(.vertical, 8)
+    }
+
+    @ViewBuilder
+    private func categoryActions(_ category: MacroCategory) -> some View {
+        Button(L("Sửa danh mục…")) { editor = .category(category) }
+        // The shortcuts in it stay, without a category.
+        Button(L("Xóa danh mục, giữ các gõ tắt"), role: .destructive) { delete(category) }
+    }
+
+    private var emptyList: some View {
+        VStack(spacing: 10) {
+            Text(selectedCategory == nil ? L("Chưa có gõ tắt") : L("Danh mục trống"))
+                .foregroundStyle(.secondary)
+            Button(selectedCategory == nil ? L("Tạo gõ tắt đầu tiên") : L("Thêm gõ tắt")) { editor = .newMacro }
+                .adaptiveProminentButtonStyle()
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 24)
+    }
+
+    private var listFooter: some View {
+        HStack(spacing: 14) {
+            Button(L("Nhập từ tệp…")) { isImporting = true }
+            Button(L("Xuất ra tệp…"), action: exportMacros)
+                .disabled(macros.isEmpty)
+            Spacer(minLength: 0)
+            if let deletedMacro {
+                Text(L("Đã xóa “\(deletedMacro.macro.shortcut)”"))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Button(L("Hoàn tác"), action: undoDelete)
+                    .keyboardShortcut("z", modifiers: .command)
             }
         }
+        .buttonStyle(.link)
+        .font(.callout)
+        .padding(.vertical, SettingsLayout.rowVerticalPadding)
+    }
 
+    // MARK: - Options
+
+    private var optionsCard: some View {
+        SettingsCard(L("Tùy chọn")) {
+            SettingsToggleRow(title: L("Gõ tắt trong chế độ tiếng Anh"), isOn: bindable.useMacroInEnglishMode)
+            SettingsDivider()
+            SettingsToggleRow(
+                title: L("Viết hoa theo chữ đã gõ"),
+                caption: "btw → by the way, Btw → By the way, BTW → BY THE WAY",
+                isOn: bindable.autoCapsMacro
+            )
+            SettingsDivider()
+            SettingsRow(
+                title: L("Dùng Thay thế văn bản của macOS"),
+                caption: appState.useSystemTextReplacements
+                    ? L("Đang dùng thêm \(systemReplacementCount) mục")
+                    : L("Lấy từ cài đặt Bàn phím của macOS, không ghi đè gõ tắt của bạn")
+            ) {
+                if appState.useSystemTextReplacements {
+                    Button(L("Làm mới"), action: refreshSystemReplacements)
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                }
+                Toggle(L("Dùng Thay thế văn bản của macOS"), isOn: bindable.useSystemTextReplacements)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+            }
+        }
+    }
+
+    private var excludedAppsCard: some View {
+        SettingsCard(
+            L("Loại trừ gõ tắt khỏi ứng dụng"),
+            accessory: { AddAppMenu(onAdd: excludeApp) }
+        ) {
+            AppList(
+                apps: appState.macroExcludedApps,
+                emptyText: L("Thêm ứng dụng không muốn dùng gõ tắt"),
+                onRemove: { app in appState.macroExcludedApps.removeAll { $0.id == app.id } }
+            )
+        }
+    }
+
+    private func excludeApp(_ app: MacroExcludedApp) {
+        guard !appState.macroExcludedApps.contains(where: {
+            $0.bundleIdentifier.caseInsensitiveCompare(app.bundleIdentifier) == .orderedSame
+        }) else { return }
+        appState.macroExcludedApps.append(app)
+    }
+
+    // MARK: - Editing
+
+    @ViewBuilder
+    private func editorView(_ editor: Editor) -> some View {
+        let isPresented = Binding(get: { self.editor != nil }, set: { if !$0 { self.editor = nil } })
+        switch editor {
+        case .newMacro:
+            MacroEditorView(
+                isPresented: isPresented,
+                categories: appState.macroCategories,
+                defaultCategoryId: selectedCategory
+            )
+            .environment(appState)
+        case .macro(let macro):
+            MacroEditorView(isPresented: isPresented, editingMacro: macro, categories: appState.macroCategories)
+                .environment(appState)
+        case .newCategory:
+            MacroCategoryEditorView(editingCategory: nil, existingCategories: appState.macroCategories) { category in
+                appState.macroCategories.append(category)
+                appState.saveSettings()
+                selectedCategory = category.id
+            }
+        case .category(let category):
+            MacroCategoryEditorView(editingCategory: category, existingCategories: appState.macroCategories) { edited in
+                guard let index = appState.macroCategories.firstIndex(where: { $0.id == edited.id }) else { return }
+                appState.macroCategories[index] = edited
+                appState.saveSettings()
+            }
+        }
+    }
+
+    private func delete(_ macro: MacroItem) {
+        guard let index = macros.firstIndex(where: { $0.id == macro.id }) else { return }
+        withAnimation {
+            macros.remove(at: index)
+            deletedMacro = DeletedMacro(macro: macro, index: index)
+        }
+        saveMacros()
+    }
+
+    private func undoDelete() {
+        guard let deleted = deletedMacro else { return }
+        withAnimation {
+            macros.insert(deleted.macro, at: min(deleted.index, macros.count))
+            deletedMacro = nil
+            highlightedMacro = deleted.macro.id
+        }
+        saveMacros()
+    }
+
+    private func delete(_ category: MacroCategory) {
+        for index in macros.indices where macros[index].categoryId == category.id {
+            macros[index].categoryId = nil
+        }
+        saveMacros()
+        appState.macroCategories.removeAll { $0.id == category.id }
+        appState.saveSettings()
+        selectedCategory = nil
+    }
+
+    // MARK: - Storage
+
+    private func handleUpdate(macro: UUID?) {
+        withAnimation {
+            loadMacros()
+            if let macro { highlightedMacro = macro }
+        }
         refreshSystemReplacementCount()
-    }
-
-    private func scheduleHighlightReset(for macroId: UUID) {
-        highlightResetTask?.cancel()
-        highlightResetTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(2))
-            guard !Task.isCancelled else { return }
-
-            withAnimation {
-                if recentlyAddedId == macroId {
-                    recentlyAddedId = nil
-                }
-                if recentlyEditedId == macroId {
-                    recentlyEditedId = nil
-                }
-            }
-        }
-    }
-
-    /// All user-created categories
-    private var allCategories: [MacroCategory] {
-        appState.macroCategories
     }
 
     private func loadMacros() {
         let defaults = UserDefaults.standard
-        if let data = defaults.data(forKey: UserDefaultsKey.macroList),
-           let cached = Self.cachedMacrosData,
-           cached == data {
+        if let data = defaults.data(forKey: UserDefaultsKey.macroList), Self.cachedMacrosData == data {
             macros = Self.cachedMacros
             return
         }
-
-        let loadedMacros = MacroStorage.load(defaults: defaults)
-        macros = loadedMacros
-        Self.cachedMacros = loadedMacros
+        macros = MacroStorage.load(defaults: defaults)
+        Self.cachedMacros = macros
         Self.cachedMacrosData = defaults.data(forKey: UserDefaultsKey.macroList)
+    }
+
+    private func saveMacros() {
+        guard let encoded = MacroStorage.save(macros) else {
+            PHTVLogger.shared.error("[MacroSettings] Failed to encode macros")
+            return
+        }
+        Self.cachedMacros = macros
+        Self.cachedMacrosData = encoded
+        MacroStorage.postUpdated()
     }
 
     private func refreshSystemReplacementCount() {
         systemReplacementCount = PHTVSystemTextReplacementService.currentReplacementCount()
     }
 
-    private func refreshSystemTextReplacements() {
+    private func refreshSystemReplacements() {
         refreshSystemReplacementCount()
         NotificationCenter.default.post(name: NotificationName.macrosUpdated, object: nil)
     }
 
-    private func deleteMacro() {
-        guard let selectedId = selectedMacro,
-            let index = macros.firstIndex(where: { $0.id == selectedId })
-        else {
-            return
-        }
-
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) {
-            macros.remove(at: index)
-            selectedMacro = nil
-        }
-
-        PHTVLogger.shared.macro("[MacroSettings] Deleted macro")
-        saveMacros()
-    }
-
-    private func editMacro() {
-        guard let selectedId = selectedMacro,
-            let macro = macros.first(where: { $0.id == selectedId })
-        else {
-            return
-        }
-        editingMacro = macro  // Setting this opens the sheet
-    }
-
-    private func editCategory() {
-        guard let categoryId = selectedCategoryId,
-              let category = appState.macroCategories.first(where: { $0.id == categoryId })
-        else {
-            return
-        }
-        editingCategory = category  // Setting this opens the sheet
-    }
-
-    private func deleteCategory() {
-        guard let categoryId = selectedCategoryId,
-              let index = appState.macroCategories.firstIndex(where: { $0.id == categoryId })
-        else {
-            return
-        }
-
-        // Move all macros in this category to uncategorized (nil)
-        for i in macros.indices {
-            if macros[i].categoryId == categoryId {
-                macros[i].categoryId = nil
-            }
-        }
-        saveMacros()
-
-        // Remove category
-        appState.macroCategories.remove(at: index)
-        appState.saveSettings()
-
-        selectedCategoryId = nil
-    }
+    // MARK: - Files
 
     private func exportMacros() {
-        guard !macros.isEmpty else { return }
         do {
-            exportDocument = try makeExportDocument()
-            showingExportSheet = true
+            exportDocument = MacroExportDocument(
+                data: try MacroTransferCodec.encode(macros: macros, categories: appState.macroCategories))
+            isExporting = true
         } catch {
-            PHTVLogger.shared.error("[MacroSettings] Export failed: \(error.localizedDescription)")
-            presentFileTransferError(L("Không thể tạo file xuất: \(error.localizedDescription)"))
+            fileError = L("Không thể tạo file xuất: \(error.localizedDescription)")
         }
     }
 
-    private func importMacros() {
-        showingImportSheet = true
+    private func handleExport(_ result: Result<URL, Error>) {
+        guard case .failure(let error) = result, (error as? CocoaError)?.code != .userCancelled else { return }
+        fileError = L("Không thể xuất file: \(error.localizedDescription)")
     }
 
-    private func handleMacroImport(_ result: Result<[URL], Error>) {
+    private func handleImport(_ result: Result<[URL], Error>) {
         switch result {
         case .success(let urls):
             guard let url = urls.first else { return }
-
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-
             do {
                 try importMacros(from: url)
             } catch {
                 if error as? BackupError == .rollbackFailed { SettingsBackupService.stopToProtectData(after: error) }
                 PHTVLogger.shared.error("[MacroSettings] Import failed: \(error.localizedDescription)")
-                presentFileTransferError(L("Không thể nhập file: \(error.localizedDescription)"))
+                fileError = L("Không thể nhập file: \(error.localizedDescription)")
             }
-
         case .failure(let error):
-            if (error as? CocoaError)?.code == .userCancelled {
-                return
-            }
-            presentFileTransferError(L("Không thể mở file: \(error.localizedDescription)"))
+            guard (error as? CocoaError)?.code != .userCancelled else { return }
+            fileError = L("Không thể mở file: \(error.localizedDescription)")
         }
-    }
-
-    private func makeExportDocument() throws -> MacroExportDocument {
-        MacroExportDocument(data: try MacroTransferCodec.encode(macros: macros, categories: appState.macroCategories))
     }
 
     private func importMacros(from url: URL) throws {
         let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
         guard size <= 64 * 1024 * 1024 else { throw BackupError.invalid(L("file gõ tắt vượt 64 MB")) }
-        let archive = try MacroTransferCodec.decode(Data(contentsOf: url), json: url.pathExtension.lowercased() == "json")
+        let archive = try MacroTransferCodec.decode(
+            Data(contentsOf: url), json: url.pathExtension.lowercased() == "json")
         let merged = try MacroTransferCodec.merged(archive, macros: macros, categories: appState.macroCategories)
         appState.flushPendingSettingsForWindowClose()
         let backup = SettingsBackup(version: SettingsBackup.currentVersion, exportDate: "",
@@ -581,31 +427,11 @@ struct MacroSettingsView: View {
         try SettingsBackupService().apply(backup)
         // Change live state only after both lists have committed successfully.
         appState.loadSettings()
+        deletedMacro = nil
         macros = merged.macros
         Self.cachedMacros = macros
         Self.cachedMacrosData = UserDefaults.standard.data(forKey: UserDefaultsKey.macroList)
         MacroStorage.postUpdated()
-    }
-
-    private func presentFileTransferError(_ message: String) {
-        fileTransferErrorMessage = message
-        showFileTransferError = true
-    }
-
-    private func normalize(_ s: String) -> String {
-        let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        return (trimmed as NSString).precomposedStringWithCanonicalMapping
-    }
-
-    private func saveMacros() {
-        if let encoded = MacroStorage.save(macros) {
-            Self.cachedMacros = macros
-            Self.cachedMacrosData = encoded
-            PHTVLogger.shared.macro("[MacroSettings] Saved \(macros.count) macros to UserDefaults")
-            MacroStorage.postUpdated()
-        } else {
-            PHTVLogger.shared.error("[MacroSettings] Failed to encode macros")
-        }
     }
 }
 
@@ -627,319 +453,114 @@ struct MacroExportDocument: FileDocument {
     }
 }
 
-// MARK: - Category Row View
+// MARK: - Rows
 
-struct CategoryRowView: View {
+/// Shows the shortcuts of one category, or all of them.
+private struct MacroCategoryChip: View {
     let name: String
-    let icon: String
-    let color: Color
+    var icon: String?
+    var color: Color = .accentColor
     let count: Int
     let isSelected: Bool
-    var isEditable: Bool = false
-    var onEdit: (() -> Void)? = nil
-
-    @State private var isHovering = false
+    let action: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 14))
-                .foregroundStyle(color)
-                .frame(width: 24, height: 24)
-
-            Text(name)
-                .font(.subheadline)
-                .fontWeight(isSelected ? .semibold : .regular)
-                .foregroundStyle(.primary)
-
-            Spacer()
-
-            // Edit button - always present for editable categories
-            if isEditable {
-                Button {
-                    onEdit?()
-                } label: {
-                    Image(systemName: "pencil.circle.fill")
-                        .font(.system(size: 18))
-                        .foregroundStyle(isHovering || isSelected ? Color.secondary : Color.clear)
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if let icon {
+                    Image(systemName: icon)
+                        .font(.caption)
+                        .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(color))
                 }
-                .buttonStyle(.borderless)
-                .help(L("Sửa danh mục"))
+                Text(name)
+                Text("\(count)")
+                    .monospacedDigit()
+                    .opacity(0.65)
             }
-
-            Text("(\(count))")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: count)
-
-            if isSelected {
-                Image(systemName: "checkmark")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(color)
-            }
+            .font(.callout)
+            .lineLimit(1)
+            .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary.opacity(0.07)), in: .capsule)
+            .contentShape(.capsule)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .contentShape(Rectangle())
-        .onHover { hovering in
-            isHovering = hovering
-        }
-        .animation(nil, value: isHovering)
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
-// MARK: - Subviews
-
-struct EmptyMacroView: View {
-    let useMacro: Bool
-    var isFiltered: Bool = false
-    let onAdd: () -> Void
-
-    var body: some View {
-        VStack(spacing: 16) {
-            ZStack {
-                Circle()
-                    .fill(Color.blue.opacity(0.1))
-                    .frame(width: 64, height: 64)
-
-                Image(systemName: isFiltered ? "folder" : "text.badge.plus")
-                    .font(.system(size: 28))
-                    .foregroundStyle(.tint)
-            }
-
-            VStack(spacing: 6) {
-                Text(isFiltered ? L("Danh mục trống") : L("Chưa có gõ tắt"))
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-
-                Text(isFiltered ? L("Thêm gõ tắt vào danh mục này") : L("Tạo gõ tắt để nhập liệu nhanh hơn"))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-
-            Button(action: onAdd) {
-                Label(isFiltered ? L("Thêm gõ tắt") : L("Tạo gõ tắt đầu tiên"), systemImage: "plus.circle.fill")
-            }
-            .adaptiveProminentButtonStyle()
-            .controlSize(.regular)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
-    }
-}
-
-struct MacroListView: View {
-    let macros: [MacroItem]
-    let categories: [MacroCategory]
-    @Binding var selectedMacro: UUID?
-    var recentlyAddedId: UUID? = nil
-    var recentlyEditedId: UUID? = nil
-    var onEdit: ((MacroItem) -> Void)? = nil
-
-    var body: some View {
-        LazyVStack(spacing: 4) {
-            ForEach(macros) { macro in
-                MacroRowView(
-                    macro: macro,
-                    category: categoryFor(macro),
-                    isSelected: selectedMacro == macro.id,
-                    isRecentlyAdded: macro.id == recentlyAddedId,
-                    isRecentlyEdited: macro.id == recentlyEditedId,
-                    onEdit: { onEdit?(macro) }
-                )
-                .onTapGesture {
-                    withAnimation(.easeInOut(duration: 0.15)) {
-                        selectedMacro = macro.id
-                    }
-                }
-            }
-        }
-    }
-
-    private func categoryFor(_ macro: MacroItem) -> MacroCategory? {
-        guard let categoryId = macro.categoryId else { return nil }
-        return categories.first { $0.id == categoryId }
-    }
-}
-
-struct MacroRowView: View {
+private struct MacroRow: View {
     let macro: MacroItem
-    var category: MacroCategory? = nil
-    var isSelected: Bool = false
-    var isRecentlyAdded: Bool = false
-    var isRecentlyEdited: Bool = false
-    var onEdit: (() -> Void)? = nil
+    let category: MacroCategory?
+    let isHighlighted: Bool
+    let onEdit: () -> Void
+    let onDelete: () -> Void
+    @State private var isHovered = false
 
-    @State private var isHovering = false
-
-    private var rowColor: Color {
-        category?.swiftUIColor ?? .accentColor
+    /// The text of a snippet is a pattern, so say what it stands for as well.
+    private var expansion: String {
+        switch macro.snippetType {
+        case .static, .systemTextReplacement: macro.expansion
+        case .clipboard: macro.snippetType.displayName
+        default: "\(macro.snippetType.displayName): \(macro.expansion)"
+        }
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            // Icon with background - matching CategoryRowView style
-            Image(systemName: category?.icon ?? "text.badge.plus")
-                .font(.system(size: 14))
-                .foregroundStyle(rowColor)
-                .frame(width: 24, height: 24)
-                .scaleEffect(isRecentlyAdded ? 1.1 : 1.0)
-                .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isRecentlyAdded)
-
-            // Shortcut text
+        HStack(spacing: 10) {
             Text(macro.shortcut)
-                .font(.subheadline)
                 .fontWeight(.medium)
-                .foregroundStyle(.primary)
-
-            // Arrow
+                .lineLimit(1)
+                .frame(minWidth: 70, alignment: .leading)
             Image(systemName: "arrow.right")
-                .font(.system(size: 10))
+                .font(.caption2)
                 .foregroundStyle(.tertiary)
-
-            // Expansion text
-            Text(macro.expansion)
-                .font(.subheadline)
+                .accessibilityHidden(true)
+            Text(expansion)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .help(macro.expansion)
-
-            // Edit button
-            if isHovering || isSelected {
-                Button {
-                    onEdit?()
-                } label: {
-                    Image(systemName: "pencil.circle.fill")
-                        .font(.system(size: 18))
-                        .foregroundStyle(Color.secondary)
+            if let category {
+                Label(category.name, systemImage: category.icon)
+                    .font(.caption)
+                    .foregroundStyle(category.swiftUIColor)
+                    .lineLimit(1)
+            }
+            Group {
+                Button(action: onEdit) { Image(systemName: "pencil") }
+                    .help(L("Sửa gõ tắt"))
+                    .accessibilityLabel(L("Sửa \(macro.shortcut)"))
+                Button(action: onDelete) {
+                    Image(systemName: "minus.circle.fill")
+                        .foregroundStyle(isHovered ? Color.red : .secondary)
                 }
-                .buttonStyle(.borderless)
-                .help(L("Sửa gõ tắt"))
+                .help(L("Xóa gõ tắt"))
+                .accessibilityLabel(L("Xóa \(macro.shortcut)"))
             }
-
-            // Category badge
-            if let cat = category {
-                Text(cat.name)
-                    .font(.caption2)
-                    .foregroundStyle(cat.swiftUIColor)
-            }
-
-            if isSelected {
-                Image(systemName: "checkmark")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(rowColor)
-            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .opacity(isHovered ? 1 : 0.65)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(backgroundColor)
-        .contentShape(Rectangle())
-        .onHover { hovering in
-            isHovering = hovering
+        .padding(.vertical, 7)
+        .background {
+            RoundedRectangle(cornerRadius: 8)
+                .fill(Color.accentColor.opacity(isHighlighted ? 0.15 : 0))
+                .padding(.horizontal, -8)
         }
-        .animation(nil, value: isHovering)
-    }
-
-    private var backgroundColor: Color {
-        if isRecentlyAdded {
-            return .green.opacity(0.12)
-        } else if isRecentlyEdited {
-            return .blue.opacity(0.12)
-        } else if isSelected {
-            return rowColor.opacity(0.12)
-        } else {
-            return .clear
+        .contentShape(.rect)
+        .onHover { isHovered = $0 }
+        .onTapGesture(count: 2, perform: onEdit)
+        .contextMenu {
+            Button(L("Sửa gõ tắt"), action: onEdit)
+            Button(L("Xóa gõ tắt"), role: .destructive, action: onDelete)
         }
     }
-
 }
 
 #Preview {
     MacroSettingsView()
         .environment(AppState.shared)
-        .frame(width: 500, height: 800)
-}
-
-private struct MacroExcludedAppsSettingsCard: View {
-    @Environment(AppState.self) private var appState
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pickerDestination: AppSelectionPickerDestination?
-
-    var body: some View {
-        SettingsCard(
-            title: L("Loại trừ gõ tắt khỏi ứng dụng"),
-            icon: "text.badge.minus",
-            trailing: {
-                AppSelectionAddMenu { pickerDestination = $0 }
-            }
-        ) {
-            VStack(alignment: .leading, spacing: 0) {
-                if appState.macroExcludedApps.isEmpty {
-                    AppSelectionEmptyStateView(
-                        iconName: "text.badge.minus",
-                        title: L("Chưa có ứng dụng loại trừ"),
-                        subtitle: L("Thêm ứng dụng không muốn dùng gõ tắt"),
-                        showsQuickActions: false,
-                        onPickRunningApps: {},
-                        onPickFromApplications: {}
-                    )
-                    .transition(.opacity)
-                } else {
-                    AppSelectionList(apps: appState.macroExcludedApps) { app in
-                        appState.macroExcludedApps.removeAll { $0.id == app.id }
-                    }
-                    .transition(.opacity)
-                }
-            }
-            .animation(
-                reduceMotion ? nil : .easeInOut(duration: 0.18),
-                value: appState.macroExcludedApps
-            )
-        }
-        .fileImporter(
-            isPresented: presentationBinding(for: .applicationsFolder),
-            allowedContentTypes: [.application],
-            allowsMultipleSelection: true
-        ) { result in
-            guard case .success(let urls) = result else { return }
-            urls.compactMap(MacroExcludedApp.init(from:)).forEach(addApp)
-        }
-        .sheet(isPresented: presentationBinding(for: .runningApps)) {
-            AppSelectionRunningAppsPickerView<MacroExcludedApp> { apps in
-                apps.forEach(addApp)
-            }
-        }
-        .sheet(isPresented: presentationBinding(for: .bundleIdentifier)) {
-            ManualBundleIdInputView { bundleIdentifier in
-                let metadata = AppSelectionResolver.metadata(for: bundleIdentifier)
-                addApp(MacroExcludedApp(
-                    bundleIdentifier: bundleIdentifier,
-                    name: metadata.name,
-                    path: metadata.path
-                ))
-            }
-        }
-    }
-
-    private func addApp(_ app: MacroExcludedApp) {
-        guard !appState.macroExcludedApps.contains(where: {
-            $0.bundleIdentifier.caseInsensitiveCompare(app.bundleIdentifier) == .orderedSame
-        }) else { return }
-        appState.macroExcludedApps.append(app)
-    }
-
-    private func presentationBinding(for destination: AppSelectionPickerDestination) -> Binding<Bool> {
-        Binding(
-            get: { pickerDestination == destination },
-            set: { isPresented in
-                if isPresented {
-                    pickerDestination = destination
-                } else if pickerDestination == destination {
-                    pickerDestination = nil
-                }
-            }
-        )
-    }
+        .frame(width: 560, height: 800)
 }

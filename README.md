@@ -88,7 +88,7 @@ Engine xử lý dữ liệu gõ **offline trên máy** và không gửi nội du
 - **Gõ tắt nhanh (Quick Telex)** - cc→ch, gg→gi, kk→kh, nn→ng, qq→qu, pp→ph, tt→th
 - **Phụ âm đầu/cuối nhanh** - f→ph, j→gi, w→qu (đầu) và g→ng, h→nh, k→ch (cuối)
 - **Tự động viết hoa** - Viết hoa chữ cái đầu câu sau dấu chấm
-- **Tự động khôi phục từ** - Gõ từ tiếng Anh mà không cần tắt tiếng Việt: "yesterday", "window" hiện đúng như bạn gõ ngay khi các chữ không còn ghép được thành tiếng Việt. Chọn “Không phải tiếng Việt” nếu muốn giữ cả tên riêng và thuật ngữ.
+- **Tự khôi phục từ tiếng Anh** - Gõ từ tiếng Anh mà không cần tắt tiếng Việt: "yesterday", "window" hiện đúng như bạn gõ ngay khi các chữ không còn ghép được thành tiếng Việt. Chọn “Mọi từ không phải tiếng Việt” nếu muốn giữ cả tên riêng và thuật ngữ.
 - **Vietnamese consonant detection** - Logic thông minh phân biệt từ tiếng Việt có dấu và từ tiếng Anh (VD: "đi" vs "did", "fix" vs "fi")
 
 ### Macro & Text Snippets
@@ -119,11 +119,11 @@ Engine xử lý dữ liệu gõ **offline trên máy** và không gửi nội du
 - **Hotkey tiện lợi** - Cmd+E (tùy chỉnh được) để mở nhanh
 
 ### Tương thích ứng dụng
-- **Keyboard Layout Compatibility** - Hỗ trợ Dvorak, Colemak và các bố cục bàn phím đặc biệt
+- **Bố cục bàn phím đặc biệt** - Hỗ trợ Dvorak, Colemak, AZERTY…
 - **Claude Code Support** - Tự nhận diện session Claude Code trong Terminal/IDE và áp timing profile ổn định hơn, không cần patch riêng
 - **Safe Mode** - Tự động khôi phục khi Accessibility API gặp lỗi
 - **Tiếng Anh theo ứng dụng** - Chọn Tự chuyển hoặc Khóa tiếng Anh riêng cho từng ứng dụng
-- **Send Key Step-by-Step** - Gửi từng phím riêng lẻ cho ứng dụng tương thích kém
+- **Gửi từng phím** - Cho ứng dụng bị mất chữ hoặc lặp chữ lúc gõ
 - **Nhớ bảng mã theo ứng dụng** - Tự động chuyển bảng mã phù hợp cho từng app
 
 ### Phím tắt & Điều khiển
@@ -139,7 +139,7 @@ Engine xử lý dữ liệu gõ **offline trên máy** và không gửi nội du
 
 ### Hệ thống
 - **Khởi động cùng macOS** - Tùy chọn chạy khi đăng nhập
-- **Giao diện tiếng Việt hoặc tiếng Anh (English interface)** - Theo ngôn ngữ của macOS, hoặc chọn riêng trong **Cài đặt → Hệ thống → Ngôn ngữ · Language**, menu **Ngôn ngữ · Language** trên thanh menu, hay **Cài đặt hệ thống › Chung › Ngôn ngữ & Vùng › Ứng dụng**. Chỉ đổi chữ trên giao diện, không đổi cách gõ.
+- **Giao diện tiếng Việt hoặc tiếng Anh (English interface)** - Theo ngôn ngữ của macOS, hoặc chọn riêng trong **Cài đặt → Cài đặt chung → Ngôn ngữ · Language**, menu **Ngôn ngữ · Language** trên thanh menu, hay **Cài đặt hệ thống › Chung › Ngôn ngữ & Vùng › Ứng dụng**. Chỉ đổi chữ trên giao diện, không đổi cách gõ.
 - **Hot Reload** - Thay đổi cài đặt không cần khởi động lại
 - **Tự động cập nhật (Sparkle)** - Kiểm tra và cập nhật phiên bản mới tự động từ GitHub với EdDSA signing bảo mật
 - **Import/Export cài đặt** - Sao lưu cài đặt, macro, quy tắc ứng dụng và dữ liệu Clipboard, gồm ảnh/file đã cache; kiểm tra và hoàn tác khi nhập lỗi. Xem [Nhập/xuất và sao lưu](docs/BACKUP.md).
@@ -268,22 +268,23 @@ Bấm chữ **V** (đang gõ tiếng Việt) hoặc **E** (tiếng Anh) trên th
 - Chuyển đổi phương pháp gõ (Telex/VNI/Simple Telex)
 - Thay đổi bảng mã (Unicode/TCVN3/VNI Windows/Unicode Compound)
 - Bật/tắt kiểm tra chính tả, gõ tắt
-- Mở Settings để cấu hình chi tiết
+- Mở Cài đặt để chỉnh chi tiết
 
 ### Cài đặt chi tiết
 
 | Tab | Nội dung |
 | --- | --- |
-| **Bộ gõ** | Phương pháp gõ, bảng mã, chính tả, Quick Telex, phụ âm nhanh |
-| **Phím tắt** | Phím chuyển ngôn ngữ, khôi phục ký tự gốc và tạm tắt tiếng Việt |
-| **Gõ tắt** | Quản lý macro, text snippets, import/export, tự động viết hoa |
-| **Ứng dụng** | Ghi nhớ chế độ theo ứng dụng, Luôn dùng tiếng Anh, Send Key Step-by-Step, Keyboard Layout, Safe Mode |
-| **PHTV Picker** | Emoji/GIF/Sticker và phím tắt mở bảng chọn |
-| **Clipboard** | Lịch sử, mục đã lưu, giới hạn lưu trữ và phím tắt Clipboard |
-| **Lau bàn phím** | Khóa nhập liệu tạm thời để vệ sinh bàn phím |
-| **Hệ thống** | Khởi động cùng macOS, cập nhật, giao diện, nhập/xuất cấu hình và gỡ ứng dụng |
-| **Báo lỗi** | Gửi báo cáo lỗi qua GitHub hoặc Email với crash logs và debug info |
-| **Thông tin** | Phiên bản, giấy phép, ủng hộ phát triển |
+| **Bộ gõ** | Kiểu gõ, bảng mã, chính tả, tự khôi phục từ tiếng Anh, viết hoa đầu câu, gõ nhanh, bố cục bàn phím |
+| **Gõ tắt** | Danh sách gõ tắt và danh mục, nhập/xuất tệp, ứng dụng không dùng gõ tắt |
+| **Ứng dụng** | Nhớ chế độ Việt/Anh và bảng mã theo ứng dụng, tiếng Anh theo ứng dụng, gửi từng phím |
+| **Phím tắt** | Chuyển Việt/Anh, khôi phục ký tự gốc, tạm dừng gõ tiếng Việt |
+| **Emoji & GIF** | PHTV Picker và phím tắt mở bảng chọn |
+| **Clipboard** | Lịch sử, phím tắt, giới hạn lưu trữ và mục đã lưu |
+| **Chuyển đổi bảng mã** | Chuyển văn bản hoặc Clipboard giữa TCVN3, VNI, Unicode; đổi chữ hoa, chữ thường, xoá dấu |
+| **Lau bàn phím** | Tạm chặn phím để lau bàn phím |
+| **Cài đặt chung** | Ngôn ngữ, khởi động cùng máy, thanh menu, cập nhật, sao lưu, gỡ ứng dụng |
+| **Báo lỗi** | Gửi báo cáo lỗi qua GitHub hoặc email |
+| **Thông tin** | Phiên bản, hướng dẫn, liên hệ, giấy phép, ủng hộ |
 
 ## Yêu cầu hệ thống
 

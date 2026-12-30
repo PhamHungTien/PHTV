@@ -1,20 +1,23 @@
 import SwiftUI
 
-/// Keeps a label and its controls on one line only when both fit at their ideal size.
-/// A single layout preserves control identity, focus and recording state while resizing.
+/// A label on the left and its control on the right. A long label wraps; only
+/// when too little is left of it does the control move below.
 struct SettingsRowLayout: Layout {
     var spacing: CGFloat = 12
+    var minimumLabelWidth: CGFloat = 180
 
-    private func measurement(_ subviews: Subviews, width: CGFloat?) -> (CGSize, CGSize, Bool) {
+    private func measurement(_ subviews: Subviews, width: CGFloat?) -> (label: CGSize, control: CGSize, stacked: Bool) {
         let label = subviews[0].sizeThatFits(.unspecified)
         let control = subviews[1].sizeThatFits(.unspecified)
         let available = max(0, width ?? (label.width + spacing + control.width))
-        let stacked = label.width + spacing + control.width > available
-        let labelSize = subviews[0].sizeThatFits(ProposedViewSize(
-            width: stacked ? available : max(0, available - spacing - control.width), height: nil
-        ))
-        let controlSize = subviews[1].sizeThatFits(ProposedViewSize(width: min(available, control.width), height: nil))
-        return (labelSize, controlSize, stacked)
+        let beside = available - spacing - control.width
+        let stacked = beside < min(label.width, minimumLabelWidth)
+        let labelWidth = stacked ? available : beside
+        return (
+            subviews[0].sizeThatFits(ProposedViewSize(width: labelWidth, height: nil)),
+            subviews[1].sizeThatFits(ProposedViewSize(width: min(available, control.width), height: nil)),
+            stacked
+        )
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -34,7 +37,10 @@ struct SettingsRowLayout: Layout {
             proposal: ProposedViewSize(label)
         )
         subviews[1].place(
-            at: CGPoint(x: bounds.maxX - control.width, y: stacked ? bounds.minY + label.height + spacing : bounds.midY - control.height / 2),
+            at: CGPoint(
+                x: bounds.maxX - control.width,
+                y: stacked ? bounds.minY + label.height + spacing : bounds.midY - control.height / 2
+            ),
             proposal: ProposedViewSize(control)
         )
     }

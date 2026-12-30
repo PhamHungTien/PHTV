@@ -22,17 +22,9 @@ struct PHTVRoundedRect: InsettableShape {
     }
 
     func path(in rect: CGRect) -> Path {
-        let insetRect = rect.insetBy(dx: insetAmount, dy: insetAmount)
-        let effectiveRadius = max(0, cornerRadius - insetAmount)
-
-        if #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *) {
-            return ConcentricRectangle
-                .rect(corners: .fixed(effectiveRadius), isUniform: true)
-                .path(in: insetRect)
-        } else {
-            return RoundedRectangle(cornerRadius: effectiveRadius, style: style)
-                .path(in: insetRect)
-        }
+        // Not a ConcentricRectangle: inside a rounded container its corners turn square.
+        RoundedRectangle(cornerRadius: max(0, cornerRadius - insetAmount), style: style)
+            .path(in: rect.insetBy(dx: insetAmount, dy: insetAmount))
     }
 }
 

@@ -69,7 +69,7 @@ struct ClipboardItemHotkeyEditor: View {
 
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(L("Phím tắt"))
+                        Text(L("Tổ hợp phím"))
                             .font(.subheadline.weight(.medium))
                         Text(L("Nhấn tổ hợp có ⌘, ⌥, ⌃ hoặc ⇧"))
                             .font(.caption)

@@ -393,7 +393,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
     private func buildBoGoMenu() -> NSMenu {
         let m = NSMenu()
 
-        sectionHeader(L("Phương pháp gõ"), in: m)
+        sectionHeader(L("Kiểu gõ"), in: m)
         for method in InputMethod.allCases {
             m.addItem(closureRadio(method.displayName, on: appState.inputMethod == method) {
                 AppState.shared.inputMethod = method
@@ -445,7 +445,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         let m = NSMenu()
 
         sectionHeader(L("Khôi phục"), in: m)
-        m.addItem(closureToggle(L("Tự động khôi phục từ"), image: "character.bubble", on: appState.autoRestoreEnglishWord) {
+        m.addItem(closureToggle(L("Tự khôi phục từ tiếng Anh"), image: "character.bubble", on: appState.autoRestoreEnglishWord) {
             AppState.shared.autoRestoreEnglishWord.toggle()
         })
 
@@ -455,17 +455,17 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         m.addItem(closureToggle(L("Bật gõ tắt"), image: "text.badge.plus", on: appState.useMacro) {
             AppState.shared.useMacro.toggle()
         })
-        m.addItem(closureToggle(L("Gõ tắt khi ở chế độ Anh"), image: "character.book.closed", on: appState.useMacroInEnglishMode) {
+        m.addItem(closureToggle(L("Gõ tắt trong chế độ tiếng Anh"), image: "character.book.closed", on: appState.useMacroInEnglishMode) {
             AppState.shared.useMacroInEnglishMode.toggle()
         })
-        m.addItem(closureToggle(L("Tự động viết hoa macro"), image: "textformat.size", on: appState.autoCapsMacro) {
+        m.addItem(closureToggle(L("Viết hoa theo chữ đã gõ"), image: "textformat.size", on: appState.autoCapsMacro) {
             AppState.shared.autoCapsMacro.toggle()
         })
 
         m.addItem(.separator())
 
         sectionHeader("Clipboard", in: m)
-        m.addItem(closureToggle(L("Ghi lại lịch sử"), image: "clock.arrow.circlepath", on: appState.enableClipboardHistory) {
+        m.addItem(closureToggle(L("Lịch sử Clipboard"), image: "clock.arrow.circlepath", on: appState.enableClipboardHistory) {
             AppState.shared.enableClipboardHistory.toggle()
         })
 
@@ -475,11 +475,11 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
 
         m.addItem(.separator())
 
-        sectionHeader(L("Chuyển đổi thông minh"), in: m)
-        m.addItem(closureToggle(L("Chuyển thông minh theo ứng dụng"), image: "brain", on: appState.useSmartSwitchKey) {
+        sectionHeader(L("Ghi nhớ theo ứng dụng"), in: m)
+        m.addItem(closureToggle(L("Nhớ chế độ Việt/Anh"), image: "brain", on: appState.useSmartSwitchKey) {
             AppState.shared.useSmartSwitchKey.toggle()
         })
-        m.addItem(closureToggle(L("Nhớ bảng mã theo ứng dụng"), image: "memories", on: appState.rememberCode) {
+        m.addItem(closureToggle(L("Nhớ bảng mã"), image: "memories", on: appState.rememberCode) {
             AppState.shared.rememberCode.toggle()
         })
 
@@ -498,10 +498,10 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
 
     private func buildTuongThichMenu() -> NSMenu {
         let m = NSMenu()
-        m.addItem(closureToggle(L("Gửi phím từng bước"), image: "arrow.down.to.line.compact", on: appState.sendKeyStepByStep) {
+        m.addItem(closureToggle(L("Gửi từng phím"), image: "arrow.down.to.line.compact", on: appState.sendKeyStepByStep) {
             AppState.shared.sendKeyStepByStep.toggle()
         })
-        m.addItem(closureToggle(L("Tương thích layout"), image: "keyboard.badge.ellipsis", on: appState.performLayoutCompat) {
+        m.addItem(closureToggle(L("Bố cục bàn phím đặc biệt"), image: "keyboard.badge.ellipsis", on: appState.performLayoutCompat) {
             AppState.shared.performLayoutCompat.toggle()
         })
         return m
@@ -512,10 +512,10 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
         m.addItem(closureToggle(L("Khởi động cùng máy"), image: "power.circle", on: appState.runOnStartup) {
             AppState.shared.runOnStartup.toggle()
         })
-        m.addItem(closureToggle(L("Hiện icon trên Dock"), image: "dock.rectangle", on: appState.showIconOnDock) {
+        m.addItem(closureToggle(L("Hiện biểu tượng trên Dock"), image: "dock.rectangle", on: appState.showIconOnDock) {
             AppState.shared.showIconOnDock.toggle()
         })
-        m.addItem(closureToggle(L("Âm thanh khi chuyển chế độ"), image: "speaker.wave.2", on: appState.beepOnModeSwitch) {
+        m.addItem(closureToggle(L("Phát âm thanh khi chuyển"), image: "speaker.wave.2", on: appState.beepOnModeSwitch) {
             AppState.shared.beepOnModeSwitch.toggle()
         })
 
@@ -555,7 +555,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
     }
 
     /// Named in both languages so it can be found whichever one is showing.
-    static let interfaceLanguageMenuTitle = "Ngôn ngữ · Language"
+    static var interfaceLanguageMenuTitle: String { L("Ngôn ngữ · Language") }
 
     private func buildInterfaceLanguageMenu() -> NSMenu {
         let m = NSMenu()
@@ -737,7 +737,7 @@ final class StatusBarMenuManager: NSObject, NSMenuDelegate {
     }
 
     @objc private func openConvertTool() {
-        SettingsWindowOpener.requestConvertTool()
+        openSettingsTab(.convertTool)
     }
 
     @objc private func openKeyboardCleaning() {

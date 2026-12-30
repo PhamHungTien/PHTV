@@ -6,100 +6,159 @@
 //  Copyright © 2026 Phạm Hùng Tiến. All rights reserved.
 //
 
-import SwiftUI
 import Observation
+import SwiftUI
 
+/// Every key PHTV listens to. The shortcuts of a tool are set on its own page;
+/// here they are only listed.
 struct HotkeySettingsView: View {
     @Environment(AppState.self) private var appState
     private var bindable: Bindable<AppState> { Bindable(appState) }
 
-    // Check if restore key conflicts with hotkey
-    private var hasRestoreHotkeyConflict: Bool {
-        guard appState.restoreOnEscape else { return false }
-
-        switch appState.restoreKey {
-        case .esc:
-            return false // ESC never conflicts
-        case .option:
-            return appState.switchKeyOption
-        case .control:
-            return appState.switchKeyControl
+    var body: some View {
+        SettingsPage {
+            switchCard
+            whileTypingCard
+            toolsCard
         }
     }
 
-    var body: some View {
-        ScrollView {
-            LazyVStack(spacing: SettingsLayout.sectionSpacing) {
-                // Hotkey Configuration
-                SettingsCard(
-                    title: L("Chuyển chế độ gõ"),
-                    subtitle: L("Đổi nhanh giữa Tiếng Việt và Tiếng Anh"),
-                    icon: "command.circle.fill"
-                ) {
-                    HotkeyConfigView()
-                }
+    // MARK: Vietnamese/English
 
-                // Restore to Raw Keys Feature
-                SettingsCard(
-                    title: L("Khôi phục ký tự"),
-                    subtitle: L("Hoàn tác nhanh khi gõ sai"),
-                    icon: "arrow.uturn.backward.circle.fill"
-                ) {
-                    VStack(spacing: 0) {
-                        SettingsToggleRow(
-                            icon: "arrow.uturn.backward.circle.fill",
-                            iconColor: .accentColor,
-                            title: L("Hoàn tác về ký tự gốc"),
-                            subtitle: L("Dùng phím hoàn tác để trả về ký tự trước khi biến đổi"),
-                            isOn: bindable.restoreOnEscape
-                        )
+    private var switchCard: some View {
+        SettingsCard(L("Chuyển Việt/Anh")) {
+            SettingsShortcutRow(
+                title: L("Phím tắt chính"),
+                shortcut: appState.switchShortcut,
+                onRecord: { appState.setSwitchShortcut($0) },
+                onClear: { appState.setSwitchShortcut(nil) }
+            )
+            SettingsDivider()
+            SettingsShortcutRow(
+                title: L("Phím tắt phụ"),
+                shortcut: appState.secondSwitchShortcut,
+                onRecord: { appState.setSecondSwitchShortcut($0) },
+                onClear: { appState.setSecondSwitchShortcut(nil) }
+            )
+            SettingsDivider()
+            SettingsToggleRow(title: L("Phát âm thanh khi chuyển"), isOn: bindable.beepOnModeSwitch)
+            if appState.beepOnModeSwitch {
+                SettingsDivider()
+                SettingsSliderRow(
+                    title: L("Âm lượng"),
+                    range: 0...1,
+                    step: 0.01,
+                    value: bindable.beepVolume,
+                    valueText: { String(format: "%.0f%%", $0 * 100) },
+                    onEditingChanged: { isEditing in
+                        guard !isEditing, appState.beepVolume > 0 else { return }
+                        BeepManager.shared.play(volume: appState.beepVolume)
+                    }
+                )
+            }
+        }
+    }
 
-                        if appState.restoreOnEscape {
-                            Divider()
+    // MARK: While typing
 
-                            VStack(alignment: .leading, spacing: 8) {
-                                // Grid of restore keys (3 columns, 3 keys total)
-                                Picker("", selection: bindable.restoreKey) {
-                                    ForEach(RestoreKey.allCases) { key in
-                                        Text(key == .esc ? key.symbol : "\(key.symbol) \(key.displayName)")
-                                            .tag(key)
-                                    }
-                                }
-                                .pickerStyle(.segmented)
-                                .labelsHidden()
-                                .frame(maxWidth: .infinity)
-
-                                // Conflict warning
-                                if hasRestoreHotkeyConflict {
-                                    Label(L("Phím hoàn tác trùng với phím bổ trợ của phím tắt chuyển chế độ"), systemImage: "exclamationmark.triangle.fill")
-                                        .font(.caption)
-                                        .foregroundStyle(.orange)
-                                }
-                            }
-                            .padding(.vertical, SettingsLayout.rowVerticalPadding)
-                        }
+    private var whileTypingCard: some View {
+        SettingsCard(L("Trong lúc gõ")) {
+            SettingsToggleRow(
+                title: L("Khôi phục ký tự gốc"),
+                caption: L("Nhấn phím để “việt” trở lại “vieetj”"),
+                isOn: bindable.restoreOnEscape
+            )
+            if appState.restoreOnEscape {
+                SettingsDivider()
+                SettingsSegmentedRow(title: L("Phím khôi phục"), selection: bindable.restoreKey) {
+                    ForEach(RestoreKey.allCases) { key in
+                        Text(key == .esc ? key.symbol : "\(key.symbol) \(key.displayName)").tag(key)
                     }
                 }
-
-                // Pause Key Configuration
-                SettingsCard(
-                    title: L("Tạm dừng gõ tiếng Việt"),
-                    subtitle: L("Tạm ngưng bộ gõ khi cần nhập liệu đặc biệt"),
-                    icon: "pause.circle.fill"
-                ) {
-                    PauseKeyConfigView()
+                if restoreKeyIsInSwitchShortcut {
+                    SettingsWarning(L("Phím khôi phục trùng với phím tắt chuyển Việt/Anh"))
                 }
-
-                Spacer(minLength: SettingsLayout.sectionSpacing)
             }
-            .settingsPageFrame()
+            SettingsDivider()
+            SettingsToggleRow(
+                title: L("Tạm dừng gõ tiếng Việt"),
+                caption: L("Giữ phím để gõ tiếng Anh, thả ra là gõ tiếng Việt tiếp"),
+                isOn: bindable.pauseKeyEnabled
+            )
+            if appState.pauseKeyEnabled {
+                SettingsDivider()
+                SettingsSegmentedRow(title: L("Phím tạm dừng"), selection: pauseKey) {
+                    ForEach([RestoreKey.option, .control]) { key in
+                        Text("\(key.symbol) \(key.displayName)").tag(key)
+                    }
+                }
+                if appState.restoreOnEscape, appState.restoreKey == pauseKey.wrappedValue {
+                    SettingsWarning(L("Phím tạm dừng trùng với phím khôi phục"))
+                }
+                if pauseKeyIsInSwitchShortcut {
+                    SettingsWarning(L("Phím tạm dừng trùng với phím tắt chuyển Việt/Anh"))
+                }
+            }
         }
-        .settingsBackground()
+    }
+
+    /// The pause key is one of the modifiers the restore key can be, too.
+    private var pauseKey: Binding<RestoreKey> {
+        Binding(
+            get: { RestoreKey.from(keyCode: Int(appState.pauseKey)) },
+            set: { key in
+                appState.pauseKey = UInt16(key.rawValue)
+                appState.pauseKeyName = key.displayName
+            }
+        )
+    }
+
+    private var restoreKeyIsInSwitchShortcut: Bool {
+        isInSwitchShortcut(appState.restoreKey)
+    }
+
+    private var pauseKeyIsInSwitchShortcut: Bool {
+        isInSwitchShortcut(pauseKey.wrappedValue)
+    }
+
+    private func isInSwitchShortcut(_ key: RestoreKey) -> Bool {
+        switch key {
+        case .esc:
+            false
+        case .option:
+            appState.switchKeyOption || appState.switchKey2Option
+                || key.keyCodes.contains(Int(appState.switchKeyCode))
+                || key.keyCodes.contains(Int(appState.switchKey2KeyCode))
+        case .control:
+            appState.switchKeyControl || appState.switchKey2Control
+                || key.keyCodes.contains(Int(appState.switchKeyCode))
+                || key.keyCodes.contains(Int(appState.switchKey2KeyCode))
+        }
+    }
+
+    // MARK: Tools
+
+    private var toolsCard: some View {
+        SettingsCard(L("Mở tiện ích")) {
+            SettingsLinkRow(
+                title: SettingsTab.phtvPicker.title,
+                value: (appState.enableEmojiHotkey ? appState.pickerShortcut : nil) ?? L("Chưa đặt")
+            ) {
+                appState.requestedSettingsTab = .phtvPicker
+            }
+            SettingsDivider()
+            SettingsLinkRow(
+                title: SettingsTab.clipboardHistory.title,
+                value: (appState.enableClipboardHistory ? appState.clipboardShortcut : nil) ?? L("Chưa đặt")
+            ) {
+                appState.requestedSettingsTab = .clipboardHistory
+            }
+        }
     }
 }
 
 #Preview {
     HotkeySettingsView()
         .environment(AppState.shared)
-        .frame(width: 500, height: 700)
+        .frame(width: 560, height: 700)
 }

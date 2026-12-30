@@ -20,11 +20,6 @@ enum SettingsWindowOpener {
         requestOpenWindow(tab: .about)
     }
 
-    static func requestConvertTool() {
-        AppState.shared.convertToolRequested = true
-        requestOpenWindow(tab: .system)
-    }
-
     static func requestOpenWindow() {
         SettingsWindowHelper.openSettingsWindow()
     }

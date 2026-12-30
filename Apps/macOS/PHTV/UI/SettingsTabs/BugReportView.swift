@@ -54,12 +54,12 @@ private enum BugArea: String, CaseIterable, Identifiable {
     var displayName: String {
         switch self {
         case .typing: return L("Gõ tiếng Việt")
-        case .hotkey: return "Hotkey"
-        case .menuBar: return "Menu bar"
+        case .hotkey: return L("Phím tắt")
+        case .menuBar: return L("Thanh menu")
         case .settings: return L("Cài đặt")
-        case .picker: return "Emoji/Picker"
-        case .macro: return "Macro"
-        case .compatibility: return L("Tương thích app")
+        case .picker: return "Emoji & GIF"
+        case .macro: return L("Gõ tắt")
+        case .compatibility: return L("Tương thích ứng dụng")
         case .other: return L("Khác")
         }
     }
@@ -88,28 +88,18 @@ struct BugReportView: View {
     @State private var saveErrorMessage: String = ""
     // Default: OFF to avoid loading heavy OSLog snapshot when chỉ xem tab
     @State private var showLogPreview: Bool = false
+    @State private var showsDetails = false
     @State private var isSending: Bool = false
     @State private var hasLoadedLogsOnce: Bool = false
     @State private var showingSaveReportSheet: Bool = false
     @State private var reportDocument = BugReportDocument(text: "")
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: SettingsLayout.sectionSpacing) {
-                // Bug Information Form
-                bugInfoSection
-
-                // Debug Options & Info
-                debugOptionsSection
-
-                // Actions
-                actionsSection
-
-                Spacer(minLength: SettingsLayout.sectionSpacing)
-            }
-            .settingsPageFrame()
+        SettingsPage {
+            problemCard
+            attachmentsCard
+            sendCard
         }
-        .settingsBackground()
         .alert(L("Đã sao chép"), isPresented: $showCopiedAlert) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -159,263 +149,104 @@ struct BugReportView: View {
         }
     }
 
-    // MARK: - Bug Info Section
-    private var bugInfoSection: some View {
-        SettingsCard(
-            title: L("Sự cố"),
-            subtitle: nil,
-            icon: "ladybug.fill"
-        ) {
-            VStack(alignment: .leading, spacing: 10) {
-                TextField(L("Tiêu đề vấn đề (vd: Không gõ được tiếng Việt trong Safari)"), text: $bugTitle)
-                    .textFieldStyle(.roundedBorder)
+    // MARK: - Form
 
-                bugTextEditor(
-                    text: $bugDescription,
-                    placeholder: L("Mô tả ngắn gọn vấn đề và thời điểm xảy ra..."),
-                    minHeight: 70
-                )
-
-                TextField(
-                    L("Ứng dụng hoặc trang web gặp lỗi (vd: Firefox — notion.so)"),
-                    text: $affectedApp
-                )
-                .textFieldStyle(.roundedBorder)
-
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(L("Các bước tái hiện"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    bugTextEditor(
-                        text: $reproductionSteps,
-                        placeholder: L("1. Mở… 2. Gõ… 3. Nhấn…"),
-                        minHeight: 70
+    private var problemCard: some View {
+        SettingsCard {
+            VStack(alignment: .leading, spacing: 12) {
+                field(L("Tiêu đề")) {
+                    TextField(L("Không gõ được tiếng Việt trong Safari"), text: $bugTitle)
+                }
+                field(L("Mô tả")) {
+                    textEditor(
+                        $bugDescription, name: L("Mô tả"),
+                        placeholder: L("Chuyện gì xảy ra, vào lúc nào?"), minHeight: 70
                     )
                 }
-
-                HStack(alignment: .top, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(L("Kết quả thực tế"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        bugTextEditor(
-                            text: $actualResult,
-                            placeholder: L("Nội dung đang xảy ra"),
-                            minHeight: 64
-                        )
-                    }
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(L("Kết quả mong đợi"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        bugTextEditor(
-                            text: $expectedResult,
-                            placeholder: L("Nội dung đúng mong muốn"),
-                            minHeight: 64
-                        )
-                    }
+                field(L("Ứng dụng hoặc trang web gặp lỗi")) {
+                    TextField("Firefox, notion.so", text: $affectedApp)
                 }
-
-                HStack(alignment: .top, spacing: 10) {
-                    compactPicker(title: L("Mức độ"), selection: $bugSeverity) {
-                        ForEach(BugSeverity.allCases) { severity in
-                            Text(severity.displayName).tag(severity)
-                        }
+                Button { showsDetails.toggle() } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .rotationEffect(.degrees(showsDetails ? 90 : 0))
+                        Text(L("Thêm chi tiết (không bắt buộc)"))
                     }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(showsDetails ? .isSelected : [])
+                if showsDetails {
+                    details
+                }
+            }
+            .textFieldStyle(.roundedBorder)
+            .padding(.vertical, 10)
+        }
+    }
 
-                    compactPicker(title: L("Khu vực"), selection: $bugArea) {
-                        ForEach(BugArea.allCases) { area in
-                            Text(area.displayName).tag(area)
-                        }
-                    }
-
-                    compactTextField(
-                        title: "Email",
-                        placeholder: L("Email liên hệ (tùy chọn)"),
-                        text: $contactEmail
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            field(L("Các bước tái hiện")) {
+                textEditor(
+                    $reproductionSteps, name: L("Các bước tái hiện"),
+                    placeholder: L("1. Mở… 2. Gõ… 3. Nhấn…"), minHeight: 70
+                )
+            }
+            HStack(alignment: .top, spacing: 10) {
+                field(L("Kết quả thực tế")) {
+                    textEditor(
+                        $actualResult, name: L("Kết quả thực tế"),
+                        placeholder: L("Nội dung đang xảy ra"), minHeight: 56
                     )
                 }
-
-            }
-        }
-    }
-
-    // MARK: - Debug Options Section
-    private var debugOptionsSection: some View {
-        SettingsCard(
-            title: L("Đính kèm"),
-            subtitle: nil,
-            icon: "doc.text.fill"
-        ) {
-            VStack(spacing: 0) {
-                SettingsToggleRow(
-                    icon: "cpu.fill",
-                    iconColor: .accentColor,
-                    title: L("Thông tin hệ thống"),
-                    subtitle: L("Phiên bản PHTV, macOS, chip và bàn phím"),
-                    isOn: bindable.includeSystemInfo
-                )
-
-                SettingsDivider()
-
-                SettingsToggleRow(
-                    icon: "doc.text.fill",
-                    iconColor: .accentColor,
-                    title: L("Nhật ký (tùy chọn)"),
-                    subtitle: appState.includeLogs ? L("Đang thu thập log 60 phút gần nhất") : L("Chỉ tải khi cần để tiết kiệm RAM"),
-                    isOn: bindable.includeLogs
-                )
-
-                if appState.includeLogs {
-                    SettingsDivider()
-
-                    HStack(spacing: 10) {
-                        Label {
-                            Text(logStatusText)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        } icon: {
-                            if isLoadingLogs {
-                                ProgressView()
-                                    .controlSize(.small)
-                            } else {
-                                Image(systemName: hasLoadedLogsOnce ? "checkmark.circle.fill" : "arrow.down.circle.fill")
-                                    .foregroundStyle(hasLoadedLogsOnce ? Color.green : Color.accentColor)
-                            }
-                        }
-                        .labelStyle(.titleAndIcon)
-
-                        Spacer(minLength: 10)
-
-                        Button {
-                            Task { await refreshLogs() }
-                        } label: {
-                            Image(systemName: "arrow.clockwise")
-                        }
-                        .adaptiveBorderedButtonStyle()
-                        .controlSize(.small)
-                        .disabled(isLoadingLogs)
-                        .help(L("Làm mới log"))
-
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                showLogPreview.toggle()
-                            }
-                            if showLogPreview {
-                                Task { await loadLogsIfNeeded() }
-                            }
-                        } label: {
-                            Label(showLogPreview ? L("Ẩn") : "Xem", systemImage: showLogPreview ? "chevron.up" : "chevron.down")
-                        }
-                        .adaptiveBorderedButtonStyle()
-                        .controlSize(.small)
-                    }
-                    .padding(.vertical, SettingsLayout.rowVerticalPadding)
-
-                    if showLogPreview {
-                        TextEditor(text: .constant(logPreviewText))
-                            .font(.system(.caption, design: .monospaced))
-                            .frame(minHeight: 140)
-                            .roundedTextArea()
-                            .disabled(true)
-                    }
+                field(L("Kết quả mong đợi")) {
+                    textEditor(
+                        $expectedResult, name: L("Kết quả mong đợi"),
+                        placeholder: L("Nội dung đúng mong muốn"), minHeight: 56
+                    )
                 }
-
-                SettingsDivider()
-
-                SettingsToggleRow(
-                    icon: "bolt.fill",
-                    iconColor: .accentColor,
-                    title: L("Crash logs gần đây"),
-                    subtitle: L("Đọc nguyên nhân và stack trace trong các tệp .ips/.crash của 7 ngày gần đây"),
-                    isOn: bindable.includeCrashLogs
-                )
             }
-        }
-    }
-
-    // MARK: - Actions Section
-    private var actionsSection: some View {
-        SettingsCard(
-            title: L("Gửi"),
-            subtitle: nil,
-            icon: "paperplane.fill"
-        ) {
-            VStack(spacing: 10) {
-                HStack(spacing: 10) {
-                    Button {
-                        Task { await openGitHubIssueAsync() }
-                    } label: {
-                        actionLabel(L("Mở GitHub"), systemImage: "link")
+            HStack(alignment: .top, spacing: 10) {
+                field(L("Mức độ")) {
+                    Picker(L("Mức độ"), selection: $bugSeverity) {
+                        ForEach(BugSeverity.allCases) { Text($0.displayName).tag($0) }
                     }
-                    .adaptiveProminentButtonStyle()
-                    .tint(.accentColor)
-                    .disabled(isSending)
-
-                    Button {
-                        Task { await copyBugReportToClipboardAsync() }
-                    } label: {
-                        actionLabel(L("Sao chép"), systemImage: "doc.on.doc")
-                    }
-                    .adaptiveBorderedButtonStyle()
-                    .disabled(isSending)
-
-                    Button {
-                        Task { await sendEmailReportAsync() }
-                    } label: {
-                        actionLabel("Email", systemImage: "envelope")
-                    }
-                    .adaptiveBorderedButtonStyle()
-                    .disabled(isSending)
+                    .labelsHidden()
                 }
-                .controlSize(.regular)
-
-                HStack(spacing: 10) {
-                    if isSending {
-                        ProgressView()
-                            .controlSize(.small)
-                        Text(L("Đang chuẩn bị báo cáo..."))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                field(L("Khu vực")) {
+                    Picker(L("Khu vực"), selection: $bugArea) {
+                        ForEach(BugArea.allCases) { Text($0.displayName).tag($0) }
                     }
-
-                    Spacer()
-
-                    Button {
-                        Task { await saveReportToFileAsync() }
-                    } label: {
-                        Label(L("Lưu"), systemImage: "square.and.arrow.down")
-                            .font(.caption.weight(.semibold))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Color.accentColor)
-                    .disabled(isSending)
-
-                    Button {
-                        applyTemplateIfNeeded()
-                    } label: {
-                        Label(L("Mẫu"), systemImage: "wand.and.stars")
-                            .font(.caption.weight(.semibold))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Color.accentColor)
-                    .disabled(isSending)
-
-                    Button(role: .destructive) {
-                        clearForm()
-                    } label: {
-                        Label(L("Xoá"), systemImage: "trash")
-                            .font(.caption.weight(.semibold))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isSending)
+                    .labelsHidden()
+                }
+                field(L("Email liên hệ")) {
+                    // As it is: read as Markdown the address would be drawn as a link.
+                    TextField(text: $contactEmail, prompt: Text(verbatim: "ten@example.com")) { Text(L("Email liên hệ")) }
+                        .settingsTextField()
                 }
             }
         }
     }
 
-    // MARK: - Helper Views
-    private func bugTextEditor(text: Binding<String>, placeholder: String, minHeight: CGFloat) -> some View {
+    /// The name stays above the field while something is typed into it.
+    private func field(_ name: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(name)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            content()
+                .accessibilityLabel(name)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func textEditor(
+        _ text: Binding<String>, name: String, placeholder: String, minHeight: CGFloat
+    ) -> some View {
         TextEditor(text: text)
             .font(.body)
             .frame(minHeight: minHeight)
@@ -424,64 +255,111 @@ struct BugReportView: View {
                 if text.wrappedValue.isEmpty {
                     Text(placeholder)
                         .foregroundStyle(.tertiary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 7)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
                         .allowsHitTesting(false)
                 }
             }
     }
 
-    private func compactFieldLabel(_ title: String) -> some View {
-        Text(title)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-    }
+    // MARK: - Attachments
 
-    private func compactPicker<SelectionValue: Hashable, PickerContent: View>(
-        title: String,
-        selection: Binding<SelectionValue>,
-        @ViewBuilder content: () -> PickerContent
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            compactFieldLabel(title)
-
-            Picker("", selection: selection) {
-                content()
+    private var attachmentsCard: some View {
+        SettingsCard(L("Đính kèm")) {
+            SettingsToggleRow(
+                title: L("Thông tin hệ thống"),
+                caption: L("Phiên bản PHTV, macOS, chip và bàn phím"),
+                isOn: bindable.includeSystemInfo
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title: L("Báo cáo khi PHTV bị thoát đột ngột"),
+                caption: L("Trong 7 ngày gần đây"),
+                isOn: bindable.includeCrashLogs
+            )
+            SettingsDivider()
+            SettingsToggleRow(
+                title: L("Nhật ký hoạt động"),
+                caption: L("Trong 60 phút gần đây"),
+                isOn: bindable.includeLogs
+            )
+            if appState.includeLogs {
+                SettingsDivider()
+                logRow
             }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .glassMenuPickerStyle()
+        }
+    }
+
+    private var logRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                if isLoadingLogs {
+                    ProgressView().controlSize(.small)
+                }
+                Text(logStatusText)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 10)
+                Button(L("Làm mới log")) { Task { await refreshLogs() } }
+                    .disabled(isLoadingLogs)
+                Button(showLogPreview ? L("Ẩn") : L("Xem")) {
+                    showLogPreview.toggle()
+                    guard showLogPreview else { return }
+                    Task { await loadLogsIfNeeded() }
+                }
+            }
+            .buttonStyle(.bordered)
             .controlSize(.small)
+
+            if showLogPreview {
+                TextEditor(text: .constant(logPreviewText))
+                    .font(.system(.caption, design: .monospaced))
+                    .frame(minHeight: 140)
+                    .roundedTextArea()
+                    .disabled(true)
+            }
         }
-        .frame(width: 128, alignment: .leading)
+        .padding(.vertical, SettingsLayout.rowVerticalPadding)
     }
 
-    private func compactTextField(title: String, placeholder: String, text: Binding<String>) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            compactFieldLabel(title)
+    // MARK: - Sending
 
-            TextField(placeholder, text: text)
-                .textFieldStyle(.roundedBorder)
-                .settingsTextField()
-                .controlSize(.small)
+    private var sendCard: some View {
+        SettingsCard(L("Gửi")) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    Button { Task { await openGitHubIssueAsync() } } label: {
+                        Text(L("Gửi qua GitHub")).frame(maxWidth: .infinity)
+                    }
+                    .adaptiveProminentButtonStyle()
+                    Button { Task { await sendEmailReportAsync() } } label: {
+                        Text(L("Gửi qua email")).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    Button { Task { await copyBugReportToClipboardAsync() } } label: {
+                        Text(L("Sao chép")).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .controlSize(.large)
+
+                HStack(spacing: 14) {
+                    Button(L("Lưu thành tệp…")) { Task { await saveReportToFileAsync() } }
+                    Button(L("Điền mẫu"), action: applyTemplateIfNeeded)
+                    Button(L("Xoá hết"), role: .destructive, action: clearForm)
+                    Spacer(minLength: 0)
+                    if isSending {
+                        ProgressView().controlSize(.small)
+                        Text(L("Đang chuẩn bị báo cáo..."))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .buttonStyle(.link)
+                .font(.callout)
+            }
+            .disabled(isSending)
+            .padding(.vertical, 10)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func actionLabel(_ title: String, systemImage: String) -> some View {
-        Label(title, systemImage: systemImage)
-            .frame(maxWidth: .infinity)
-    }
-
-    private func systemInfoRow(_ label: String, value: String) -> some View {
-        HStack {
-            Text(label)
-                .foregroundStyle(.secondary)
-            Spacer()
-            Text(value)
-                .fontWeight(.medium)
-        }
-        .font(.caption)
     }
 
     private var logStatusText: String {
@@ -664,16 +542,6 @@ struct BugReportView: View {
         output += "- **Spotlight-like Apps:** Auto-detected via AX API + bundle ID\n"
 
         return output
-    }
-
-    private func loadDebugLogs() {
-        guard !isLoadingLogs else { return }
-        isLoadingLogs = true
-
-        Task(priority: .userInitiated) {
-            let logs = await BugReportLogCollector.fetchLogsInBackground(maxEntries: 80)
-            applyLoadedLogs(logs)
-        }
     }
 
     private func loadDebugLogsAsync() async {
@@ -1083,14 +951,8 @@ struct BugReportView: View {
         openURL(url)
     }
 
-    @MainActor
-    private func applyLoadedLogs(_ logs: String) {
-        logBuffer = logs
-        isLoadingLogs = false
-        hasLoadedLogsOnce = true
-    }
-
     private func applyTemplateIfNeeded() {
+        showsDetails = true
         if bugDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             bugDescription = L("Mô tả ngắn gọn vấn đề và thời điểm xảy ra.")
         }

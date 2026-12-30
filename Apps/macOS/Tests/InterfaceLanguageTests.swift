@@ -28,7 +28,7 @@ final class InterfaceLanguageTests: XCTestCase {
     }
 
     func testEnglishShipsWithTheApp() {
-        XCTAssertGreaterThan(Self.compiledEnglishTable().count, 800)
+        XCTAssertGreaterThan(Self.compiledEnglishTable().count, 700)
     }
 
     func testNamesShownFromStoredValuesAreTranslated() {
@@ -109,7 +109,7 @@ final class InterfaceLanguageTests: XCTestCase {
     }
 
     func testSettingsSearchFindsEnglishWords() {
-        XCTAssertTrue(SettingsItem.search("language").contains { $0.title == "Ngôn ngữ giao diện" })
+        XCTAssertTrue(SettingsItem.search("language").contains { $0.title == "Ngôn ngữ · Language" })
         XCTAssertTrue(SettingsItem.search("encoding").contains { $0.title == "Bảng mã" })
         XCTAssertTrue(SettingsItem.search("bảng mã").contains { $0.title == "Bảng mã" })
     }

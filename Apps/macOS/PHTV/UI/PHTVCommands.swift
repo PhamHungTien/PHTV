@@ -54,7 +54,7 @@ struct PHTVCommands: Commands {
                 }
             ))
             Divider()
-            Picker(L("Phương pháp gõ"), selection: $appState.inputMethod) {
+            Picker(L("Kiểu gõ"), selection: $appState.inputMethod) {
                 ForEach(InputMethod.allCases) { method in
                     Text(method.displayName).tag(method)
                 }
@@ -74,7 +74,7 @@ struct PHTVCommands: Commands {
             Button(L("Mở PHTV Picker")) { EmojiHotkeyBridge.openEmojiPicker() }
             Button(L("Mở Clipboard")) { ClipboardHistoryManager.shared.show() }
             Divider()
-            Button(L("Chuyển đổi bảng mã...")) { SettingsWindowOpener.requestConvertTool() }
+            Button(L("Chuyển đổi bảng mã...")) { SettingsWindowOpener.requestOpenWindow(tab: .convertTool) }
             Button(L("Quản lý gõ tắt...")) { SettingsWindowOpener.requestOpenWindow(tab: .macro) }
             Button(L("Lau bàn phím...")) { SettingsWindowOpener.requestOpenWindow(tab: .keyboardCleaning) }
             if PHTVKeyboardCleaningService.isCleaningActive() {
