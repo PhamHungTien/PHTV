@@ -23,7 +23,7 @@ DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer scripts/dev.swift 
 DERIVED_DATA_PATH=/tmp/phtv-derived-data scripts/dev.swift build
 ```
 
-Các lệnh `test`, `engine-test` và `hotkey-test` dùng cùng cấu hình test không ký,
+Các lệnh `test`, `engine-test`, `hotkey-test` và `typing-test` dùng cùng cấu hình test không ký,
 không chạy song song như CI. Cấu hình `Testing` dùng app host riêng với bundle ID
 `com.phamhungtien.phtv.tests.host`, không dùng danh tính của bản Debug/Release.
 Storage nằm trong `PHTVTestHome` dưới DerivedData; `UserDefaults` chỉ reset domain

@@ -69,8 +69,8 @@ let swiftFiles = files(under: root.appendingPathComponent("Apps/macOS/PHTV"), ex
 let allSwift = swiftFiles.map(contents).joined(separator: "\n")
 let nslogCount = allSwift.components(separatedBy: "NSLog(").count - 1
 let uncheckedCount = allSwift.components(separatedBy: "@unchecked Sendable").count - 1
-if nslogCount > 364 { fail("Legacy NSLog budget grew to \(nslogCount) (maximum 364)") }
-if uncheckedCount > 36 { fail("@unchecked Sendable budget grew to \(uncheckedCount) (maximum 36)") }
+if nslogCount > 316 { fail("Legacy NSLog budget grew to \(nslogCount) (maximum 316)") }
+if uncheckedCount > 16 { fail("@unchecked Sendable budget grew to \(uncheckedCount) (maximum 16)") }
 if allSwift.contains("nonisolated(unsafe)") { fail("nonisolated(unsafe) global state is prohibited") }
 for line in allSwift.components(separatedBy: .newlines) where line.contains("PHTVLogger") || line.contains("NSLog") {
     for value in [".shortcut", ".expansion", "trimmedCode", "trimmedName", "releaseNotes.prefix", "searchText"]
