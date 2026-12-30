@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.7.26] - 2026-12-30
+## [3.7.26] - 2026-12-31
 
 Từ tiếng Anh không còn hiện sai dấu lúc đang gõ. Cả bộ máy gõ và đường đi của
 một phím cũng được viết lại cho gọn, nhanh và ít lỗi hơn. Cách gõ tiếng Việt giữ
