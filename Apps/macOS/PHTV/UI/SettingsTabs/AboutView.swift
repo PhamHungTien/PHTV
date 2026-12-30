@@ -76,6 +76,38 @@ struct AboutView: View {
                 }
 
                 SettingsCard(
+                    title: L("Nguồn gốc và giấy phép"),
+                    subtitle: L("Phần mềm tự do, không kèm bảo đảm nào"),
+                    icon: "doc.text"
+                ) {
+                    VStack(spacing: 0) {
+                        AboutContactRow(
+                            title: L("Bộ máy gõ làm từ"),
+                            label: "OpenKey · Mai Vũ Tuyên",
+                            destination: URL(string: "https://github.com/tuyenvm/OpenKey")!
+                        )
+                        SettingsDivider()
+                        AboutContactRow(
+                            title: L("Cách gõ tham khảo"),
+                            label: "UniKey · Phạm Kim Long",
+                            destination: URL(string: "https://unikey.org/")!
+                        )
+                        SettingsDivider()
+                        AboutContactRow(
+                            title: L("Giấy phép"),
+                            label: "GNU AGPL v3",
+                            destination: URL(string: "https://github.com/PhamHungTien/PHTV/blob/main/LICENSE")!
+                        )
+                        SettingsDivider()
+                        AboutContactRow(
+                            title: L("Mã nguồn"),
+                            label: "GitHub",
+                            destination: URL(string: "https://github.com/PhamHungTien/PHTV")!
+                        )
+                    }
+                }
+
+                SettingsCard(
                     title: L("Hỗ trợ phát triển"),
                     subtitle: L("Ủng hộ để PHTV tiếp tục được cải thiện"),
                     icon: "heart"
@@ -96,17 +128,11 @@ struct AboutView: View {
                 Spacer(minLength: SettingsLayout.sectionSpacing)
 
                 // Footer
-                VStack(spacing: 6) {
-                    Text(L("© \(copyrightYear) Phạm Hùng Tiến"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-
-                    Text("All rights reserved")
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                }
-                .frame(maxWidth: SettingsLayout.contentMaxWidth)
-                .padding(.bottom, 20)
+                Text(L("© \(copyrightYear) Phạm Hùng Tiến"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: SettingsLayout.contentMaxWidth)
+                    .padding(.bottom, 20)
             }
             .settingsPageFrame()
         }

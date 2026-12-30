@@ -4,15 +4,36 @@ PHTV được phát hành theo GNU AGPL v3. Tài liệu này liệt kê các th�
 nguồn dữ liệu bên thứ ba quan trọng; giấy phép gốc của từng dự án vẫn được áp
 dụng cho thành phần tương ứng.
 
-## Runtime và engine
+## Engine gõ tiếng Việt
+
+**[OpenKey](https://github.com/tuyenvm/OpenKey)** — © 2019 Mai Vũ Tuyên, GNU GPL v3.
+
+Engine của PHTV được làm từ mã của OpenKey: engine, bảng tiếng Việt, gõ tắt, chuyển
+Việt/Anh theo ứng dụng, chuyển mã và cách nhận, gửi phím trên macOS. Mã đó đã được
+viết lại từ C++ và Objective-C++ sang Swift, tách thành nhiều phần và sửa nhiều từ
+năm 2026. Tệp nào làm từ OpenKey thì đầu tệp ghi rõ. Các tệp chính:
+
+- `Apps/macOS/PHTV/Engine/PHTVVietnameseEngine*.swift` (trừ `+AsTyped` và `+Capitals`),
+  `PHTVVietnameseData.swift`, `PHTVMacroLookup.swift`
+- `Apps/macOS/PHTV/Input/PHTVEventCallbackService.swift`,
+  `PHTVCharacterOutputService.swift`, `PHTVKeyEventSenderService.swift`
+- `Apps/macOS/PHTV/Context/PHTVSmartSwitchRuntimeService.swift`
+- `Apps/macOS/PHTV/System/PHTVConvertToolTextConversionService.swift`
+
+Toàn văn GNU GPL v3: <https://www.gnu.org/licenses/gpl-3.0.html>. Mục 13 của GPL v3
+cho phép kết hợp mã theo giấy phép đó với mã theo GNU AGPL v3, là giấy phép của PHTV
+([LICENSE](LICENSE)).
+
+**[UniKey](https://unikey.org/)** — Phạm Kim Long. PHTV tham khảo cách gõ Telex, VNI
+và quy tắc bỏ dấu mà UniKey đã làm cho quen thuộc.
+
+Engine hoạt động ra sao và phần nào là mới: [docs/ENGINE.md](docs/ENGINE.md).
+
+## Runtime
 
 - [Sparkle](https://github.com/sparkle-project/Sparkle) — framework cập nhật
   macOS, giấy phép MIT. Phiên bản và revision được pin trong Xcode project và
   `Package.resolved`.
-- [UniKey](https://unikey.org/) — tham khảo thuật toán và quy tắc xử lý tiếng
-  Việt; xem giấy phép/phân phối của dự án gốc.
-- [OpenKey](https://github.com/tuyenvm/OpenKey) — tham khảo engine bộ gõ tiếng
-  Việt; xem giấy phép trong repository gốc.
 
 ## Dữ liệu từ điển
 

@@ -29,8 +29,9 @@ scripts/dev.swift metadata-check
 scripts/dev.swift test
 
 # Nhóm hẹp khi đang phát triển
-scripts/dev.swift engine-test
-scripts/dev.swift hotkey-test
+scripts/dev.swift engine-test    # engine, từ nước ngoài, viết hoa, phụ âm tuỳ chỉnh
+scripts/dev.swift hotkey-test    # phím tắt
+scripts/dev.swift typing-test    # cả đường đi của phím tới chữ trong ứng dụng giả
 
 # Build và static analysis
 scripts/dev.swift build
@@ -42,7 +43,7 @@ scripts/build_and_run.swift verify
 ```
 
 Không dùng kết quả của test hẹp để khẳng định toàn bộ ứng dụng đã ổn. Test
-target có hơn 700 test bao phủ engine, hotkey, runtime policy, settings migration,
+target có hơn 800 test bao phủ engine, hotkey, runtime policy, settings migration,
 permission flow, Clipboard History, Sparkle và các profile tương thích.
 
 TestAction dùng cấu hình `Testing` (cùng tùy chọn compiler Debug), bundle ID
@@ -63,14 +64,31 @@ ngẫu nhiên (từ, chữ rời, xoá lùi, ESC, dấu câu):
   trong danh sách có cách xử lý riêng; thêm cách xử lý mới thì thêm ứng dụng vào
   danh sách đó.
 
-`HotkeySequenceTests` nhấn và nhả tổ hợp phím theo thứ tự thật. Khi sửa đường xử
-lý phím, chạy lâu hơn mặc định, với chuỗi phím khác:
+`HotkeySequenceTests` nhấn và nhả tổ hợp phím theo thứ tự thật, cả khi giữ thêm
+phím khác, bấm hai phím cùng tên ở hai bên hay nhả không theo thứ tự. Khi sửa
+đường xử lý phím, chạy lâu hơn mặc định, với chuỗi phím khác:
 
 ```bash
-TEST_RUNNER_PHTV_ROUNDS=100 TEST_RUNNER_PHTV_SEED=1 xcodebuild test \
-  -project Apps/macOS/PHTV.xcodeproj -scheme PHTV -destination 'platform=macOS' \
-  -only-testing:PHEngineTests/TypingPipelineTests
+TEST_RUNNER_PHTV_ROUNDS=300 TEST_RUNNER_PHTV_SEED=1 scripts/dev.swift typing-test
 ```
+
+Một trăm vòng mất khoảng năm phút. Test báo cả số `seed` để chạy lại đúng chuỗi
+phím đã lỗi.
+
+## Đổi engine mà không đổi cách gõ
+
+Khi sắp xếp lại mã của engine, hoặc sửa một lỗi hẹp, chữ gõ ra phải y như cũ ở mọi
+chỗ khác. Vài test không đủ để biết điều đó: dịch engine cũ và engine mới thành hai
+chương trình nhỏ, cho cả hai gõ cùng dữ liệu rồi so từng dòng.
+
+| Dữ liệu | Tìm gì |
+| --- | --- |
+| mọi âm tiết trong `docs/dictionary/vi_words.txt`, nhiều thứ tự đặt dấu, từng kiểu gõ và cài đặt | tiếng Việt vẫn như cũ |
+| mọi từ trong `docs/dictionary/en_words.txt` | từ nào được trả lại phím |
+| chuỗi phím ngẫu nhiên có Backspace, ESC, dấu câu | trạng thái còn sót lại giữa các từ |
+
+Bản 3.7.26 tách engine theo cách này: 260 lượt so sánh trên cả hai từ điển và 60.000
+chuỗi ngẫu nhiên với 21 bộ cài đặt không khác một chữ nào.
 
 ## CI
 

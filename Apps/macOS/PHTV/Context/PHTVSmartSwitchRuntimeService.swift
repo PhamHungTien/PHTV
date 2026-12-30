@@ -2,10 +2,11 @@
 //  PHTVSmartSwitchRuntimeService.swift
 //  PHTV
 //
-//  Runtime helpers for Smart Switch state transitions and persistence.
-//  Swift-native SmartSwitch state transition and persistence runtime.
-//  Created by Phạm Hùng Tiến on 2026.
-//  Copyright © 2026 Phạm Hùng Tiến. All rights reserved.
+//  Remembers the language and the code table of every app.
+//
+//  Made from OpenKey, © 2019 Mai Vũ Tuyên, GNU GPL v3
+//  (https://github.com/tuyenvm/OpenKey); rewritten in Swift and changed since.
+//  © 2026 Phạm Hùng Tiến, GNU AGPL v3. See THIRD_PARTY_NOTICES.md.
 //
 
 import Foundation

@@ -2,9 +2,11 @@
 //  PHTVConvertToolTextConversionService.swift
 //  PHTV
 //
-//  Swift implementation of Convert Tool text conversion.
-//  Created by Phạm Hùng Tiến on 2026.
-//  Copyright © 2026 Phạm Hùng Tiến. All rights reserved.
+//  Converts text between code tables, capitals and spellings.
+//
+//  Made from OpenKey, © 2019 Mai Vũ Tuyên, GNU GPL v3
+//  (https://github.com/tuyenvm/OpenKey); rewritten in Swift and changed since.
+//  © 2026 Phạm Hùng Tiến, GNU AGPL v3. See THIRD_PARTY_NOTICES.md.
 //
 
 import Foundation

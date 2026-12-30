@@ -37,60 +37,103 @@ scripts/tools/                # Build-time tools (generate_dict_binary.swift, et
 
 ## Luồng xử lý sự kiện
 
+Mỗi phím đứng chờ ở đây trước khi tới ứng dụng, trên luồng riêng của event tap.
+
+```text
+CGEventTap (luồng riêng com.phamhungtien.phtv.eventtap)
+  └─► PHTVEventCallbackService.handle
+        ├─ phím do PHTV tự gửi, mất quyền, đang lau bàn phím ──► cho qua / chặn
+        ├─ ứng dụng nào nhận phím?       PHTVAppContextService, PHTVCompatibilityProfileResolver
+        ├─ phím tắt của PHTV?            PHTVHotkey ──► PHTVRuntimeUIBridgeService (luồng chính)
+        ├─ phím US tương ứng             PHTVKeyboardLayout
+        ├─ tiếng Anh: gõ tắt, viết hoa   engineHandleEnglishMode, PHTVEnglishCapitals
+        └─ tiếng Việt: engineHandleEvent ──► PHTVEngineHookSnapshot
+              ├─ không đổi gì ──► phím đi qua
+              └─ có thay đổi  ──► PHTVCharacterOutputService
+                    ├─ PHTVInputStrategyService  chọn cách sửa cho ứng dụng và ô này
+                    ├─ PHTVFocusedText           sửa qua Accessibility (Spotlight…)
+                    └─ PHTVKeyEventSenderService gửi Backspace và chữ
 ```
-CGEventTap (dedicated event-tap thread/run loop)
-    └─► Input/PHTVEventCallbackService
-            ├─► Context/PHTVEventContextBridgeService  (AX context)
-            ├─► Input/PHTVHotkeyService                (hotkey check)
-            ├─► Engine/PHTVEngineCore (vKeyHandleEvent) (xử lý tiếng Việt)
-            └─► Input/PHTVCharacterOutputService        (commit kết quả)
-```
+
+Quy tắc của đường này:
+
+- **Không chờ ai khi không cần.** Phần lớn phím đi qua mà không hỏi macOS hay ứng
+  dụng nào. Accessibility chỉ được hỏi khi câu trả lời đổi cách sửa chữ: thanh địa
+  chỉ của trình duyệt, terminal nằm trong trình soạn mã, code block của Notion,
+  Google Sheets. `PHTVFocusedPlace` nhớ câu trả lời tới khi con trỏ có thể đã đi nơi
+  khác.
+- **Một bản chụp cài đặt cho mỗi phím** (`PHTVRuntimeSettings`), nên một phím không
+  bao giờ thấy nửa chừng một thay đổi.
+- **Mỗi sự kiện tự nói phím bổ trợ nào đang giữ.** PHTV không tự nhớ, vì có lúc nó
+  không thấy phím được nhả ra (ô mật khẩu, chuyển người dùng).
+- **Đổi tiến trình nhận phím là bắt đầu từ mới**, dù ứng dụng được đưa ra trước bằng
+  cách nào.
+- `PHTVCallbackLatencyMonitor` đo thời gian giữ mỗi phím. Số liệu nằm trong báo cáo lỗi.
 
 ## Các lớp kiến trúc
 
 ### Engine/
-Engine xử lý tiếng Việt viết bằng Swift. Nhận keycode và trả về chuỗi kết quả. Runtime state được quản lý bởi `PHTVEngineRuntimeFacade`; các entry point ổn định cho tầng runtime được khai báo trong `PHTVEngineBridgeExports.swift` và các service bridge chuyên trách.
 
-- `PHTVEngineCore.swift` — Logic xử lý key event, tone/mark/session
-- `PHTVEngineSessionService.swift` — Khởi động engine (`boot()`), quản lý session
-- `PHTVEngineDataBridge.swift` — Đọc kết quả xử lý từ engine
-- `PHTVEngineRuntimeFacade.swift` — Facade cho runtime state
-- `PHTVEngineStartupDataService.swift` — Load startup data từ UserDefaults
-- `PHTVDictionaryTrieBridge.swift` — Dictionary trie (English/Vietnamese), mức thông dụng của từ tiếng Anh
-- `PHTVVietnameseSyllable.swift` — Âm đầu và vần tiếng Việt, một chuỗi chữ có thể là âm tiết hay không
-- `PHTVAutoEnglishRestoreBridge.swift` — Auto-English restore detector
-- `PHTVEngineBridgeExports.swift` — Entry points dùng chung giữa engine và runtime
+Bộ máy gõ tiếng Việt, làm từ engine của [OpenKey](https://github.com/tuyenvm/OpenKey).
+Nhận mã phím, trả về số chữ cần xoá và những chữ cần gõ. Chỉ dùng Foundation, không gọi
+vào lớp nào khác, nên bàn phím iPhone/iPad dùng chung được.
 
-Engine chỉ dùng Foundation và không gọi vào Input/, Context/, System/ hay UI/; riêng `PHTVEngineSessionService.swift` và `PHTVEngineStartupDataService.swift` là phần khởi động của app. Khi sửa engine, phần cần AppKit hoặc Accessibility đặt ở tầng gọi engine (ví dụ ghi macro qua AX nằm trong `PHTVCharacterOutputService`). `MacroTransferCodec` và `BackupError` cũng chỉ dùng Foundation.
+**[ENGINE.md](ENGINE.md)** mô tả nguồn gốc, trạng thái, đường đi của phím, chính tả, từ
+nước ngoài, định dạng từ điển và cách sửa. `PHTVEngineSessionService` và
+`PHTVEngineStartupDataService` là phần khởi động của app Mac. `MacroTransferCodec` và
+`BackupError` cũng chỉ dùng Foundation.
 
 ### Input/
-- `PHTVEventTapService.swift` — Tạo, bật, tắt CGEventTap
-- `PHTVEventCallbackService.swift` — Callback chính xử lý key event
-- `PHTVEventTapHealthService.swift` — Giám sát và tái tạo tap khi cần
-- `PHTVCharacterOutputService.swift` — Commit chuỗi ra ứng dụng đích
-- `PHTVKeyEventSenderService.swift` — Gửi CGEvent key
-- `PHTVSendSequenceService.swift` — Gửi từng ký tự theo thứ tự
-- `PHTVInputStrategyService.swift` — Chọn chiến lược output (AX vs CGEvent)
-- `PHTVTimingService.swift` — Điều chỉnh timing delay
-- `PHTVHotkeyService.swift` — Xử lý hotkey chuyển ngôn ngữ
-- `PHTVInputSourceLanguageService.swift` — Phát hiện ngôn ngữ input source
-- `PHTVInputSourceControl.swift` — Đọc, chọn, bật và tắt bàn phím, bộ gõ của macOS
-- `PHTVVietnameseInputMethodGuard.swift` — Không để bộ gõ tiếng Việt khác gõ cùng lúc với PHTV: bộ gõ được chọn sau cùng thì gõ
-- `PHTVStandInPolicy.swift` — Khi nào nhờ bộ gõ của macOS gõ thay (macOS giữ phím vì Secure Input)
-- `PHTVStandInTypist.swift` — Chọn bộ gõ đó, trả bàn phím lại, dọn những gì đã bật
-- `PHTVKeyboardPulse.swift` — Cho ứng dụng đang mở nhận bộ gõ mới ngay
-- `PHTVInjectedTextService.swift` — Nhận ra chữ do ứng dụng khác tự gõ vào, để giữ nguyên
-- `PHTVLayoutCompatibilityService.swift` — Hỗ trợ Dvorak, Colemak, v.v.
+
+Nhận phím:
+
+- `PHTVEventTapService` — tạo, bật, tắt, dựng lại event tap trên luồng riêng
+- `PHTVEventCallbackService` — quyết định cho mỗi sự kiện, xem luồng ở trên
+- `PHTVEventTapHealthService`, `PHTVEventTapWatchdogService` — nhận ra tap bị tắt hoặc
+  phím đi vòng qua tap, rồi dựng lại
+- `PHTVCallbackLatencyMonitor` — thời gian giữ mỗi phím
+- `PHTVHotkey` — phím tắt của PHTV dưới dạng giá trị: cài đặt lưu ra sao, khi nào là đã
+  bấm. `PHTVModifierPresses` theo dõi phím bổ trợ bấm một mình
+- `PHTVKeyboardLayout` — phím trên bàn phím US viết ra cùng ký tự (Dvorak, Colemak, AZERTY…)
+- `PHTVLayoutCompatibilityService` — tự bật hỗ trợ bố cục khác US ở lần chạy đầu
+- `PHTVInjectedTextService` — nhận ra chữ do ứng dụng khác tự gõ vào, để giữ nguyên
+- `PHTVEnglishCapitals` — viết hoa đầu câu khi gõ tiếng Anh
+
+Gửi chữ:
+
+- `PHTVInputStrategyService` — chọn cách sửa chữ, chỉ là quyết định, không gửi gì
+- `PHTVCharacterOutputService` — làm trên màn hình những gì engine đã làm với từ
+- `PHTVKeyEventSenderService` — tạo và gửi sự kiện phím
+- `PHTVFocusedText` — đọc và sửa chữ ở con trỏ qua Accessibility
+- `PHTVTextOutputEncoder` — giải mã chữ của engine và chia khối Unicode
+- `PHTVTransientTextInsertionService` — chèn cả đoạn dài qua clipboard cho trình soạn
+  thảo làm rơi chuỗi phím dài
+- `PHTVTimingService` — khoảng nghỉ giữa các phím
+
+Sống chung với bộ gõ khác:
+
+- `PHTVInputSourceControl`, `PHTVInputSourceLanguageService` — đọc, chọn bàn phím và bộ
+  gõ của macOS, nhận ra bàn phím không phải Latin
+- `PHTVVietnameseInputMethodGuard` — không để bộ gõ tiếng Việt khác gõ cùng lúc với
+  PHTV: bộ gõ được chọn sau cùng thì gõ
+- `PHTVStandInPolicy`, `PHTVStandInTypist` — khi macOS giữ phím vì Secure Input, nhờ bộ
+  gõ của macOS gõ thay rồi trả bàn phím lại
+- `PHTVKeyboardPulse` — cho ứng dụng đang mở nhận bộ gõ mới ngay
 
 ### Context/
-- `PHTVEventContextBridgeService.swift` — Lấy AX context của cửa sổ đang focus
-- `PHTVAppContextService.swift` — Bundle ID, smart switch context
-- `PHTVAppDetectionService.swift` — Nhận dạng loại ứng dụng
-- `PHTVSpotlightDetectionService.swift` — Phát hiện Spotlight đang mở
-- `PHTVTypingPlaceInspector.swift` — Đang gõ ở loại ứng dụng và ô nào (ô thường, ô mật khẩu, không rõ)
-- `PHTVSmartSwitchRuntimeService.swift` — Smart Switch state transitions
-- `PHTVSmartSwitchPersistenceService.swift` — Lưu trữ Smart Switch state
-- `PHTVSmartSwitchBridgeService.swift` — Bridge cho Smart Switch
+
+- `PHTVAppContextService` — ứng dụng nào nhận phím
+- `PHTVAppDetectionService` — nhận dạng ứng dụng theo bundle ID, địa chỉ và tiêu đề
+- `PHTVCompatibilityProfileResolver` — tất cả những gì cần biết về một ứng dụng, tra một
+  lần rồi nhớ. Nhận ra cả các trình soạn mã làm từ VS Code
+- `PHTVFocusedPlace` — chỗ cần cách làm riêng: thanh địa chỉ, terminal trong trình soạn
+  mã, phiên Claude Code, bảng tính, code block
+- `PHTVNotionCodeBlock` — dấu hiệu của code block trong Notion
+- `PHTVSpotlightDetectionService` — Spotlight và những ô tìm kiếm hoạt động như nó
+- `PHTVTextFocusSessionService` — đổi ô nhập trong cùng ứng dụng (Final Cut Pro)
+- `PHTVTypingPlaceInspector` — đang gõ ở ô thường, ô mật khẩu hay không rõ
+- `PHTVSmartSwitchRuntimeService`, `…PersistenceService`, `…BridgeService` — nhớ
+  Việt/Anh và bảng mã theo ứng dụng
 
 ### System/
 - `PHTVTypingPermission.swift` — Nơi duy nhất trả lời PHTV có quyền gõ hay chưa (thiếu, chỉ vài ứng dụng, đủ)
@@ -104,10 +147,13 @@ Engine chỉ dùng Foundation và không gọi vào Input/, Context/, System/ ha
 - `PHTVTCCMaintenanceService.swift` — Query/reset TCC entry, restart `tccd` khi cần
 - `PHTVTCCNotificationService.swift` — Lắng nghe thay đổi TCC và kích hoạt recovery
 - `PHTVBinaryIntegrityService.swift` — Kiểm tra tính toàn vẹn binary
-- `PHTVCacheStateService.swift` — Cache state
+- `PHTVCacheStateService.swift` — Nhớ các câu trả lời của macOS mà một phím sẽ phải chờ
+- `PHTVRuntimeUIBridgeService.swift` — Đưa quyết định từ luồng của event tap sang luồng chính
 - `PHTVConvertToolTextConversionService.swift` — Convert bảng mã
-- `PHTVAccessibilityService.swift` — AX API và mở System Settings đúng mục
-- `PHTVCliProfileService.swift` — CLI profile (ổn định Terminal/IDE/Claude Code)
+- `PHTVAX.swift` — Đọc những gì ứng dụng khác nói về cửa sổ và ô nhập, có giới hạn thời gian chờ
+- `PHTVAccessibilityService.swift` — Mở System Settings đúng mục
+- `PHTVCliProfileService.swift` — Gõ vào terminal nhanh tới mức nào (Terminal, IDE, Claude Code)
+- `PHTVSecureInputMonitor.swift`, `PHTVSecureInputService.swift` — Ứng dụng nào đang giữ Secure Input
 
 ### Manager/
 `PHTVManager` là public API cho AppDelegate và Settings. Chia thành các extension:
@@ -153,17 +199,9 @@ mỗi lần ứng dụng khởi động, trừ lúc đăng nhập máy, nên sce
 sang runtime. Mặc định là `englishOnly`. Chế độ `nonVietnamese` dùng từ điển
 Việt để quyết định ở Space/dấu ngắt từ.
 
-Từ nước ngoài cũng hiện đúng như đã gõ ngay trong lúc gõ, khi cả hai điều sau
-đúng (`chooseReading`):
-
-1. Không phím nào gõ thêm biến được từ đó thành một âm tiết tiếng Việt nữa
-   (`PHTVVietnameseSyllable.canBegin`): "yếtr", "ưin", "cảd".
-2. Có từ tiếng Anh thông dụng, hoặc từ người dùng tự thêm, bắt đầu bằng các phím
-   đã gõ (`phtvDictionaryBeginsCommonEnglishWord`).
-
-Từ lúc đó một engine thứ hai (`composedReading`) vẫn ghép cùng các phím ở phía
-sau. Nếu cách đọc tiếng Việt đúng trở lại ("nexts" là "nét") thì từ đổi lại.
-Backspace bỏ phím cuối cùng với những gì phím đó đã đổi.
+Từ nước ngoài hiện đúng như đã gõ ngay trong lúc gõ khi các phím không còn ghép
+được thành tiếng Việt; từ còn ghép được thì đợi đến lúc hết từ. Cách quyết định
+nằm ở [ENGINE.md](ENGINE.md#từ-nước-ngoài).
 
 Backup `3.0` lấy registry từ defaults khởi tạo và bổ sung các cài đặt di động;
 macro, quy tắc ứng dụng, Clipboard và dữ liệu ghi nhớ dùng các phần typed.
@@ -204,7 +242,7 @@ Khi người dùng bấm mở System Settings, `PermissionGuideController` mở 
 ## Quy tắc thiết kế
 
 1. **Phân lớp theo trách nhiệm** — Engine, Input, Context, System, UI và Manager được tách rõ để giới hạn phạm vi thay đổi.
-2. **Bridge ổn định** — Engine giao tiếp qua các API bridge (`phtvEngine*`, `phtvRuntime*`, `phtvDictionary*`) để giữ ranh giới rõ ràng giữa các lớp.
+2. **Engine chỉ có một cửa** — phần còn lại của app gọi engine qua các hàm `engine…` của `PHTVSharedEngine` và đọc cài đặt qua `PHTVEngineRuntimeFacade`. Quyết định thuần (chọn cách gửi, phím tắt nào đã bấm) là giá trị, để test thử được mọi trường hợp.
 3. **Actor ownership rõ ràng** — UI/AppDelegate dùng `@MainActor`; EventTap và background I/O chỉ hop về main actor tại ranh giới cần thiết.
 4. **Locked state box** — Mọi type `@unchecked Sendable` chứa mutable state phải có cùng một `NSLock` hoặc executor bảo vệ toàn bộ lần đọc/ghi. Không thêm `@unchecked Sendable` chỉ để tắt cảnh báo Swift 6.
 5. **Không có global state không bảo vệ** — repository policy không cho thêm

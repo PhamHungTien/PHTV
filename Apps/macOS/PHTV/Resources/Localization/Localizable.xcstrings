@@ -14,6 +14,26 @@
         }
       }
     },
+    "Bộ máy gõ làm từ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing engine made from"
+          }
+        }
+      }
+    },
+    "Cách gõ tham khảo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing methods after"
+          }
+        }
+      }
+    },
     "Con người" : {
       "localizations" : {
         "en" : {
@@ -50,6 +70,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Travel"
+          }
+        }
+      }
+    },
+    "Giấy phép" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "License"
           }
         }
       }
@@ -94,12 +124,42 @@
         }
       }
     },
+    "Mã nguồn" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source code"
+          }
+        }
+      }
+    },
     "Mặt cười" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Smileys"
+          }
+        }
+      }
+    },
+    "Nguồn gốc và giấy phép" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Origin and license"
+          }
+        }
+      }
+    },
+    "Phần mềm tự do, không kèm bảo đảm nào" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free software, without any warranty"
           }
         }
       }

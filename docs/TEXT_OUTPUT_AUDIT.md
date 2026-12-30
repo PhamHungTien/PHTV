@@ -2,6 +2,9 @@
 
 Ngày: 2026-10-06.
 
+> Ghi chép của lần rà soát đó. Tên tệp và số test là của lúc ấy; mã hiện tại xem
+> [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## Lỗi đã xác nhận từ mã nguồn
 
 Luồng gửi chuỗi ghi `syncKeyLengths` từ dữ liệu Unicode tổ hợp trước khi

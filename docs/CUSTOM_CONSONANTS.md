@@ -26,13 +26,10 @@ Các viết tắt chỉ gồm phụ âm in hoa có chữ Đ như `ĐKKD`, `ĐN`,
 được giữ khi tự phục hồi từ không phải tiếng Việt đang bật, với Shift hoặc Caps
 Lock. Từ tiếng Anh có nguyên âm vẫn dùng quy tắc phục hồi bình thường.
 
-## Kiểm chứng
+## Mã nguồn và test
 
-601 XCTest: 599 đạt, 2 microbenchmark bỏ qua theo cấu hình, không lỗi.
-Bao gồm danh sách hai chữ cái, danh sách trống, tắt tính năng, phụ âm chuẩn,
-gõ nhanh, lưu/nạp, thay mục nhưng giữ nguyên độ dài danh sách, kiểm tra dữ liệu
-sao lưu và các viết tắt có Đ. Giao diện được dựng bằng NSHostingView để kiểm tra
-bố cục. Các ca engine “Từ chối” theo nhiều thứ tự đặt dấu đã đạt; kết quả này
-chưa xác nhận hành vi phát phím trong Telegram.
-
-Debug build, Release build, static analysis và metadata check đều đạt.
+Danh sách nằm ở `PHTVCustomConsonants`; engine đọc nó qua
+`PHTVRuntimeSettings.customConsonantRows` khi kiểm tra chính tả và khi hỏi một từ
+còn thành tiếng Việt được không ([ENGINE.md](ENGINE.md#chính-tả)).
+`CustomConsonantsTests` kiểm tra danh sách hai chữ cái, danh sách trống, tắt tính
+năng, phụ âm chuẩn, gõ nhanh, lưu/nạp, sao lưu và các viết tắt có Đ.
