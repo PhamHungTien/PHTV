@@ -248,7 +248,7 @@ final class ClipboardMonitor {
 
         monitoringTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: pollingInterval)
+                try? await Task.sleep(for: pollingInterval, tolerance: pollingInterval / 4)
                 guard let self else { break }
                 guard !Task.isCancelled, self.isMonitoring else { break }
                 self.checkForChanges()
