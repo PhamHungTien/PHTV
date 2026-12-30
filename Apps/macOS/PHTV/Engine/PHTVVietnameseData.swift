@@ -1,9 +1,14 @@
-// PHTVVietnameseData.swift
-// PHTV
 //
-// Core engine constants and key-code tables.
-// Created by Phạm Hùng Tiến on 2026.
-// Copyright © 2026 Phạm Hùng Tiến. All rights reserved.
+//  PHTVVietnameseData.swift
+//  PHTV
+//
+//  Key codes, the flags of a letter, and the tables of consonants, vowels and
+//  character codes.
+//
+//  Made from the engine of OpenKey, © 2019 Mai Vũ Tuyên, GNU GPL v3
+//  (https://github.com/tuyenvm/OpenKey); rewritten in Swift and changed since.
+//  © 2026 Phạm Hùng Tiến, GNU AGPL v3. See THIRD_PARTY_NOTICES.md.
+//
 
 // MARK: - Constants
 
@@ -88,66 +93,62 @@ let KEY_LEFT_OPTION: UInt16   = 58
 let KEY_RIGHT_OPTION: UInt16  = 61
 let KEY_FUNCTION: UInt16      = 63
 
-// MARK: - Bit masks
+// MARK: - A letter
 
+// A letter of the engine is a key code and these flags. What the app receives
+// is a character of the code table instead (`CHAR_CODE_MASK`), or, for a text
+// with other characters, the character itself (`PURE_CHARACTER_MASK`).
+
+let CHAR_MASK: UInt32       = 0xFFFF
 let CAPS_MASK: UInt32       = 0x10000
+/// The hat of â, ê and ô, and the bar of đ.
 let TONE_MASK: UInt32       = 0x20000
+/// The hook of ơ and ư, and the breve of ă.
 let TONEW_MASK: UInt32      = 0x40000
+/// Sắc, huyền, hỏi, ngã, nặng.
 let MARK1_MASK: UInt32      = 0x80000
 let MARK2_MASK: UInt32      = 0x100000
 let MARK3_MASK: UInt32      = 0x200000
 let MARK4_MASK: UInt32      = 0x400000
 let MARK5_MASK: UInt32      = 0x800000
 let MARK_MASK: UInt32       = 0xF80000
-let CHAR_MASK: UInt32       = 0xFFFF
+/// An "ư" or "ơ" that one key typed.
 let STANDALONE_MASK: UInt32 = 0x1000000
 let CHAR_CODE_MASK: UInt32  = 0x2000000
 let PURE_CHARACTER_MASK: UInt32 = 0x80000000
+/// In the tables below: only with quick consonants, only with extra ones.
 let END_CONSONANT_MASK: UInt16  = 0x4000
 let CONSONANT_ALLOW_MASK: UInt16 = 0x8000
 
-// MARK: - Inline helpers
-
 @inline(__always)
-func isVowel(_ k: UInt16) -> Bool {
-    k == KEY_A || k == KEY_E || k == KEY_U || k == KEY_Y || k == KEY_I || k == KEY_O
+func chrOf(_ letter: UInt32) -> UInt16 { UInt16(letter & CHAR_MASK) }
+
+/// 0 for sắc to 4 for nặng.
+@inline(__always)
+func toneIndex(of letter: UInt32) -> Int? {
+    let tone = letter & MARK_MASK
+    return tone == 0 ? nil : tone.trailingZeroBitCount - MARK1_MASK.trailingZeroBitCount
 }
 
 @inline(__always)
-func isConsonant(_ k: UInt16) -> Bool {
-    k != KEY_EMPTY && !isVowel(k)
+func isVowel(_ key: UInt16) -> Bool {
+    key == KEY_A || key == KEY_E || key == KEY_U || key == KEY_Y || key == KEY_I || key == KEY_O
 }
 
 @inline(__always)
-func chrOf(_ tw: UInt32) -> UInt16 { UInt16(tw & CHAR_MASK) }
-
-@inline(__always)
-func isArrowKey(_ k: Int) -> Bool {
-    k == Int(KEY_LEFT) || k == Int(KEY_RIGHT) || k == Int(KEY_UP) || k == Int(KEY_DOWN)
+func isConsonant(_ key: UInt16) -> Bool {
+    key != KEY_EMPTY && !isVowel(key)
 }
 
-@inline(__always)
-func isNavigationKey(_ k: Int) -> Bool {
-    isArrowKey(k) || k == Int(KEY_HOME) || k == Int(KEY_END) ||
-    k == Int(KEY_PAGE_UP) || k == Int(KEY_PAGE_DOWN)
+func isLetterKey(_ key: UInt16) -> Bool {
+    (97...122).contains(EngineMacroKeyMap.character(for: UInt32(key)))
 }
 
-@inline(__always)
-func isModifierKey(_ k: Int) -> Bool {
-    k == Int(KEY_LEFT_SHIFT) || k == Int(KEY_RIGHT_SHIFT) ||
-    k == Int(KEY_LEFT_COMMAND) || k == Int(KEY_RIGHT_COMMAND) ||
-    k == Int(KEY_LEFT_CONTROL) || k == Int(KEY_RIGHT_CONTROL) ||
-    k == Int(KEY_LEFT_OPTION) || k == Int(KEY_RIGHT_OPTION) ||
-    k == Int(KEY_FUNCTION)
+func isNumberKey(_ key: UInt16) -> Bool {
+    (48...57).contains(EngineMacroKeyMap.character(for: UInt32(key)))
 }
 
-@inline(__always)
-func isNumberKey(_ k: UInt16) -> Bool {
-    k == KEY_1 || k == KEY_2 || k == KEY_3 || k == KEY_4 || k == KEY_5 ||
-    k == KEY_6 || k == KEY_7 || k == KEY_8 || k == KEY_9 || k == KEY_0
-}
-
-// MARK: - Input type enum
+// MARK: - What goes in and out
 
 enum VKeyInputType: Int32 {
     case telex       = 0
@@ -168,24 +169,36 @@ enum VKeyEventState: Int32 {
     case mouseUp   = 3
 }
 
+/// What the app has to do after a key.
 enum HookCodeState: Int32 {
+    /// Let the key through.
     case doNothing              = 0
+    /// Delete and write instead of the key.
     case willProcess            = 1
-    case breakWord              = 2
+    /// Delete and write, then the key.
     case restore                = 3
+    /// Put the text of a shortcut in its place, then the key.
     case replaceMacro           = 4
+    /// Like `restore`, for a key that ends the word.
     case restoreAndStartNewSession = 5
+}
+
+/// What kind of key it was.
+enum HookKeyKind: Int32 {
+    case none = 0
+    case wordBreak = 1
+    case delete = 2
+    case letter = 3
+    /// A letter of its own at the end of the word: nothing to delete, so
+    /// nothing that would upset an address bar.
+    case addedLetter = 4
+    /// The word is another one now that it ended.
+    case restoredWord = 5
 }
 
 // MARK: - Vietnamese data tables
 
-/// douKey: double-vowel key pairs used for vowel substitution (a→â, e→ê)
-let douKey: [(UInt16, UInt16)] = [
-    (KEY_A, 0xE2),
-    (KEY_E, 0xEA)
-]
-
-/// Vowel patterns for vowel-based key handling
+/// Ends of words that can take a hat or a hook, by the key for it.
 let vnVowelPatterns: [UInt16: [[UInt16]]] = [
     KEY_A: [
         [KEY_A, KEY_N, KEY_G], [KEY_A, KEY_G | END_CONSONANT_MASK],
@@ -254,7 +267,7 @@ let vnVowelPatterns: [UInt16: [[UInt16]]] = [
     ],
 ]
 
-/// Vowel combination rules for mark placement
+/// Vowels that go together. The first number is 1 when a consonant can follow.
 let vnVowelCombine: [UInt16: [[UInt32]]] = [
     KEY_A: [
         [0, UInt32(KEY_A), UInt32(KEY_I)],
@@ -317,7 +330,7 @@ let vnVowelCombine: [UInt16: [[UInt32]]] = [
     ],
 ]
 
-/// Consonant D patterns
+/// Ends of words in which a "d" becomes "đ".
 let vnConsonantD: [[UInt16]] = [
     [KEY_D, KEY_E, KEY_N, KEY_H], [KEY_D, KEY_E, KEY_H | END_CONSONANT_MASK],
     [KEY_D, KEY_E, KEY_N, KEY_G], [KEY_D, KEY_E, KEY_G | END_CONSONANT_MASK],
@@ -387,88 +400,73 @@ let vnConsonantD: [[UInt16]] = [
     [KEY_D],
 ]
 
-/// Vowel patterns for mark placement
-let vnVowelForMark: [UInt16: [[UInt16]]] = [
-    KEY_A: [
-        [KEY_A, KEY_N, KEY_G], [KEY_A, KEY_G | END_CONSONANT_MASK],
-        [KEY_A, KEY_N],
-        [KEY_A, KEY_N, KEY_H], [KEY_A, KEY_H | END_CONSONANT_MASK],
-        [KEY_A, KEY_M],
-        [KEY_A, KEY_U],
-        [KEY_A, KEY_Y],
-        [KEY_A, KEY_T],
-        [KEY_A, KEY_P],
-        [KEY_A],
-        [KEY_A, KEY_C],
-        [KEY_A, KEY_I],
-        [KEY_A, KEY_O],
-        [KEY_A, KEY_C, KEY_H], [KEY_A, KEY_K | END_CONSONANT_MASK],
-    ],
-    KEY_O: [
-        [KEY_O, KEY_O, KEY_N, KEY_G], [KEY_O, KEY_O, KEY_G | END_CONSONANT_MASK],
-        [KEY_O, KEY_N, KEY_G], [KEY_O, KEY_G | END_CONSONANT_MASK],
-        [KEY_O, KEY_O, KEY_N],
-        [KEY_O, KEY_O, KEY_C],
-        [KEY_O, KEY_O],
-        [KEY_O, KEY_N],
-        [KEY_O, KEY_M],
-        [KEY_O, KEY_I],
-        [KEY_O, KEY_C],
-        [KEY_O, KEY_T],
-        [KEY_O, KEY_P],
-        [KEY_O],
-    ],
-    KEY_E: [
-        [KEY_E, KEY_N, KEY_H], [KEY_E, KEY_H | END_CONSONANT_MASK],
-        [KEY_E, KEY_N, KEY_G], [KEY_E, KEY_G | END_CONSONANT_MASK],
-        [KEY_E, KEY_C, KEY_H], [KEY_E, KEY_K | END_CONSONANT_MASK],
-        [KEY_E, KEY_C],
-        [KEY_E, KEY_T],
-        [KEY_E, KEY_Y],
-        [KEY_E, KEY_U],
-        [KEY_E, KEY_P],
-        [KEY_E, KEY_C],
-        [KEY_E, KEY_N],
-        [KEY_E, KEY_M],
-        [KEY_E],
-    ],
-    KEY_I: [
-        [KEY_I, KEY_N, KEY_H], [KEY_I, KEY_H | END_CONSONANT_MASK],
-        [KEY_I, KEY_C, KEY_H], [KEY_I, KEY_K | END_CONSONANT_MASK],
-        [KEY_I, KEY_N],
-        [KEY_I, KEY_T],
-        [KEY_I, KEY_U],
-        [KEY_I, KEY_U, KEY_P],
-        [KEY_I, KEY_N],
-        [KEY_I, KEY_M],
-        [KEY_I, KEY_P],
-        [KEY_I, KEY_A],
-        [KEY_I, KEY_C],
-        [KEY_I],
-    ],
-    KEY_U: [
-        [KEY_U, KEY_N, KEY_G], [KEY_U, KEY_G | END_CONSONANT_MASK],
-        [KEY_U, KEY_I],
-        [KEY_U, KEY_O],
-        [KEY_U, KEY_Y],
-        [KEY_U, KEY_Y, KEY_N],
-        [KEY_U, KEY_Y, KEY_T],
-        [KEY_U, KEY_Y, KEY_P],
-        [KEY_U, KEY_Y, KEY_N, KEY_H], [KEY_U, KEY_Y, KEY_H | END_CONSONANT_MASK],
-        [KEY_U, KEY_Y, KEY_C, KEY_H], [KEY_U, KEY_Y, KEY_K | END_CONSONANT_MASK],
-        [KEY_U, KEY_T],
-        [KEY_U, KEY_U],
-        [KEY_U, KEY_A],
-        [KEY_U, KEY_I],
-        [KEY_U, KEY_C],
-        [KEY_U, KEY_N],
-        [KEY_U, KEY_M],
-        [KEY_U, KEY_P],
-        [KEY_U],
-    ],
-    KEY_Y: [
-        [KEY_Y],
-    ],
+/// Ends of words that can take a tone.
+let vnVowelForMark: [[UInt16]] = [
+    [KEY_A, KEY_N, KEY_G], [KEY_A, KEY_G | END_CONSONANT_MASK],
+    [KEY_A, KEY_N],
+    [KEY_A, KEY_N, KEY_H], [KEY_A, KEY_H | END_CONSONANT_MASK],
+    [KEY_A, KEY_M],
+    [KEY_A, KEY_U],
+    [KEY_A, KEY_Y],
+    [KEY_A, KEY_T],
+    [KEY_A, KEY_P],
+    [KEY_A],
+    [KEY_A, KEY_C],
+    [KEY_A, KEY_I],
+    [KEY_A, KEY_O],
+    [KEY_A, KEY_C, KEY_H], [KEY_A, KEY_K | END_CONSONANT_MASK],
+    [KEY_O, KEY_O, KEY_N, KEY_G], [KEY_O, KEY_O, KEY_G | END_CONSONANT_MASK],
+    [KEY_O, KEY_N, KEY_G], [KEY_O, KEY_G | END_CONSONANT_MASK],
+    [KEY_O, KEY_O, KEY_N],
+    [KEY_O, KEY_O, KEY_C],
+    [KEY_O, KEY_O],
+    [KEY_O, KEY_N],
+    [KEY_O, KEY_M],
+    [KEY_O, KEY_I],
+    [KEY_O, KEY_C],
+    [KEY_O, KEY_T],
+    [KEY_O, KEY_P],
+    [KEY_O],
+    [KEY_E, KEY_N, KEY_H], [KEY_E, KEY_H | END_CONSONANT_MASK],
+    [KEY_E, KEY_N, KEY_G], [KEY_E, KEY_G | END_CONSONANT_MASK],
+    [KEY_E, KEY_C, KEY_H], [KEY_E, KEY_K | END_CONSONANT_MASK],
+    [KEY_E, KEY_C],
+    [KEY_E, KEY_T],
+    [KEY_E, KEY_Y],
+    [KEY_E, KEY_U],
+    [KEY_E, KEY_P],
+    [KEY_E, KEY_N],
+    [KEY_E, KEY_M],
+    [KEY_E],
+    [KEY_I, KEY_N, KEY_H], [KEY_I, KEY_H | END_CONSONANT_MASK],
+    [KEY_I, KEY_C, KEY_H], [KEY_I, KEY_K | END_CONSONANT_MASK],
+    [KEY_I, KEY_N],
+    [KEY_I, KEY_T],
+    [KEY_I, KEY_U],
+    [KEY_I, KEY_U, KEY_P],
+    [KEY_I, KEY_M],
+    [KEY_I, KEY_P],
+    [KEY_I, KEY_A],
+    [KEY_I, KEY_C],
+    [KEY_I],
+    [KEY_U, KEY_N, KEY_G], [KEY_U, KEY_G | END_CONSONANT_MASK],
+    [KEY_U, KEY_I],
+    [KEY_U, KEY_O],
+    [KEY_U, KEY_Y],
+    [KEY_U, KEY_Y, KEY_N],
+    [KEY_U, KEY_Y, KEY_T],
+    [KEY_U, KEY_Y, KEY_P],
+    [KEY_U, KEY_Y, KEY_N, KEY_H], [KEY_U, KEY_Y, KEY_H | END_CONSONANT_MASK],
+    [KEY_U, KEY_Y, KEY_C, KEY_H], [KEY_U, KEY_Y, KEY_K | END_CONSONANT_MASK],
+    [KEY_U, KEY_T],
+    [KEY_U, KEY_U],
+    [KEY_U, KEY_A],
+    [KEY_U, KEY_C],
+    [KEY_U, KEY_N],
+    [KEY_U, KEY_M],
+    [KEY_U, KEY_P],
+    [KEY_U],
+    [KEY_Y],
 ]
 
 /// Initial consonant table
@@ -625,88 +623,13 @@ let vnCodeTable: [[UInt32: [UInt16]]] = [
     ],
 ]
 
-/// Unicode compound mark codes (sắc, huyền, hỏi, ngã, nặng)
-let vnUnicodeCompoundMark: [UInt16] = [0x0301, 0x0300, 0x0309, 0x0303, 0x0323]
-
 /// Quick Telex expansions
-let vnQuickTelex: [UInt32: [UInt16]] = [
-    UInt32(KEY_C): [KEY_C, KEY_H],
-    UInt32(KEY_G): [KEY_G, KEY_I],
-    UInt32(KEY_K): [KEY_K, KEY_H],
-    UInt32(KEY_N): [KEY_N, KEY_G],
-    UInt32(KEY_Q): [KEY_Q, KEY_U],
-    UInt32(KEY_P): [KEY_P, KEY_H],
-    UInt32(KEY_T): [KEY_T, KEY_H],
+let vnQuickTelex: [UInt16: [UInt16]] = [
+    KEY_C: [KEY_C, KEY_H],
+    KEY_G: [KEY_G, KEY_I],
+    KEY_K: [KEY_K, KEY_H],
+    KEY_N: [KEY_N, KEY_G],
+    KEY_Q: [KEY_Q, KEY_U],
+    KEY_P: [KEY_P, KEY_H],
+    KEY_T: [KEY_T, KEY_H],
 ]
-
-/// Character → engine key code map
-let vnCharacterMap: [UInt32: UInt32] = {
-    var m: [UInt32: UInt32] = [:]
-    let pairs: [(UInt8, UInt16)] = [
-        (UInt8(ascii: "a"), KEY_A), (UInt8(ascii: "b"), KEY_B), (UInt8(ascii: "c"), KEY_C),
-        (UInt8(ascii: "d"), KEY_D), (UInt8(ascii: "e"), KEY_E), (UInt8(ascii: "f"), KEY_F),
-        (UInt8(ascii: "g"), KEY_G), (UInt8(ascii: "h"), KEY_H), (UInt8(ascii: "i"), KEY_I),
-        (UInt8(ascii: "j"), KEY_J), (UInt8(ascii: "k"), KEY_K), (UInt8(ascii: "l"), KEY_L),
-        (UInt8(ascii: "m"), KEY_M), (UInt8(ascii: "n"), KEY_N), (UInt8(ascii: "o"), KEY_O),
-        (UInt8(ascii: "p"), KEY_P), (UInt8(ascii: "q"), KEY_Q), (UInt8(ascii: "r"), KEY_R),
-        (UInt8(ascii: "s"), KEY_S), (UInt8(ascii: "t"), KEY_T), (UInt8(ascii: "u"), KEY_U),
-        (UInt8(ascii: "v"), KEY_V), (UInt8(ascii: "w"), KEY_W), (UInt8(ascii: "x"), KEY_X),
-        (UInt8(ascii: "y"), KEY_Y), (UInt8(ascii: "z"), KEY_Z),
-    ]
-    for (ch, kc) in pairs {
-        m[UInt32(ch)] = UInt32(kc)
-        let upper = ch - 32 // uppercase offset
-        m[UInt32(upper)] = UInt32(kc) | CAPS_MASK
-    }
-    let numPairs: [(UInt8, UInt16, UInt8)] = [
-        (UInt8(ascii: "1"), KEY_1, UInt8(ascii: "!")),
-        (UInt8(ascii: "2"), KEY_2, UInt8(ascii: "@")),
-        (UInt8(ascii: "3"), KEY_3, UInt8(ascii: "#")),
-        (UInt8(ascii: "4"), KEY_4, UInt8(ascii: "$")),
-        (UInt8(ascii: "5"), KEY_5, UInt8(ascii: "%")),
-        (UInt8(ascii: "6"), KEY_6, UInt8(ascii: "^")),
-        (UInt8(ascii: "7"), KEY_7, UInt8(ascii: "&")),
-        (UInt8(ascii: "8"), KEY_8, UInt8(ascii: "*")),
-        (UInt8(ascii: "9"), KEY_9, UInt8(ascii: "(")),
-        (UInt8(ascii: "0"), KEY_0, UInt8(ascii: ")")),
-    ]
-    for (lc, kc, uc) in numPairs {
-        m[UInt32(lc)] = UInt32(kc)
-        m[UInt32(uc)] = UInt32(kc) | CAPS_MASK
-    }
-    let symPairs: [(UInt8, UInt16, UInt8)] = [
-        (UInt8(ascii: "`"),  KEY_BACKQUOTE,     UInt8(ascii: "~")),
-        (UInt8(ascii: "-"),  KEY_MINUS,          UInt8(ascii: "_")),
-        (UInt8(ascii: "="),  KEY_EQUALS,         UInt8(ascii: "+")),
-        (UInt8(ascii: "["),  KEY_LEFT_BRACKET,   UInt8(ascii: "{")),
-        (UInt8(ascii: "]"),  KEY_RIGHT_BRACKET,  UInt8(ascii: "}")),
-        (UInt8(ascii: ";"),  KEY_SEMICOLON,      UInt8(ascii: ":")),
-        (UInt8(ascii: "'"),  KEY_QUOTE,          UInt8(ascii: "\"")),
-        (UInt8(ascii: ","),  KEY_COMMA,          UInt8(ascii: "<")),
-        (UInt8(ascii: "."),  KEY_DOT,            UInt8(ascii: ">")),
-        (UInt8(ascii: "/"),  KEY_SLASH,          UInt8(ascii: "?")),
-    ]
-    for (lc, kc, uc) in symPairs {
-        m[UInt32(lc)] = UInt32(kc)
-        m[UInt32(uc)] = UInt32(kc) | CAPS_MASK
-    }
-    // Backslash and pipe
-    m[UInt32(UInt8(ascii: "\\"))] = UInt32(KEY_BACK_SLASH)
-    m[UInt32(UInt8(ascii: "|"))]  = UInt32(KEY_BACK_SLASH) | CAPS_MASK
-    // Space
-    m[UInt32(UInt8(ascii: " "))]  = UInt32(KEY_SPACE)
-    return m
-}()
-
-/// Reverse map: engine key code → ASCII character
-let vnKeyCodeToChar: [UInt32: UInt32] = {
-    var m: [UInt32: UInt32] = [:]
-    for (ch, kc) in vnCharacterMap { m[kc] = ch }
-    return m
-}()
-
-/// Look up ASCII character for a given engine key code
-func vnKeyCodeToCharacter(_ keyCode: UInt32) -> UInt16 {
-    guard let ch = vnKeyCodeToChar[keyCode] else { return 0 }
-    return UInt16(ch)
-}

@@ -251,7 +251,6 @@ import Foundation
         }
 
         PHTVEngineRuntimeFacade.setCheckSpelling(spellingEnabled)
-        phtvEngineSetCheckSpelling()
     }
 
     @objc(setDockIconRuntimeVisible:)

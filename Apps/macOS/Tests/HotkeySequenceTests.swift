@@ -33,7 +33,7 @@ final class HotkeySequenceTests: XCTestCase {
     override func setUp() async throws {
         try await super.setUp()
         typealias Runtime = PHTVEngineRuntimeFacade
-        let settings = PHTVEngineRuntimeFacade.eventDispatchSettingsSnapshot()
+        let settings = PHTVEngineRuntimeFacade.settings
         restore = [
             { Runtime.setCurrentLanguage(settings.language) },
             { Runtime.setSwitchKeyStatus(settings.switchKeyStatus) },

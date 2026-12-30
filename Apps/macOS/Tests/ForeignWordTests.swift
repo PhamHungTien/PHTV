@@ -14,7 +14,7 @@ final class ForeignWordTests: XCTestCase {
     }
 
     override func tearDown() {
-        phtvCustomDictionaryClear()
+        PHTVEngineDataBridge.clearCustomDictionary()
         Setup().apply()
         super.tearDown()
     }
@@ -30,8 +30,7 @@ final class ForeignWordTests: XCTestCase {
 
     private func addToDictionary(english: [String] = [], vietnamese: [String] = []) {
         let entries = english.map { ["word": $0, "type": "en"] } + vietnamese.map { ["word": $0, "type": "vi"] }
-        let json = String(decoding: try! JSONSerialization.data(withJSONObject: entries), as: UTF8.self)
-        phtvCustomDictionaryLoadJSON(json, Int32(json.utf8.count))
+        PHTVDictionaries.loadOwnWords(json: try! JSONSerialization.data(withJSONObject: entries))
     }
 
     // MARK: - English
@@ -218,7 +217,9 @@ final class ForeignWordTests: XCTestCase {
     }
 
     func testBeginningsOfEnglishWords() {
-        func begins(_ letters: String) -> Bool { detectorBeginsEnglishWord(TypingSimulator.keys(letters).map { UInt32($0.code) }) }
+        var detector = PHTVWordDetector()
+        detector.dictionaries = PHTVDictionaries.current
+        func begins(_ letters: String) -> Bool { detector.beginsEnglish(TypingSimulator.keys(letters).map { UInt32($0.code) }) }
         for letters in ["y", "yeste", "yesterday", "win", "off", "postg"] { XCTAssertTrue(begins(letters), letters) }
         for letters in ["yett", "tieen", "dd", "nguw", "yesterdayx", "a1"] { XCTAssertFalse(begins(letters), letters) }
     }

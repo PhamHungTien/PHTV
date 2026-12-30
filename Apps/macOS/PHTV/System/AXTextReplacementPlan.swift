@@ -34,8 +34,7 @@ struct AXTextReplacementPlan {
         if selection.length > 0 && !trailing {
             range = selection
         } else {
-            let start = PHTVAccessibilityService.calculateDeleteStartForAX(
-                value, caretLocation: selection.location, backspaceCount: backspaceCount)
+            let start = PHTVFocusedText.deletionStart(in: value, caret: selection.location, count: backspaceCount)
             range = NSRange(location: start, length: selection.location - start + selection.length)
         }
         let replacement = source.replacingCharacters(in: range, with: insertion)

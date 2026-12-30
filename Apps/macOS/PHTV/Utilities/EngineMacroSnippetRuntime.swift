@@ -14,17 +14,8 @@ private final class EngineSnippetCounterStateBox: @unchecked Sendable {
 }
 private let engineSnippetCounterState = EngineSnippetCounterStateBox()
 
-enum EngineMacroSnippetType {
-    static let staticContent: Int32 = 0
-    static let date: Int32 = 1
-    static let time: Int32 = 2
-    static let dateTime: Int32 = 3
-    static let clipboard: Int32 = 4
-    static let random: Int32 = 5
-    static let counter: Int32 = 6
-    static let systemTextReplacement: Int32 = 7
-}
-
+/// Fills in the shortcuts whose text is made when they are used. A counter
+/// counts and a random word is drawn each time this is asked.
 enum EngineMacroSnippetRuntime {
     private static func twoDigitString(_ value: Int) -> String {
         String(format: "%02d", value)
@@ -118,25 +109,16 @@ enum EngineMacroSnippetRuntime {
         return "\(prefix)\(nextValue)"
     }
 
-    static func content(snippetType: Int32, format: String) -> String {
-        switch snippetType {
-        case EngineMacroSnippetType.date:
-            return formatDateTime(format.isEmpty ? "dd/MM/yyyy" : format)
-        case EngineMacroSnippetType.time:
-            return formatDateTime(format.isEmpty ? "HH:mm:ss" : format)
-        case EngineMacroSnippetType.dateTime:
-            return formatDateTime(format.isEmpty ? "dd/MM/yyyy HH:mm" : format)
-        case EngineMacroSnippetType.clipboard:
-            // Clipboard snippets are handled in AppDelegate layer.
-            return ""
-        case EngineMacroSnippetType.random:
-            return randomValue(from: format)
-        case EngineMacroSnippetType.counter:
-            return counterValue(prefix: format)
-        case EngineMacroSnippetType.staticContent:
-            return format
-        default:
-            return format
+    static func content(_ type: SnippetType, format: String) -> String {
+        switch type {
+        case .date: formatDateTime(format.isEmpty ? "dd/MM/yyyy" : format)
+        case .time: formatDateTime(format.isEmpty ? "HH:mm:ss" : format)
+        case .datetime: formatDateTime(format.isEmpty ? "dd/MM/yyyy HH:mm" : format)
+        case .random: randomValue(from: format)
+        case .counter: counterValue(prefix: format)
+        // Only the app can read the clipboard.
+        case .clipboard: ""
+        case .static, .systemTextReplacement: format
         }
     }
 }

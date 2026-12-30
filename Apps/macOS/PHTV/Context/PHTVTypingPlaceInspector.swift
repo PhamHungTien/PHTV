@@ -158,18 +158,13 @@ struct PHTVFocusedField {
 
     @MainActor
     static func current(front: NSRunningApplication) -> PHTVFocusedField? {
-        let everywhere = AXUIElementCreateSystemWide()
-        guard PHTVAXQueryGate.canQuery(everywhere) else { return nil }
-        // Every read shares this limit, so a busy app cannot hold PHTV up.
-        _ = AXUIElementSetMessagingTimeout(everywhere, PHTVAccessibilityService.tapThreadTimeout)
-        guard let element = focusedElement(of: everywhere)
-            ?? focusedElement(of: AXUIElementCreateApplication(front.processIdentifier)) else { return nil }
-        var pid: pid_t = 0
-        guard AXUIElementGetPid(element, &pid) == .success, PHTVAXQueryGate.canQuery(pid: pid) else { return nil }
+        guard let element = PHTVAX.focusedElement()
+            ?? PHTVAX.element(AXUIElementCreateApplication(front.processIdentifier), kAXFocusedUIElementAttribute) else { return nil }
+        let pid = PHTVAX.pid(of: element)
+        guard PHTVAXQueryGate.canQuery(pid: pid) else { return nil }
+        let field = PHTVAX.read(element, [kAXRoleAttribute, kAXSubroleAttribute])
         return PHTVFocusedField(pid: pid, kind: kind(
-            role: text(element, kAXRoleAttribute),
-            subrole: text(element, kAXSubroleAttribute),
-            namesPassword: { isLabelledPassword(element) }))
+            role: field[kAXRoleAttribute], subrole: field[kAXSubroleAttribute], namesPassword: { isLabelledPassword(element) }))
     }
 
     /// The labels stay as they are while the user types in the field.
@@ -178,9 +173,11 @@ struct PHTVFocusedField {
     @MainActor
     private static func isLabelledPassword(_ element: AXUIElement) -> Bool {
         if let lastLabelled, CFEqual(lastLabelled.element, element) { return lastLabelled.isPassword }
-        let isPassword = [
+        let names = [
             kAXTitleAttribute, kAXDescriptionAttribute, kAXPlaceholderValueAttribute, kAXIdentifierAttribute, "AXDOMIdentifier",
-        ].contains { text(element, $0).map(namesPassword) ?? false }
+        ]
+        let labels = PHTVAX.read(element, names)
+        let isPassword = names.contains { labels[$0].map(namesPassword) ?? false }
         lastLabelled = (element, isPassword)
         return isPassword
     }
@@ -199,18 +196,5 @@ struct PHTVFocusedField {
     static func namesPassword(_ label: String) -> Bool {
         let label = label.precomposedStringWithCanonicalMapping.lowercased()
         return passwordWords.contains { label.contains($0) }
-    }
-
-    private static func focusedElement(of element: AXUIElement) -> AXUIElement? {
-        var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(element, kAXFocusedUIElementAttribute as CFString, &value) == .success,
-              let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
-        return unsafeDowncast(value, to: AXUIElement.self)
-    }
-
-    private static func text(_ element: AXUIElement, _ attribute: String) -> String? {
-        var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
-        return value as? String
     }
 }

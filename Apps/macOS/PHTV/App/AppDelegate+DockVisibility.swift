@@ -106,7 +106,7 @@ private func phtvSettingsIdentifier(_ window: NSWindow) -> String? {
 
         if shouldResetSession {
             PHTVManager.requestNewSession()
-            _ = PHTVCacheStateService.invalidateSpotlightCache(dedupWindowMs: phtvSpotlightInvalidationDedupMs)
+            PHTVCacheStateService.invalidateSpotlightCache(dedupWindowMs: phtvSpotlightInvalidationDedupMs)
         }
     }
 

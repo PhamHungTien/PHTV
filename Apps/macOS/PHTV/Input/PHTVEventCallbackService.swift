@@ -2,342 +2,128 @@
 //  PHTVEventCallbackService.swift
 //  PHTV
 //
-//  Main event tap callback logic.
-//  Created by Phạm Hùng Tiến on 2026.
-//  Copyright © 2026 Phạm Hùng Tiến. All rights reserved.
+//  What happens to every key: shortcuts of PHTV first, then the engine, and the
+//  app gets either the key itself or what the engine made of it.
+//
+//  Made from OpenKey, © 2019 Mai Vũ Tuyên, GNU GPL v3
+//  (https://github.com/tuyenvm/OpenKey); rewritten in Swift and changed since.
+//  © 2026 Phạm Hùng Tiến, GNU AGPL v3. See THIRD_PARTY_NOTICES.md.
 //
 
-import ApplicationServices
+import CoreGraphics
 import Darwin
 import Foundation
 import os
 
-struct PHTVEnglishUppercaseState {
-    var pending: Bool
-    var needsSpaceConfirm: Bool
-    var ellipsisContinuation: Bool = false
-    /// Whether the last processed key was a space. Used to recognize the
-    /// second of two consecutive spaces, which macOS turns into ". " when
-    /// "add period with double-space" is enabled.
-    var trailingSpace: Bool = false
+/// Runs on the thread of the event tap. The key waits here before it reaches
+/// the app, so nothing may take long: most keys pass without a question to
+/// macOS or to another app.
+enum PHTVEventCallbackService {
+    /// Quartz owns the event. Returning it must not add a retain.
+    typealias Answer = Unmanaged<CGEvent>?
 
-    static let idle = PHTVEnglishUppercaseState(
-        pending: false,
-        needsSpaceConfirm: false,
-        ellipsisContinuation: false,
-        trailingSpace: false
-    )
-}
-
-final class PHTVEventCallbackService {
-
-    // MARK: - Constants
-
-    private static let kSpotlightCacheDurationMs: UInt64 = 150
-    private static let kAppCharacteristicsCacheMaxAgeMs: UInt64 = 10000
-    /// Settle delay between synthetic key events inside Notion code blocks.
-    /// CodeMirror applies input per render frame (~16ms); deletions arriving
-    /// within one frame get dropped, so pace comfortably above a frame.
-    private static let kNotionCodeBlockKeyDelayUs: UInt32 = 40000
-    private static let kHybridCommandSurfaceKeyDelayUs: UInt32 = 12000
-    private static let keyEventKeyboard: Int32 = Int32(PHTV_ENGINE_EVENT_KEYBOARD)
-    private static let keyEventStateKeyDown: Int32 = Int32(PHTV_ENGINE_EVENT_STATE_KEY_DOWN)
-    private final class EnglishUppercaseStateBox: @unchecked Sendable {
-        private let lock = NSLock()
-        private var state = PHTVEnglishUppercaseState.idle
-
-        func withLock<T>(_ body: (inout PHTVEnglishUppercaseState) -> T) -> T {
-            lock.lock()
-            defer { lock.unlock() }
-            return body(&state)
-        }
-    }
-
-    private static let englishUppercaseStateBox = EnglishUppercaseStateBox()
-    #if DEBUG
-    private static let kDebugLogThrottleMs: UInt64 = 500
-    #endif
-
-    // MARK: - English uppercase helpers
-
-    @objc class func resetTransientStateForTapLifecycle() {
-        englishUppercaseStateBox.withLock { state in
-            state = .idle
-        }
-    }
-
-    static func englishUppercaseTransition(
-        state: PHTVEnglishUppercaseState,
-        keyCode: UInt16,
-        flags: CGEventFlags,
-        uppercaseEnabled: Bool,
-        uppercaseExcluded: Bool,
-        doubleSpacePeriodEnabled: Bool = false
-    ) -> (nextState: PHTVEnglishUppercaseState, shouldForceUppercase: Bool) {
-        guard uppercaseEnabled, !uppercaseExcluded else {
-            return (.idle, false)
-        }
-
-        if isEnglishUppercaseBlockedModifier(flags) {
-            return (state, false)
-        }
-
-        // Double-space → period: the second of two consecutive spaces becomes
-        // ". " in the destination app, so arm auto-capitalization exactly as a
-        // typed "period + space" would.
-        if doubleSpacePeriodEnabled, keyCode == KEY_SPACE, state.trailingSpace {
-            return (
-                PHTVEnglishUppercaseState(
-                    pending: true,
-                    needsSpaceConfirm: false,
-                    ellipsisContinuation: false,
-                    trailingSpace: true
-                ),
-                false
-            )
-        }
-
-        var (nextState, shouldForceUppercase) = coreEnglishUppercaseTransition(
-            state: state,
-            keyCode: keyCode,
-            flags: flags
-        )
-        nextState.trailingSpace = (keyCode == KEY_SPACE)
-        return (nextState, shouldForceUppercase)
-    }
-
-    private static func coreEnglishUppercaseTransition(
-        state: PHTVEnglishUppercaseState,
-        keyCode: UInt16,
-        flags: CGEventFlags
-    ) -> (nextState: PHTVEnglishUppercaseState, shouldForceUppercase: Bool) {
-        let hasShift = flags.contains(.maskShift)
-        let hasCapsLock = flags.contains(.maskAlphaShift)
-        let hasShiftOrCaps = hasShift || hasCapsLock
-
-        if state.ellipsisContinuation {
-            if keyCode == KEY_DOT || keyCode == KEY_SPACE {
-                return (state, false)
-            }
-            return (.idle, false)
-        }
-
-        if let needsSpaceConfirm = englishUppercaseSentenceTerminatorSpaceRequirement(
-            keyCode: keyCode,
-            hasShift: hasShift
-        ) {
-            if state.pending && state.needsSpaceConfirm && keyCode == KEY_DOT && !hasShift {
-                return (
-                    PHTVEnglishUppercaseState(
-                        pending: false,
-                        needsSpaceConfirm: false,
-                        ellipsisContinuation: true
-                    ),
-                    false
-                )
-            }
-            return (
-                PHTVEnglishUppercaseState(
-                    pending: true,
-                    needsSpaceConfirm: needsSpaceConfirm,
-                    ellipsisContinuation: false
-                ),
-                false
-            )
-        }
-
-        guard state.pending else {
-            return (state, false)
-        }
-
-        if keyCode == KEY_SPACE {
-            if state.needsSpaceConfirm {
-                return (
-                    PHTVEnglishUppercaseState(
-                        pending: true,
-                        needsSpaceConfirm: false,
-                        ellipsisContinuation: false
-                    ),
-                    false
-                )
-            }
-            return (state, false)
-        }
-
-        if isEnglishUppercaseSkippablePunctuation(keyCode: keyCode, hasShift: hasShift) {
-            return (state, false)
-        }
-
-        if isEnglishLetterKeyCode(keyCode) {
-            if state.needsSpaceConfirm {
-                return (.idle, false)
-            }
-            return (.idle, !hasShiftOrCaps)
-        }
-
-        return (.idle, false)
-    }
-
-    private static func isEnglishUppercaseBlockedModifier(_ flags: CGEventFlags) -> Bool {
-        flags.contains(.maskCommand)
-            || flags.contains(.maskControl)
-            || flags.contains(.maskAlternate)
-            || flags.contains(.maskSecondaryFn)
-            || flags.contains(.maskNumericPad)
-            || flags.contains(.maskHelp)
-    }
-
-    private static func isEnglishLetterKeyCode(_ keyCode: UInt16) -> Bool {
-        switch keyCode {
-        case KEY_A, KEY_B, KEY_C, KEY_D, KEY_E, KEY_F, KEY_G, KEY_H, KEY_I, KEY_J,
-             KEY_K, KEY_L, KEY_M, KEY_N, KEY_O, KEY_P, KEY_Q, KEY_R, KEY_S, KEY_T,
-             KEY_U, KEY_V, KEY_W, KEY_X, KEY_Y, KEY_Z:
-            return true
-        default:
-            return false
-        }
-    }
-
-    private static func isEnglishUppercaseSkippablePunctuation(keyCode: UInt16, hasShift: Bool) -> Bool {
-        if keyCode == KEY_QUOTE || keyCode == KEY_LEFT_BRACKET || keyCode == KEY_RIGHT_BRACKET {
-            return true
-        }
-        return hasShift && (keyCode == KEY_9 || keyCode == KEY_0)
-    }
-
-    private static func shouldStabilizeCliPassThroughKey(
-        keyCode: CGKeyCode,
-        flags: CGEventFlags
-    ) -> Bool {
-        PHTVInputStrategyService.shouldOwnCliPrintableKey(
-            forCliTarget: true,
-            printableKey: EngineMacroKeyMap.character(for: UInt32(keyCode)) != 0,
-            otherControlKey: PHTVEventContextBridgeService.hasOtherControlKey(withFlags: flags.rawValue),
-            navigationKey: EngineInputClassification.isNavigationKey(keyCode)
-        )
-    }
-
-    private static func cliPrintableCodeUnit(
-        from event: CGEvent,
-        keyCode: CGKeyCode,
-        flags: CGEventFlags
-    ) -> UInt16? {
-        guard shouldStabilizeCliPassThroughKey(keyCode: keyCode, flags: flags) else {
-            return nil
-        }
-
-        var length = 0
-        var chars = [UniChar](repeating: 0, count: 4)
-        event.keyboardGetUnicodeString(
-            maxStringLength: chars.count,
-            actualStringLength: &length,
-            unicodeString: &chars
-        )
-        if length == 1, chars[0] != 0 {
-            return chars[0]
-        }
-
-        let hasCaps = flags.contains(.maskShift) || flags.contains(.maskAlphaShift)
-        let mapped = EngineMacroKeyMap.character(
-            for: UInt32(keyCode) | (hasCaps ? EngineBitMask.caps : 0)
-        )
-        return mapped == 0 ? nil : mapped
-    }
-
-    private static func sendCliOwnedPrintableCodeUnit(_ codeUnit: UInt16) {
-        var mutableCodeUnit = codeUnit
-        withUnsafePointer(to: &mutableCodeUnit) { ptr in
-            PHTVKeyEventSenderService.sendUnicodeStringChunked(
-                ptr,
-                len: 1,
-                chunkSize: 1,
-                interDelayUs: 0
-            )
-        }
-    }
-
-    private static func englishUppercaseSentenceTerminatorSpaceRequirement(
-        keyCode: UInt16,
-        hasShift: Bool
-    ) -> Bool? {
-        if keyCode == KEY_ENTER || keyCode == KEY_RETURN {
-            return false
-        }
-        if keyCode == KEY_DOT && !hasShift {
-            return true
-        }
-        if hasShift && (keyCode == KEY_SLASH || keyCode == KEY_1) {
-            return true
-        }
-        return nil
-    }
-
-    private static func englishUppercasePrimeStateFromAX(
-        keyCode: UInt16,
-        hasShift: Bool
-    ) -> PHTVEnglishUppercaseState? {
-        if let needsSpaceConfirm = englishUppercaseSentenceTerminatorSpaceRequirement(
-            keyCode: keyCode,
-            hasShift: hasShift
-        ) {
-            return PHTVEnglishUppercaseState(
-                pending: true,
-                needsSpaceConfirm: needsSpaceConfirm,
-                ellipsisContinuation: false
-            )
-        }
-
-        if keyCode == KEY_SPACE
-            || isEnglishUppercaseSkippablePunctuation(keyCode: keyCode, hasShift: hasShift) {
-            return PHTVEnglishUppercaseState(
-                pending: true,
-                needsSpaceConfirm: false,
-                ellipsisContinuation: false
-            )
-        }
-        return nil
-    }
-
-    private static func applyForcedEnglishUppercase(
-        to event: CGEvent,
-        eventFlags: inout CGEventFlags,
-        keyCode: UInt16
-    ) {
-        eventFlags.insert(.maskShift)
-        event.flags = eventFlags
-
-        let upperCharacter = EngineMacroKeyMap.character(
-            for: UInt32(keyCode) | EngineBitMask.caps
-        )
-        guard upperCharacter != 0 else {
-            return
-        }
-
-        var mutableUpperCharacter = upperCharacter
-        event.keyboardSetUnicodeString(stringLength: 1, unicodeString: &mutableUpperCharacter)
-    }
-
-    // MARK: - Public entry point
-
-    // Quartz owns the incoming event. Returning that same event must not add
-    // a retain; only a newly created replacement would transfer ownership.
-
-    static func handle(proxy: CGEventTapProxy,
-                       type: CGEventType,
-                       event: CGEvent,
-                       refcon: UnsafeMutableRawPointer?) -> Unmanaged<CGEvent>? {
+    static func handle(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent, refcon: UnsafeMutableRawPointer?) -> Answer {
         let start = mach_absolute_time()
-        if type == .keyDown {
-            PHTVEventTapWatchdogService.noteMainTapKeyDown(timestamp: event.timestamp)
-        }
-        let result = autoreleasepool {
-            handleInner(proxy: proxy, type: type, event: event, refcon: refcon)
-        }
+        if type == .keyDown { PHTVEventTapWatchdogService.noteMainTapKeyDown(timestamp: event.timestamp) }
+        let answer = autoreleasepool { answer(to: event, type: type, proxy: proxy) }
         PHTVCallbackLatencyMonitor.record(startedAt: start, type: type)
-        return result
+        return answer
     }
 
-    // MARK: - Main dispatch
+    // MARK: - Every event
+
+    private static func answer(to event: CGEvent, type: CGEventType, proxy: CGEventTapProxy) -> Answer {
+        let pass = Unmanaged.passUnretained(event)
+        // Without the permission nothing may be held back.
+        if PHTVEventTapService.hasPermissionLost() { return pass }
+        // PHTV typed this itself.
+        if event.getIntegerValueField(.eventSourceUserData) == EventSourceMarker.phtv { return pass }
+        // A correction may still be on its way.
+        if type == .keyDown {
+            let wait = PHTVCliRuntimeStateService.remainingBlockMicroseconds(forNowMachTime: mach_absolute_time())
+            if wait > 0 { usleep(PHTVTimingService.clampToUseconds(wait)) }
+        }
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            PHTVEventTapService.handleEventTapDisabled(type)
+            return pass
+        }
+        if PHTVKeyboardCleaningService.shouldBlockKeyboardEvent(type: type) { return nil }
+        _ = PHTVEventTapHealthService.checkAndRecover(forEventType: type)
+
+        // The app comes before the settings: shortcuts can be off in it.
+        let pid = pid_t(event.getIntegerValueField(.eventTargetUnixProcessID))
+        let bundleId = (pid > 0 ? PHTVAppContextService.bundleId(fromPID: pid, skipAccessibility: true) : nil)
+            ?? PHTVAppContextService.currentFrontmostBundleId()
+        PHTVEngineRuntimeFacade.configureMacroTarget(bundleIdentifier: bundleId)
+        var key = Key(event: event, type: type, proxy: proxy, pid: pid, bundleId: bundleId, settings: PHTVEngineRuntimeFacade.settings)
+        if key.isVietnamese { PHTVEnglishCapitals.reset() }
+        PHTVSpotlightDetectionService.handleSpotlightCacheInvalidation(type, keycode: key.code, flags: key.flags)
+
+        switch type {
+        case .keyDown:
+            return keyDown(&key)
+        case .keyUp:
+            if key.isPauseHeld { event.flags = key.flagsWithoutPauseKey }
+            return pass
+        case .flagsChanged:
+            return modifierChanged(key)
+        default:
+            return pass
+        }
+    }
+
+    /// One event and what it takes to answer it.
+    private struct Key {
+        let event: CGEvent
+        let proxy: CGEventTapProxy
+        let pid: pid_t
+        /// The app the event names, or the one in front.
+        let bundleId: String?
+        /// One view of the settings for the whole event.
+        let settings: PHTVRuntimeSettings
+        let app: PHTVCompatibilityProfile
+        /// Its place on a US keyboard, which is what the engine knows.
+        var code: CGKeyCode
+        var flags: CGEventFlags
+
+        init(event: CGEvent, type: CGEventType, proxy: CGEventTapProxy, pid: pid_t, bundleId: String?, settings: PHTVRuntimeSettings) {
+            self.event = event
+            self.proxy = proxy
+            self.pid = pid
+            self.bundleId = bundleId
+            self.settings = settings
+            app = PHTVCompatibilityProfileResolver.resolve(forBundleId: bundleId)
+            code = CGKeyCode(event.getIntegerValueField(.keyboardEventKeycode))
+            flags = event.flags
+        }
+
+        var pass: Answer { Unmanaged.passUnretained(event) }
+        var isVietnamese: Bool { settings.language != 0 }
+        /// Some apps answer Accessibility late, or not while they are busy.
+        var skipsAccessibility: Bool { app.prefersLowLatencyEventContext }
+        var hasOtherModifier: Bool { PHTVEventContextBridgeService.hasOtherControlKey(withFlags: flags.rawValue) }
+        /// Command and Control make it a command for the app, no text.
+        var isCommand: Bool { flags.contains(.maskCommand) || flags.contains(.maskControl) }
+        var isReturn: Bool { code == KEY_RETURN || code == KEY_ENTER }
+        var isShifted: Bool { PHTVPressedKey.isShifted(code, flags: flags) }
+        var pressed: PHTVPressedKey { PHTVPressedKey(event, engineCode: code, flags: flags) }
+
+        /// Capitals at the beginning of a sentence can be off in an app for one
+        /// of the two languages (issue #152).
+        var isUppercaseExcluded: Bool {
+            PHTVUpperCaseExclusion.isExcluded(runtimeValue: settings.upperCaseExcludeScope, typingVietnamese: isVietnamese)
+        }
+
+        var isPauseHeld: Bool {
+            PHTVModifierRuntimeStateService.pausePressedValue()
+                && PHTVHotkeyService.shouldStripPauseModifier(withFlags: flags.rawValue, pauseKeyCode: settings.pauseKey)
+        }
+        var flagsWithoutPauseKey: CGEventFlags {
+            CGEventFlags(rawValue: PHTVHotkeyService.stripPauseModifier(forFlags: flags.rawValue, pauseKeyCode: settings.pauseKey))
+        }
+    }
+
+    // MARK: - The app that gets the keys
 
     private struct KeyTarget {
         var current: pid_t = 0
@@ -365,824 +151,255 @@ final class PHTVEventCallbackService {
         }
     }
 
-    private static func handleInner(proxy: CGEventTapProxy,
-                                    type: CGEventType,
-                                    event: CGEvent,
-                                    refcon: UnsafeMutableRawPointer?) -> Unmanaged<CGEvent>? {
-        // CRITICAL: If permission was lost, reject ALL events immediately
-        if PHTVEventTapService.hasPermissionLost() {
-            return Unmanaged.passUnretained(event)
-        }
-
-        // Skip events injected by PHTV itself before CLI stabilization. Synthetic
-        // events must not be delayed by the guard that protects real user input.
-        if event.getIntegerValueField(.eventSourceUserData) == EventSourceMarker.phtv {
-            return Unmanaged.passUnretained(event)
-        }
-
-        // Synthetic-input stabilization: CLI targets and narrowly-scoped
-        // compatibility profiles can hold the next real key briefly so it
-        // cannot interleave with an in-flight delete-and-insert transaction.
-        if type == .keyDown {
-            let remainUs = PHTVCliRuntimeStateService.remainingBlockMicroseconds(
-                forNowMachTime: mach_absolute_time())
-            if remainUs > 0 {
-                usleep(PHTVTimingService.clampToUseconds(remainUs))
-            }
-        }
-
-        // Auto-recover when macOS temporarily disables the event tap
-        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            PHTVEventTapService.handleEventTapDisabled(type)
-            return Unmanaged.passUnretained(event)
-        }
-
-        if PHTVKeyboardCleaningService.shouldBlockKeyboardEvent(type: type) {
-            return nil
-        }
-
-        // Perform periodic health check and recovery.
-        let tapHealthOk = PHTVEventTapHealthService.checkAndRecover(forEventType: type)
-        _ = tapHealthOk
-
-        PHTVEventRuntimeContextService.clearCliPostFlags()
-        var eventFlags = event.flags
-        var eventKeycode = CGKeyCode(event.getIntegerValueField(.keyboardEventKeycode))
-        // One consistent settings view per event; avoids re-locking the
-        // runtime-settings store for every field read below.
-        let settings = PHTVEngineRuntimeFacade.eventDispatchSettingsSnapshot()
-        let currentLanguage = settings.language
-        let eventTargetPID = Int32(event.getIntegerValueField(.eventTargetUnixProcessID))
-        let preliminaryTargetBundleId =
-            (eventTargetPID > 0
-                ? PHTVAppContextService.bundleId(fromPID: eventTargetPID, skipAccessibility: true)
-                : nil)
-            ?? PHTVAppContextService.currentFrontmostBundleId()
-        PHTVEngineRuntimeFacade.configureMacroTarget(bundleIdentifier: preliminaryTargetBundleId)
-        let skipAccessibilityContext =
-            PHTVAppDetectionService.prefersLowLatencyEventContext(preliminaryTargetBundleId)
-        // The auto-capitalize exclusion list is scoped per typing language, so
-        // an app can suppress it for English (an IDE) yet keep it for
-        // Vietnamese, or vice versa (issue #152).
-        let uppercaseExcluded = PHTVUpperCaseExclusion.isExcluded(
-            runtimeValue: settings.upperCaseExcludeScope,
-            typingVietnamese: currentLanguage != 0
-        )
-        let uppercaseExcludedFlag: Int32 = uppercaseExcluded ? 1 : 0
-        if currentLanguage != 0 {
-            englishUppercaseStateBox.withLock { state in
-                state = .idle
-            }
-        }
-        var shouldPrimeUppercaseFromAX = false
-        var cachedConvertHotkey: Int32?
-        func currentConvertHotkey() -> Int32 {
-            if let cachedConvertHotkey {
-                return cachedConvertHotkey
-            }
-            let hotkey = PHTVConvertToolHotkeyService.currentHotkey()
-            cachedConvertHotkey = hotkey
-            return hotkey
-        }
-
-        // Handle Spotlight detection optimization.
-        PHTVEventContextBridgeService.handleSpotlightCacheInvalidation(
-            forType: type,
-            keycode: eventKeycode,
-            flags: eventFlags)
-
-        // If pause key is being held, strip pause modifier from events to prevent special characters
-        // BUT only if no other modifiers are pressed (to preserve system shortcuts like Option+Cmd+V)
-        if PHTVModifierRuntimeStateService.pausePressedValue() &&
-           (type == .keyDown || type == .keyUp) {
-            let pauseKey = settings.pauseKey
-            if PHTVHotkeyService.shouldStripPauseModifier(
-                withFlags: eventFlags.rawValue,
-                pauseKeyCode: pauseKey) {
-                let newFlagsRaw = PHTVHotkeyService.stripPauseModifier(
-                    forFlags: eventFlags.rawValue,
-                    pauseKeyCode: pauseKey)
-                event.flags = CGEventFlags(rawValue: newFlagsRaw)
-            }
-        }
-
-        if type == .keyDown && settings.performLayoutCompat != 0 {
-            eventKeycode = PHTVHotkeyService.convertEventToKeyboardLayoutCompatKeyCode(
-                event, fallback: eventKeycode)
-        }
-
-        // Switch-language / quick-convert / emoji hotkey handling
-        if type == .keyDown {
-            let quickConvertHotkey = currentConvertHotkey()
-            let hotkeyAction = PHTVEventContextBridgeService.processKeyDownHotkeyAndApplyState(
-                forKeyCode: eventKeycode,
-                currentFlags: eventFlags.rawValue,
-                switchHotkey: settings.switchKeyStatus,
-                switchHotkey2: settings.switchKey2Status,
-                convertHotkey: quickConvertHotkey,
-                emojiEnabled: settings.enableEmojiHotkey,
-                emojiModifiers: settings.emojiHotkeyModifiers,
-                emojiHotkeyKeyCode: settings.emojiHotkeyKeyCode)
-            if hotkeyAction != PHTVKeyDownHotkeyAction.none.rawValue {
-                // One press is one action, however long the key stays down.
-                if event.getIntegerValueField(.keyboardEventAutorepeat) != 0 {
-                    return nil
-                }
-                if PHTVRuntimeUIBridgeService.handleKeyDownHotkeyActionFromRuntime(Int32(hotkeyAction)) {
-                    PHTVModifierRuntimeStateService.setLastFlagsValue(0)
-                    PHTVModifierRuntimeStateService.setHasJustUsedHotKeyValue(true)
-                    return nil
-                }
-            }
-        }
-
-        var bypassTextProcessing = false
-        if type == .keyDown {
-            let isElsewhere = keysGoElsewhere(eventTargetPID)
-            let isInjectedText = PHTVInjectedTextService.isInjectedText(event)
-            let focusTransition = PHTVTextFocusSessionService.transition(
-                bundleId: preliminaryTargetBundleId,
-                pid: eventTargetPID,
-                skipAccessibility: skipAccessibilityContext)
-            if focusTransition.reset || isElsewhere || isInjectedText {
-                englishUppercaseStateBox.withLock { $0 = .idle }
-                PHTVEngineSessionService.requestNewSessionInternal(allowUppercasePrime: false, preserveModifierState: true)
-            }
-            bypassTextProcessing = focusTransition.bypass || isInjectedText
-        }
-
-        if type == .keyDown {
-            if !bypassTextProcessing && settings.upperCaseFirstChar != 0 && !uppercaseExcluded {
-                let keyWithCaps = UInt32(eventKeycode) |
-                    ((eventFlags.contains(.maskShift) || eventFlags.contains(.maskAlphaShift))
-                     ? EngineBitMask.caps : 0)
-                let keyCharacter = EngineMacroKeyMap.character(for: keyWithCaps)
-                let isNavigationKey = EngineInputClassification.isNavigationKey(eventKeycode)
-                let shouldPrime = PHTVEventContextBridgeService.shouldPrimeUppercaseOnKeyDown(
-                    withFlags: eventFlags.rawValue,
-                    keyCode: eventKeycode,
-                    keyCharacter: keyCharacter,
-                    isNavigationKey: isNavigationKey,
-                    skipAccessibility: skipAccessibilityContext,
-                    uppercaseEnabled: settings.upperCaseFirstChar,
-                    uppercaseExcluded: uppercaseExcludedFlag)
-                if shouldPrime {
-                    shouldPrimeUppercaseFromAX = true
-                    if currentLanguage != 0 {
-                        phtvEnginePrimeUpperCaseFirstChar()
-                    }
-                }
-            }
-
-            PHTVEventContextBridgeService.applyKeyDownModifierTracking(
-                forFlags: eventFlags.rawValue,
-                restoreOnEscape: settings.restoreOnEscape,
-                customEscapeKey: settings.customEscapeKey,
-                switchHotkey: settings.switchKeyStatus,
-                switchHotkey2: settings.switchKey2Status,
-                convertHotkey: currentConvertHotkey(),
-                emojiEnabled: settings.enableEmojiHotkey,
-                emojiModifiers: settings.emojiHotkeyModifiers,
-                emojiHotkeyKeyCode: settings.emojiHotkeyKeyCode)
-
-        } else if type == .flagsChanged {
-            let lastFlags = PHTVModifierRuntimeStateService.lastFlagsValue()
-            let flagsBeforeRelease = PHTVHotkeyService.flagsBeforeRelease(
-                ofKeyCode: eventKeycode, flags: eventFlags.rawValue)
-            // A key that is reported down a second time is not a new press.
-            if flagsBeforeRelease == nil, eventFlags.rawValue != lastFlags {
-                let pressResult = PHTVEventContextBridgeService.handleModifierPress(
-                    withFlags: eventFlags.rawValue,
-                    keyCode: eventKeycode,
-                    restoreOnEscape: settings.restoreOnEscape,
-                    customEscapeKey: settings.customEscapeKey,
-                    pauseKeyEnabled: settings.pauseKeyEnabled,
-                    pauseKeyCode: settings.pauseKey,
-                    currentLanguage: currentLanguage,
-                    switchHotkey: settings.switchKeyStatus,
-                    switchHotkey2: settings.switchKey2Status)
-                if pressResult.shouldUpdateLanguage {
-                    PHTVEngineRuntimeFacade.setCurrentLanguage(pressResult.language)
-                }
-            } else if let flagsBeforeRelease {
-                let releaseResult = PHTVEventContextBridgeService.handleModifierRelease(
-                    oldFlags: flagsBeforeRelease,
-                    newFlags: eventFlags.rawValue,
-                    shortcutFlags: lastFlags,
-                    keyCode: eventKeycode,
-                    restoreOnEscape: settings.restoreOnEscape,
-                    customEscapeKey: settings.customEscapeKey,
-                    switchHotkey: settings.switchKeyStatus,
-                    switchHotkey2: settings.switchKey2Status,
-                    convertHotkey: currentConvertHotkey(),
-                    emojiEnabled: settings.enableEmojiHotkey,
-                    emojiModifiers: settings.emojiHotkeyModifiers,
-                    emojiKeyCode: settings.emojiHotkeyKeyCode,
-                    tempOffSpellingEnabled: settings.tempOffSpelling,
-                    tempOffEngineEnabled: settings.tempOffEngine,
-                    pauseKeyEnabled: settings.pauseKeyEnabled,
-                    pauseKeyCode: settings.pauseKey,
-                    currentLanguage: currentLanguage)
-
-                let shouldAttemptRestore = releaseResult.shouldAttemptRestore
-                let releaseAction = Int(releaseResult.releaseAction)
-
-                // Releasing modifiers - check for restore modifier key first
-                if shouldAttemptRestore {
-                    // Restore modifier released without any other key press - trigger restore
-                    if phtvEngineRestoreToRawKeys() != 0 {
-                        // Successfully restored - pData now contains restore info
-                        // Send backspaces to delete Vietnamese characters
-                        let bsCount = Int(PHTVEngineRuntimeFacade.engineDataBackspaceCount())
-                        if bsCount > 0 {
-                            PHTVKeyEventSenderService.sendBackspaceSequenceWithDelay(Int32(bsCount))
-                        }
-                        // Send the raw ASCII characters
-                        PHTVCharacterOutputService.sendNewCharString(
-                            dataFromMacro: false, offset: 0,
-                            keycode: eventKeycode, flags: eventFlags.rawValue)
-                        // The app saw the key go down, so it must see it go up.
-                        return Unmanaged.passUnretained(event)
-                    }
-                }
-
-                if releaseResult.shouldUpdateLanguage {
-                    PHTVEngineRuntimeFacade.setCurrentLanguage(releaseResult.language)
-                }
-
-                if PHTVRuntimeUIBridgeService.handleModifierReleaseHotkeyActionFromRuntime(Int32(releaseAction)) {
-                    PHTVModifierRuntimeStateService.setHasJustUsedHotKeyValue(true)
-                    let shouldPassThroughReleaseEvent = PHTVHotkeyService.shouldPassThroughModifierReleaseEvent(
-                        forReleaseAction: Int32(releaseAction),
-                        switchHotkey: settings.switchKeyStatus,
-                        switchHotkey2: settings.switchKey2Status,
-                        convertHotkey: currentConvertHotkey(),
-                        emojiEnabled: settings.enableEmojiHotkey,
-                        emojiHotkeyKeyCode: settings.emojiHotkeyKeyCode
-                    )
-                    if shouldPassThroughReleaseEvent {
-                        return Unmanaged.passUnretained(event)
-                    }
-                    return nil
-                }
-
-                if releaseAction == PHTVModifierReleaseAction.tempOffSpelling.rawValue {
-                    phtvEngineTempOffSpellChecking()
-                } else if releaseAction == PHTVModifierReleaseAction.tempOffEngine.rawValue {
-                    phtvEngineTempOff(1)
-                }
-
-                PHTVModifierRuntimeStateService.setHasJustUsedHotKeyValue(false)
-            }
-        }
-
-        // Also check correct event hooked
-        guard type == .keyDown || type == .keyUp else {
-            return Unmanaged.passUnretained(event)
-        }
-
-        PHTVEventRuntimeContextService.setEventTapProxyRawValue(
-            UInt64(UInt(bitPattern: UnsafeRawPointer(proxy))))
-
-        if bypassTextProcessing {
-            return Unmanaged.passUnretained(event)
-        }
-
-        // If is in English mode
-        if currentLanguage == 0 {
-            // English mode already passes raw characters through; do not let
-            // a native-replacement flag from the previous Vietnamese target
-            // suppress a user macro in this mode.
-            PHTVEngineRuntimeFacade.setNativeSystemTextReplacementMode(false)
-            if type == .keyDown {
-                let keyCode = UInt16(eventKeycode)
-                let hasShift = eventFlags.contains(.maskShift)
-                let hasCapsLock = eventFlags.contains(.maskAlphaShift)
-                let uppercaseEnabled = settings.upperCaseFirstChar != 0
-
-                let currentUppercaseState = englishUppercaseStateBox.withLock { state in
-                    state
-                }
-                let englishUppercaseTransitionResult = englishUppercaseTransition(
-                    state: currentUppercaseState,
-                    keyCode: keyCode,
-                    flags: eventFlags,
-                    uppercaseEnabled: uppercaseEnabled,
-                    uppercaseExcluded: uppercaseExcluded,
-                    doubleSpacePeriodEnabled: settings.doubleSpacePeriod != 0
-                )
-                englishUppercaseStateBox.withLock { state in
-                    state = englishUppercaseTransitionResult.nextState
-                }
-
-                let shouldApplyAXPrimeState =
-                    shouldPrimeUppercaseFromAX
-                    && uppercaseEnabled
-                    && !uppercaseExcluded
-                    && !isEnglishUppercaseBlockedModifier(eventFlags)
-                    && !isEnglishLetterKeyCode(keyCode)
-
-                if shouldApplyAXPrimeState,
-                   let primedState = englishUppercasePrimeStateFromAX(
-                    keyCode: keyCode,
-                    hasShift: hasShift
-                   ) {
-                    englishUppercaseStateBox.withLock { state in
-                        state = primedState
-                    }
-                }
-
-                let canForceUppercaseByAXPrime =
-                    shouldPrimeUppercaseFromAX
-                    && uppercaseEnabled
-                    && !uppercaseExcluded
-                    && isEnglishLetterKeyCode(keyCode)
-                    && !isEnglishUppercaseBlockedModifier(eventFlags)
-                    && !hasShift
-                    && !hasCapsLock
-
-                if englishUppercaseTransitionResult.shouldForceUppercase || canForceUppercaseByAXPrime {
-                    applyForcedEnglishUppercase(
-                        to: event,
-                        eventFlags: &eventFlags,
-                        keyCode: keyCode
-                    )
-                    englishUppercaseStateBox.withLock { state in
-                        state = .idle
-                    }
-                }
-            }
-
-            if phtvRuntimeUseMacroEnabled() != 0 && settings.useMacroInEnglishMode != 0 &&
-               type == .keyDown {
-                phtvEngineHandleEnglishMode(
-                    keyEventStateKeyDown,
-                    eventKeycode,
-                    (eventFlags.contains(.maskShift) || eventFlags.contains(.maskAlphaShift)) ? 1 : 0,
-                    PHTVEventContextBridgeService.hasOtherControlKey(withFlags: eventFlags.rawValue) ? 1 : 0)
-
-                if PHTVEngineRuntimeFacade.engineDataCode() == EngineSignalCode.replaceMacro {
-                    _ = PHTVEventContextBridgeService.prepareTargetContextAndConfigureRuntime(
-                        forEvent: event,
-                        skipAccessibility: skipAccessibilityContext,
-                        spotlightCacheDurationMs: kSpotlightCacheDurationMs,
-                        appCharacteristicsMaxAgeMs: kAppCharacteristicsCacheMaxAgeMs)
-                    if PHTVCharacterOutputService.handleMacro(
-                        keycode: eventKeycode, flags: eventFlags.rawValue)
-                    {
-                        return Unmanaged.passUnretained(event)
-                    }
-                    return nil
-                }
-            }
-            return Unmanaged.passUnretained(event)
-        }
-
-        // If "turn off Vietnamese when in other language" mode on
-        if settings.otherLanguage != 0 {
-            if !PHTVInputSourceLanguageService.shouldAllowVietnameseForOtherLanguageMode() {
-                return Unmanaged.passUnretained(event)
-            }
-        }
-
-        // Two Vietnamese input methods must not compose the same keys.
-        if PHTVVietnameseInputMethodGuard.leavesKeyToOtherInputMethod() {
-            return Unmanaged.passUnretained(event)
-        }
-
-        // Handle keyboard
-        if type == .keyDown {
-            return handleKeyDown(proxy: proxy,
-                                 event: event,
-                                 eventKeycode: eventKeycode,
-                                 eventFlags: eventFlags,
-                                 settings: settings,
-                                 skipAccessibilityContext: skipAccessibilityContext)
-        }
-
-        return Unmanaged.passUnretained(event)
+    /// Finds out where the key goes and has everything sent there. Asks
+    /// Accessibility, so only for a key that changes the text before it.
+    private static func prepareTarget(of key: Key) -> PHTVKeyTarget {
+        let target = PHTVAppContextService.keyTarget(eventBundleId: key.bundleId, skipAccessibility: key.skipsAccessibility)
+        PHTVKeyEventSenderService.use(target, for: key.event, proxy: key.proxy)
+        return target
     }
 
-    // MARK: - KeyDown processing
+    // MARK: - A key goes down
 
-    private static func handleKeyDown(proxy: CGEventTapProxy,
-                                      event: CGEvent,
-                                      eventKeycode: CGKeyCode,
-                                      eventFlags: CGEventFlags,
-                                      settings: PHTVEventDispatchSettings,
-                                      skipAccessibilityContext: Bool) -> Unmanaged<CGEvent>? {
-        let skipAccessibility = skipAccessibilityContext
-        let targetContext = PHTVEventContextBridgeService.prepareTargetContextAndConfigureRuntime(
-            forEvent: event,
-            skipAccessibility: skipAccessibility,
-            spotlightCacheDurationMs: kSpotlightCacheDurationMs,
-            appCharacteristicsMaxAgeMs: kAppCharacteristicsCacheMaxAgeMs)
-        let spotlightActive = targetContext.spotlightActive
-        let effectiveBundleId = targetContext.effectiveBundleId
-        let appChars = targetContext.appCharacteristics
-
-        let nativeTextReplacementEnabled =
-            !skipAccessibilityContext &&
-            PHTVSystemTextReplacementService.canUseNativeTextReplacementMode(
-                enabled: PHTVSystemTextReplacementService.isEnabled(),
-                inputType: settings.inputType
-            ) &&
-            PHTVAccessibilityService.nativeTextReplacementContext(
-                forBundleId: effectiveBundleId
-            )
-        PHTVEngineRuntimeFacade.setNativeSystemTextReplacementMode(
-            nativeTextReplacementEnabled
-        )
-
-        if PHTVAppContextService.shouldDisableVietnamese(forBundleId: effectiveBundleId) {
-            return Unmanaged.passUnretained(event)
+    private static func keyDown(_ key: inout Key) -> Answer {
+        let settings = key.settings
+        // While the pause key is held it must not change what is typed. Real
+        // shortcuts keep it.
+        if key.isPauseHeld { key.event.flags = key.flagsWithoutPauseKey }
+        if settings.performLayoutCompat != 0 {
+            key.code = PHTVHotkeyService.convertEventToKeyboardLayoutCompatKeyCode(key.event, fallback: key.code)
         }
+        let convertHotkey = PHTVConvertToolHotkeyService.currentHotkey()
+        if isShortcutOfPHTV(key, convertHotkey: convertHotkey) { return nil }
 
-        #if DEBUG
-        let eventTargetPID = Int32(event.getIntegerValueField(.eventTargetUnixProcessID))
-        let eventTargetBundleId = targetContext.eventTargetBundleId
-        let focusedBundleId = targetContext.focusedBundleId
-        if PHTVEventRuntimeContextService.postToHIDTapEnabled() || spotlightActive {
-            let currentCodeTable = PHTVEngineRuntimeFacade.currentCodeTable()
-            PHTVSpotlightDetectionService.emitRuntimeDebugLog(
-                "spotlightActive=\(spotlightActive ? 1 : 0) targetPID=\(eventTargetPID) eventTarget=\(eventTargetBundleId ?? "") focused=\(focusedBundleId ?? "") effective=\(effectiveBundleId ?? "") codeTable=\(currentCodeTable) keycode=\(eventKeycode)",
-                throttleMs: kDebugLogThrottleMs)
+        let isElsewhere = keysGoElsewhere(key.pid)
+        let isInjectedText = PHTVInjectedTextService.isInjectedText(key.event)
+        let focus = PHTVTextFocusSessionService.transition(
+            bundleId: key.bundleId, pid: key.pid, skipAccessibility: key.skipsAccessibility)
+        if focus.reset || isElsewhere || isInjectedText {
+            PHTVEnglishCapitals.reset()
+            PHTVEngineSessionService.requestNewSessionInternal(allowUppercasePrime: false, preserveModifierState: true)
         }
-        #endif
+        let isText = !focus.bypass && !isInjectedText
+        let beginsSentence = isText && key.settings.upperCaseFirstChar != 0 && !key.isUppercaseExcluded && beginsSentence(with: key)
 
-        // Code table override guard — restored via defer when this function exits
-        var savedCodeTable: Int32 = 0
-        var codeTableOverrideActive = false
-        defer {
-            if codeTableOverrideActive {
-                PHTVEngineRuntimeFacade.setCurrentCodeTable(savedCodeTable)
-            }
-        }
+        PHTVEventContextBridgeService.applyKeyDownModifierTracking(
+            forFlags: key.flags.rawValue,
+            restoreOnEscape: settings.restoreOnEscape,
+            customEscapeKey: settings.customEscapeKey,
+            switchHotkey: settings.switchKeyStatus,
+            switchHotkey2: settings.switchKey2Status,
+            convertHotkey: convertHotkey,
+            emojiEnabled: settings.enableEmojiHotkey,
+            emojiModifiers: settings.emojiHotkeyModifiers,
+            emojiHotkeyKeyCode: settings.emojiHotkeyKeyCode)
 
-        let currentCodeTable = Int32(PHTVEngineRuntimeFacade.currentCodeTable())
-        if PHTVInputStrategyService.shouldTemporarilyUseUnicodeCodeTable(
-            forCurrentCodeTable: currentCodeTable,
-            spotlightActive: spotlightActive,
-            spotlightLikeApp: appChars.isSpotlightLike) {
-            codeTableOverrideActive = true
-            savedCodeTable = currentCodeTable
-            PHTVEngineRuntimeFacade.setCurrentCodeTable(Int32(0))
-        }
-        let effectiveCodeTable = codeTableOverrideActive ? Int32(0) : currentCodeTable
+        guard isText else { return key.pass }
+        guard key.isVietnamese else { return typeEnglish(&key, beginsSentence: beginsSentence) }
+        if beginsSentence { enginePrimeUpperCaseFirstChar() }
 
-        // Send event signal to Engine
-        let capsStatus: UInt8 = eventFlags.contains(.maskShift) ? 1
-            : (eventFlags.contains(.maskAlphaShift) ? 2 : 0)
-        phtvEngineHandleEvent(
-            keyEventKeyboard,
-            keyEventStateKeyDown,
-            eventKeycode,
-            capsStatus,
-            PHTVEventContextBridgeService.hasOtherControlKey(withFlags: eventFlags.rawValue) ? 1 : 0)
+        // Another keyboard than ABC is on, and Vietnamese is not wanted there.
+        if settings.otherLanguage != 0, !PHTVInputSourceLanguageService.shouldAllowVietnameseForOtherLanguageMode() { return key.pass }
+        // Two Vietnamese input methods must not compose the same keys.
+        if PHTVVietnameseInputMethodGuard.leavesKeyToOtherInputMethod() { return key.pass }
+        return typeVietnamese(key)
+    }
 
-        // Capture engine output once; avoids re-locking the engine for every
-        // field read below. Backspace-count adjustments later in this function
-        // are tracked via locals alongside the engine-state mutation.
-        let hookData = PHTVEngineRuntimeFacade.engineDataResultSnapshot()
+    /// Switching the language, converting the clipboard, the emoji picker.
+    private static func isShortcutOfPHTV(_ key: Key, convertHotkey: Int32) -> Bool {
+        let settings = key.settings
+        let action = PHTVEventContextBridgeService.processKeyDownHotkeyAndApplyState(
+            forKeyCode: key.code,
+            currentFlags: key.flags.rawValue,
+            switchHotkey: settings.switchKeyStatus,
+            switchHotkey2: settings.switchKey2Status,
+            convertHotkey: convertHotkey,
+            emojiEnabled: settings.enableEmojiHotkey,
+            emojiModifiers: settings.emojiHotkeyModifiers,
+            emojiHotkeyKeyCode: settings.emojiHotkeyKeyCode)
+        guard action != PHTVKeyDownHotkeyAction.none.rawValue else { return false }
+        // One press is one action, however long the key stays down.
+        if key.event.getIntegerValueField(.keyboardEventAutorepeat) != 0 { return true }
+        guard PHTVRuntimeUIBridgeService.handleKeyDownHotkeyActionFromRuntime(action) else { return false }
+        PHTVModifierRuntimeStateService.setLastFlagsValue(0)
+        PHTVModifierRuntimeStateService.setHasJustUsedHotKeyValue(true)
+        return true
+    }
 
-        #if DEBUG
-        if eventKeycode == CGKeyCode(KeyCode.space) {
-            NSLog("[TextReplacement] Engine result for SPACE: code=%d, extCode=%d, backspace=%d, newChar=%d",
-                  hookData.code, hookData.extCode,
-                  hookData.backspaceCount, hookData.newCharCount)
-        }
-        if hookData.extCode == 5 {
-            if hookData.code == EngineSignalCode.restore ||
-               hookData.code == EngineSignalCode.restoreAndStartNewSession {
-                NSLog("[AutoEnglish] ✓ RESTORE TRIGGERED: code=%d, backspace=%d, newChar=%d, keycode=%d (0x%X)",
-                      hookData.code, hookData.backspaceCount,
-                      hookData.newCharCount, eventKeycode, eventKeycode)
-            } else {
-                NSLog("[AutoEnglish] ⚠️ WARNING: extCode=5 but code=%d (not restore!)", hookData.code)
-            }
-        } else if eventKeycode == CGKeyCode(KeyCode.space) &&
-                  hookData.code == EngineSignalCode.doNothing {
-            NSLog("[AutoEnglish] ✗ NO RESTORE on SPACE: code=%d, extCode=%d",
-                  hookData.code, hookData.extCode)
-        }
-        #endif
+    /// Whether the text before the cursor says that a sentence begins. Asked
+    /// once after the cursor has moved.
+    private static func beginsSentence(with key: Key) -> Bool {
+        PHTVEventContextBridgeService.shouldPrimeUppercaseOnKeyDown(
+            withFlags: key.flags.rawValue,
+            keyCode: key.code,
+            keyCharacter: EngineMacroKeyMap.character(for: UInt32(key.code) | (key.isShifted ? EngineBitMask.caps : 0)),
+            isNavigationKey: EngineInputClassification.isNavigationKey(key.code)
+        ) && !key.skipsAccessibility && PHTVFocusedText.beginsSentence()
+    }
 
-        let signalAction = Int(PHTVInputStrategyService.engineSignalAction(
-            forEngineCode: hookData.code,
-            doNothingCode: EngineSignalCode.doNothing,
-            willProcessCode: EngineSignalCode.willProcess,
-            restoreCode: EngineSignalCode.restore,
-            restoreAndStartNewSessionCode: EngineSignalCode.restoreAndStartNewSession,
-            replaceMacroCode: EngineSignalCode.replaceMacro))
+    // MARK: - English
 
-        if signalAction == PHTVEngineSignalAction.doNothing.rawValue {
-            // Navigation keys: trigger session restore to support keyboard-based edit-in-place
-            if EngineInputClassification.isNavigationKey(eventKeycode) {
-                // TryToRestoreSessionFromAX -- commented out
-            }
+    /// Only capitals and shortcuts. Everything else is the business of the app.
+    private static func typeEnglish(_ key: inout Key, beginsSentence: Bool) -> Answer {
+        let settings = key.settings
+        PHTVEnglishCapitals.follow(
+            key.event, keyCode: key.code, flags: &key.flags, settings: settings, isExcluded: key.isUppercaseExcluded,
+            beginsSentence: beginsSentence)
+        guard settings.usesMacros, settings.useMacroInEnglishMode != 0 else { return key.pass }
 
-            let shouldSendExtraBackspace =
-                PHTVEventContextBridgeService.applyDoNothingSyncStateTransition(
-                    forCodeTable: effectiveCodeTable,
-                    extCode: hookData.extCode,
-                    containsUnicodeCompound: appChars.containsUnicodeCompound)
-            if shouldSendExtraBackspace {
-                PHTVKeyEventSenderService.sendPhysicalBackspace()
-            }
-            if targetContext.isCliTarget,
-               let cliCodeUnit = cliPrintableCodeUnit(
-                from: event,
-                keyCode: eventKeycode,
-                flags: eventFlags
-               ) {
-                sendCliOwnedPrintableCodeUnit(cliCodeUnit)
-                return nil
-            }
-            return Unmanaged.passUnretained(event)
-
-        } else if signalAction == PHTVEngineSignalAction.processSignal.rawValue {
-            let isBrowserApp = targetContext.isBrowser
-            let isSpotlightTarget = targetContext.postToHIDTap
-            let processSignalPlan = PHTVInputStrategyService.processSignalPlan(
-                forBundleId: effectiveBundleId,
-                keyCode: Int32(eventKeycode),
-                spaceKeyCode: Int32(KeyCode.space),
-                slashKeyCode: Int32(KeyCode.slash),
-                extCode: hookData.extCode,
-                backspaceCount: hookData.backspaceCount,
-                newCharCount: hookData.newCharCount,
-                isBrowserApp: isBrowserApp,
-                isSpotlightTarget: isSpotlightTarget,
-                needsPrecomposedBatched: appChars.needsPrecomposedBatched,
-                browserFixEnabled: settings.fixRecommendBrowser != 0)
-
-            // FIGMA FIX: Force pass-through for Space key to support "Hand tool" (Hold Space)
-            if processSignalPlan.shouldBypassForFigma {
-                return Unmanaged.passUnretained(event)
-            }
-
-            #if DEBUG
-            if hookData.code == EngineSignalCode.restoreAndStartNewSession {
-                fputs("[AutoEnglish] vRestoreAndStartNewSession START: backspace=\(hookData.backspaceCount), newChar=\(hookData.newCharCount), keycode=\(eventKeycode)\n", stderr)
-            }
-            #endif
-
-            #if DEBUG
-            let isSpotlightTargetDbg = processSignalPlan.isSpecialApp
-            let isBrowserFix = processSignalPlan.isBrowserFix
-            NSLog("[BrowserFix] Status: vFix=%d, app=%@, isBrowser=%d => isFix=%d | bs=%d, ext=%d",
-                  settings.fixRecommendBrowser, effectiveBundleId ?? "",
-                  isBrowserApp ? 1 : 0, isBrowserFix ? 1 : 0,
-                  hookData.backspaceCount, hookData.extCode)
-            if isBrowserFix && hookData.backspaceCount > 0 {
-                NSLog("[BrowserFix] Checking logic: fix=%d, ext=%d, special=%d, skipSp=%d, shortcut=%d, bs=%d",
-                      isBrowserFix ? 1 : 0, hookData.extCode,
-                      isSpotlightTargetDbg ? 1 : 0,
-                      processSignalPlan.shouldSkipSpace ? 1 : 0,
-                      processSignalPlan.isPotentialShortcut ? 1 : 0,
-                      hookData.backspaceCount)
-            }
-            #endif
-
-            var isAddrBar = false
-            if PHTVInputStrategyService.shouldCheckAddressBar(
-                forBundleId: effectiveBundleId,
-                browserAddressBarFixPlanned: processSignalPlan.shouldTryBrowserAddressBarFix) {
-                isAddrBar = PHTVEventContextBridgeService.isFocusedElementAddressBar(
-                    skippingAccessibility: skipAccessibility)
-                #if DEBUG
-                NSLog("[BrowserFix] isFocusedElementAddressBar returned: %d", isAddrBar ? 1 : 0)
-                #endif
-            }
-
-            let isGoogleSheetsContext =
-                processSignalPlan.shouldTryBrowserAddressBarFix &&
-                hookData.backspaceCount > 0 &&
-                PHTVEventContextBridgeService.isGoogleSheetsContext(
-                    forBundleId: effectiveBundleId,
-                    skipAccessibility: skipAccessibility
-                )
-            #if DEBUG
-            if isGoogleSheetsContext {
-                NSLog("[GoogleSheets] Applying autocomplete placeholder backspace fix")
-            }
-            #endif
-
-            let shouldInspectNotionCodeBlock =
-                hookData.backspaceCount > 0 &&
-                hookData.extCode != 4 &&
-                (!processSignalPlan.isSpecialApp || processSignalPlan.isNotionApp) &&
-                !processSignalPlan.isPotentialShortcut
-            var isNotionCodeBlockDetected = false
-            if shouldInspectNotionCodeBlock {
-                isNotionCodeBlockDetected = PHTVEventContextBridgeService.isNotionCodeBlock(
-                    skippingAccessibility: skipAccessibility)
-                #if DEBUG
-                if isNotionCodeBlockDetected {
-                    NSLog("[Notion] Code Block detected - using selection-overwrite backspace fix")
-                }
-                #endif
-            }
-
-            let shouldUsePacedHybridCommandSurfaceReplacement =
-                PHTVInputStrategyService.shouldUsePacedHybridCommandSurfaceReplacement(
-                    forBundleId: effectiveBundleId,
-                    addressBarDetected: isAddrBar)
-            let shouldApplyBrowserAddressBarFix =
-                processSignalPlan.shouldTryBrowserAddressBarFix &&
-                !shouldUsePacedHybridCommandSurfaceReplacement
-            let shouldApplyLegacyBackspaceFix =
-                (processSignalPlan.shouldTryLegacyNonBrowserFix || isNotionCodeBlockDetected) &&
-                !shouldUsePacedHybridCommandSurfaceReplacement
-
-            #if DEBUG
-            if shouldUsePacedHybridCommandSurfaceReplacement {
-                fputs("[Qoder] Quest command surface -> paced replacement " +
-                      "(no placeholder, backspace=\(hookData.backspaceCount))\n", stderr)
-            }
-            #endif
-
-            let resolvedBackspacePlan = PHTVInputStrategyService.resolvedBackspacePlan(
-                forBrowserAddressBarFix: shouldApplyBrowserAddressBarFix,
-                addressBarDetected: isAddrBar,
-                googleSheetsContext: isGoogleSheetsContext,
-                legacyNonBrowserFix: shouldApplyLegacyBackspaceFix,
-                containsUnicodeCompound: appChars.containsUnicodeCompound,
-                notionCodeBlockDetected: isNotionCodeBlockDetected,
-                backspaceCount: hookData.backspaceCount,
-                // A whole word plus the placeholder of the address bar fix.
-                maxBuffer: EngineSignalCode.maxBuffer + 1)
-
-            let adjustmentAction = Int(resolvedBackspacePlan.adjustmentAction)
-            if hookData.backspaceCount > 0 {
-                PHTVTypingContextDiagnostics.noteCorrection(
-                    targetContext: targetContext,
-                    spotlightTarget: isSpotlightTarget,
-                    addressBar: isAddrBar,
-                    googleSheets: isGoogleSheetsContext,
-                    adjustmentAction: resolvedBackspacePlan.adjustmentAction)
-            }
-            if adjustmentAction == PHTVBackspaceAdjustmentAction.sendShiftLeftThenBackspace.rawValue {
-                PHTVKeyEventSenderService.sendShiftAndLeftArrow()
-                PHTVKeyEventSenderService.sendPhysicalBackspace()
-            } else if adjustmentAction == PHTVBackspaceAdjustmentAction.sendEmptyCharacter.rawValue {
-                #if DEBUG
-                if isAddrBar {
-                    NSLog("[PHTV Browser] Address Bar Detected (AX) -> Using SendEmptyCharacter (Fix Doubling)")
-                }
-                #endif
-                PHTVKeyEventSenderService.sendEmptyCharacter()
-            }
-
-            let adjustedBackspaceCount = resolvedBackspacePlan.sanitizedBackspaceCount
-            PHTVEngineRuntimeFacade.setEngineDataBackspaceCount(UInt8(adjustedBackspaceCount))
-
-            #if DEBUG
-            if processSignalPlan.shouldLogSpaceSkip {
-                NSLog("[TextReplacement] SKIPPED SendEmptyCharacter for SPACE to avoid Text Replacement conflict")
-            }
-            #endif
-
-            let characterSendPlan = PHTVInputStrategyService.characterSendPlan(
-                forSpotlightTarget: isSpotlightTarget,
-                cliTarget: PHTVEventRuntimeContextService.isCliTargetEnabled(),
-                globalStepByStep: settings.sendKeyStepByStep,
-                appNeedsStepByStep: appChars.needsStepByStep,
-                appNeedsPrecomposedBatched: appChars.needsPrecomposedBatched,
-                keyCode: Int32(eventKeycode),
-                engineCode: hookData.code,
-                restoreCode: EngineSignalCode.restore,
-                restoreAndStartNewSessionCode: EngineSignalCode.restoreAndStartNewSession,
-                enterKeyCode: Int32(KeyCode.enter),
-                returnKeyCode: Int32(KeyCode.returnKey))
-
-            // Send backspace
-            let bsCount = adjustedBackspaceCount
-            if bsCount > 0 {
-                if characterSendPlan.deferBackspaceToAX {
-                    PHTVEventRuntimeContextService.setPendingBackspaceCount(bsCount)
-                    #if DEBUG
-                    PHTVSpotlightDetectionService.emitRuntimeDebugLog(
-                        "deferBackspace=\(bsCount) newCharCount=\(hookData.newCharCount)",
-                        throttleMs: kDebugLogThrottleMs)
-                    #endif
-                } else if shouldUsePacedHybridCommandSurfaceReplacement {
-                    #if DEBUG
-                    fputs("[Qoder] Paced backspace x\(bsCount) " +
-                          "(\(kHybridCommandSurfaceKeyDelayUs)us gap)\n", stderr)
-                    #endif
-                    PHTVKeyEventSenderService.sendPacedBackspaceSequence(
-                        bsCount,
-                        interDelayUs: kHybridCommandSurfaceKeyDelayUs)
-                } else if isNotionCodeBlockDetected,
-                          PHTVAccessibilityService.selectBackwardForTypeover(bsCount) {
-                    // CodeMirror code blocks drop synthetic backspaces but do
-                    // apply AX selection changes: select the chars to delete
-                    // and let the replacement text below type over them.
-                    // Hold the next real keystroke briefly so it cannot land
-                    // between the renderer applying the selection and the
-                    // replacement text typing over it.
-                    PHTVCliRuntimeStateService.scheduleBlock(
-                        forMicroseconds: 50000, nowMachTime: mach_absolute_time())
-                    #if DEBUG
-                    NSLog("[Notion] AX select+typeover x%d", bsCount)
-                    #endif
-                } else if isNotionCodeBlockDetected {
-                    // Fallback when the AX selection could not be verified:
-                    // paced backspaces through the HID pipeline.
-                    PHTVEventRuntimeContextService.setForceHIDPost(true)
-                    #if DEBUG
-                    NSLog("[Notion] HID-paced backspace x%d (%dus gap)", bsCount, kNotionCodeBlockKeyDelayUs)
-                    #endif
-                    PHTVKeyEventSenderService.sendPacedBackspaceSequence(
-                        bsCount, interDelayUs: kNotionCodeBlockKeyDelayUs)
-                } else {
-                    PHTVKeyEventSenderService.sendBackspaceSequenceWithDelay(bsCount)
-                }
-            }
-
-            // Send new character
-            let useStepByStep = characterSendPlan.useStepByStepCharacterSend
-            let usePacedHybridCharacterSend =
-                shouldUsePacedHybridCommandSurfaceReplacement &&
-                hookData.code != EngineSignalCode.restore &&
-                hookData.code != EngineSignalCode.restoreAndStartNewSession
-            #if DEBUG
-            if isSpotlightTarget {
-                PHTVSpotlightDetectionService.emitRuntimeDebugLog(
-                    "willSend stepByStep=\(useStepByStep ? 1 : 0) backspaceCount=\(adjustedBackspaceCount) newCharCount=\(hookData.newCharCount)",
-                    throttleMs: kDebugLogThrottleMs)
-            }
-            #endif
-
-            if usePacedHybridCharacterSend {
-                let newCharCount = Int(hookData.newCharCount)
-                if newCharCount > 0 && newCharCount <= Int(EngineSignalCode.maxBuffer) {
-                    for index in 0..<newCharCount {
-                        PHTVKeyEventSenderService.sendKeyCode(
-                            hookData.char(at: newCharCount - 1 - index))
-                        if index + 1 < newCharCount {
-                            usleep(kHybridCommandSurfaceKeyDelayUs)
-                        }
-                    }
-                }
-                #if DEBUG
-                fputs("[Qoder] Paced Unicode send x\(newCharCount) " +
-                      "(\(kHybridCommandSurfaceKeyDelayUs)us gap)\n", stderr)
-                #endif
-            } else if !useStepByStep {
-                PHTVCharacterOutputService.sendNewCharString(
-                    dataFromMacro: false, offset: 0,
-                    keycode: eventKeycode, flags: eventFlags.rawValue)
-            } else {
-                let newCharCount = Int(hookData.newCharCount)
-                if newCharCount > 0 && newCharCount <= Int(EngineSignalCode.maxBuffer) {
-                    PHTVSendSequenceService.sendItemsStepByStep(count: newCharCount) { index in
-                        PHTVKeyEventSenderService.sendKeyCode(
-                            hookData.char(at: newCharCount - 1 - index))
-                    }
-                }
-                if characterSendPlan.shouldSendRestoreTriggerKey {
-                    #if DEBUG
-                    if hookData.code == EngineSignalCode.restoreAndStartNewSession {
-                        fputs("[AutoEnglish] PROCESSING RESTORE: backspace=\(adjustedBackspaceCount), newChar=\(hookData.newCharCount)\n", stderr)
-                    }
-                    #endif
-                    PHTVKeyEventSenderService.sendKeyCode(
-                        UInt32(eventKeycode) |
-                        ((eventFlags.contains(.maskAlphaShift) || eventFlags.contains(.maskShift))
-                         ? EngineBitMask.caps : 0))
-                }
-            }
-
-            // Qoder Quest and similar hybrid Chromium command surfaces apply
-            // synthetic deletes/inserts asynchronously in their renderer. If
-            // the next real key is already queued, it can land between those
-            // operations and then be removed by a late backspace. Hold only
-            // that next key for at most one renderer frame; regular browser
-            // content, Monaco editors and integrated terminals are untouched.
-            let settleDelayUs = PHTVInputStrategyService.syntheticEventSettleDelayUs(
-                forBundleId: effectiveBundleId,
-                addressBarDetected: isAddrBar)
-            if settleDelayUs > 0 {
-                PHTVCliRuntimeStateService.scheduleBlock(
-                    forMicroseconds: settleDelayUs,
-                    nowMachTime: mach_absolute_time())
-                #if DEBUG
-                fputs("[InputStabilization] target=\(effectiveBundleId ?? "") " +
-                      "delay=\(settleDelayUs)us addressBar=\(isAddrBar ? 1 : 0)\n",
-                      stderr)
-                #endif
-            }
-
-        } else if signalAction == PHTVEngineSignalAction.replaceMacro.rawValue {
-            if PHTVCharacterOutputService.handleMacro(
-                keycode: eventKeycode, flags: eventFlags.rawValue)
-            {
-                return Unmanaged.passUnretained(event)
-            }
-        }
-
+        // Left over from Vietnamese in another app it would hide a shortcut.
+        PHTVEngineRuntimeFacade.setNativeSystemTextReplacementMode(false)
+        engineHandleEnglishMode(.keyDown, key.code, key.isShifted, key.hasOtherModifier)
+        guard engineHookCode() == EngineSignalCode.replaceMacro, let match = engineMatchedMacro() else { return key.pass }
+        PHTVCharacterOutputService.expandShortcut(
+            match, deleting: engineHookBackspaceCount(), endingWith: key.pressed, in: prepareTarget(of: key),
+            settings: settings, skipAccessibility: key.skipsAccessibility)
         return nil
+    }
+
+    // MARK: - Vietnamese
+
+    private static func typeVietnamese(_ key: Key) -> Answer {
+        // A command finishes nothing and writes nothing, whatever sign is on
+        // the key. Return with it still sends what was typed.
+        if key.isCommand, !key.isReturn {
+            engineResetInputSession()
+            PHTVKeyEventSenderService.forgetLetterLengths()
+            return key.pass
+        }
+
+        var known: PHTVKeyTarget?
+        func target() -> PHTVKeyTarget {
+            let target = known ?? prepareTarget(of: key)
+            known = target
+            return target
+        }
+
+        // Here the place has to be known before the engine gets the key.
+        // Elsewhere that can wait until there is something to correct.
+        let codeTable = key.settings.codeTable
+        if key.app.isTerminalApp || key.app.isIDEApp || EngineInputClassification.isDoubleCodeTable(codeTable) {
+            if target().app.isCliTarget { PHTVCliRuntimeStateService.updateSpeedFactor(forNowMachTime: mach_absolute_time()) }
+        }
+        PHTVEngineRuntimeFacade.setNativeSystemTextReplacementMode(
+            mayBeTextReplacement(key) && PHTVFocusedPlace.appliesNativeTextReplacements(bundleId: target().bundleId))
+
+        // Some fields only take letters that are one character each.
+        let usesUnicode = known.map { PHTVInputStrategyService.usesUnicode(insteadOf: codeTable, in: $0.app) } ?? false
+        if usesUnicode { PHTVEngineRuntimeFacade.setCurrentCodeTable(0) }
+        defer { if usesUnicode { PHTVEngineRuntimeFacade.setCurrentCodeTable(codeTable) } }
+
+        engineHandleEvent(
+            .keyboard, .keyDown, key.code, key.flags.contains(.maskShift) ? 1 : key.flags.contains(.maskAlphaShift) ? 2 : 0,
+            key.hasOtherModifier ? 1 : 0)
+        let edit = engineHookResultSnapshot()
+
+        switch HookCodeState(rawValue: edit.code) {
+        case .willProcess, .restore, .restoreAndStartNewSession:
+            let isReplaced = PHTVCharacterOutputService.replaceWord(
+                with: edit, keyCode: key.code, endingWith: key.pressed, in: target(),
+                settings: key.settings, skipAccessibility: key.skipsAccessibility)
+            return isReplaced ? nil : key.pass
+        case .replaceMacro:
+            guard let match = engineMatchedMacro() else { return key.pass }
+            PHTVCharacterOutputService.expandShortcut(
+                match, deleting: edit.backspaceCount, endingWith: key.pressed, in: target(),
+                settings: key.settings, skipAccessibility: key.skipsAccessibility)
+            return nil
+        default:
+            guard let app = known?.app else { return key.pass }
+            PHTVKeyEventSenderService.follow(edit.extCode, codeTable: usesUnicode ? 0 : codeTable, app: app)
+            return app.isCliTarget && typeInTerminal(key) ? nil : key.pass
+        }
+    }
+
+    /// Letters that macOS is going to replace have to reach the app as they are
+    /// typed. Whether it does so there only matters for a word that could still
+    /// become one of its shortcuts.
+    private static func mayBeTextReplacement(_ key: Key) -> Bool {
+        key.settings.usesMacros && !key.skipsAccessibility && engineMayBeTextReplacement(key.code, isShifted: key.isShifted)
+            && PHTVSystemTextReplacementService.canUseNativeTextReplacementMode(
+                enabled: PHTVSystemTextReplacementService.isEnabled(), inputType: key.settings.inputType)
+    }
+
+    /// In a terminal PHTV posts its events further down the line. A key that
+    /// simply passed could overtake them, so PHTV types it as well.
+    private static func typeInTerminal(_ key: Key) -> Bool {
+        guard !key.hasOtherModifier, EngineMacroKeyMap.character(for: UInt32(key.code)) != 0,
+              let character = PHTVPressedKey.ownCharacter(of: key.event) else { return false }
+        PHTVKeyEventSenderService.sendText([character])
+        return true
+    }
+
+    // MARK: - Shift, Control, Option, Command, Fn
+
+    private static func modifierChanged(_ key: Key) -> Answer {
+        let settings = key.settings, flags = key.flags.rawValue
+        let lastFlags = PHTVModifierRuntimeStateService.lastFlagsValue()
+        guard let flagsBefore = PHTVHotkeyService.flagsBeforeRelease(ofKeyCode: key.code, flags: flags) else {
+            // A key that is reported down a second time is not a new press.
+            guard flags != lastFlags else { return key.pass }
+            let press = PHTVEventContextBridgeService.handleModifierPress(
+                withFlags: flags,
+                keyCode: key.code,
+                restoreOnEscape: settings.restoreOnEscape,
+                customEscapeKey: settings.customEscapeKey,
+                pauseKeyEnabled: settings.pauseKeyEnabled,
+                pauseKeyCode: settings.pauseKey,
+                currentLanguage: settings.language,
+                switchHotkey: settings.switchKeyStatus,
+                switchHotkey2: settings.switchKey2Status)
+            if press.shouldUpdateLanguage { PHTVEngineRuntimeFacade.setCurrentLanguage(press.language) }
+            return key.pass
+        }
+
+        let convertHotkey = PHTVConvertToolHotkeyService.currentHotkey()
+        let release = PHTVEventContextBridgeService.handleModifierRelease(
+            oldFlags: flagsBefore,
+            newFlags: flags,
+            shortcutFlags: lastFlags,
+            keyCode: key.code,
+            restoreOnEscape: settings.restoreOnEscape,
+            customEscapeKey: settings.customEscapeKey,
+            switchHotkey: settings.switchKeyStatus,
+            switchHotkey2: settings.switchKey2Status,
+            convertHotkey: convertHotkey,
+            emojiEnabled: settings.enableEmojiHotkey,
+            emojiModifiers: settings.emojiHotkeyModifiers,
+            emojiKeyCode: settings.emojiHotkeyKeyCode,
+            tempOffSpellingEnabled: settings.tempOffSpelling,
+            tempOffEngineEnabled: settings.tempOffEngine,
+            pauseKeyEnabled: settings.pauseKeyEnabled,
+            pauseKeyCode: settings.pauseKey,
+            currentLanguage: settings.language)
+
+        // The key that gives the typed letters back was pressed on its own.
+        if release.shouldAttemptRestore, engineRestoreToRawKeys() {
+            _ = PHTVCharacterOutputService.replaceWord(
+                with: engineHookResultSnapshot(), keyCode: KeyCode.noKey, endingWith: nil, in: prepareTarget(of: key),
+                settings: settings, skipAccessibility: key.skipsAccessibility)
+            // The app saw the key go down, so it must see it go up.
+            return key.pass
+        }
+        if release.shouldUpdateLanguage { PHTVEngineRuntimeFacade.setCurrentLanguage(release.language) }
+
+        if PHTVRuntimeUIBridgeService.handleModifierReleaseHotkeyActionFromRuntime(release.releaseAction) {
+            PHTVModifierRuntimeStateService.setHasJustUsedHotKeyValue(true)
+            let passes = PHTVHotkeyService.shouldPassThroughModifierReleaseEvent(
+                forReleaseAction: release.releaseAction,
+                switchHotkey: settings.switchKeyStatus,
+                switchHotkey2: settings.switchKey2Status,
+                convertHotkey: convertHotkey,
+                emojiEnabled: settings.enableEmojiHotkey,
+                emojiHotkeyKeyCode: settings.emojiHotkeyKeyCode)
+            return passes ? key.pass : nil
+        }
+        switch PHTVModifierReleaseAction(rawValue: release.releaseAction) {
+        case .tempOffSpelling: engineTempOffSpellChecking()
+        case .tempOffEngine: engineTempOff()
+        default: break
+        }
+        PHTVModifierRuntimeStateService.setHasJustUsedHotKeyValue(false)
+        return key.pass
     }
 }

@@ -19,6 +19,7 @@ final class TypingPipelineTests: XCTestCase {
         /// Completes what is typed with the rest of an earlier entry, selected,
         /// as address bars and spreadsheets do.
         var completes = false
+        private(set) var keys: [(code: UInt16, flags: CGEventFlags)] = []
 
         init(_ text: String, deletesMarksWithLetter: Bool = false) {
             units = Array(text.utf16)
@@ -39,13 +40,16 @@ final class TypingPipelineTests: XCTestCase {
         func receive(_ event: CGEvent, _ type: CGEventType) {
             guard type == .keyDown else { return }
             let code = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
-            let isShifted = event.flags.contains(.maskShift)
+            keys.append((code, event.flags))
+            let isShifted = event.flags.contains(.maskShift) || event.flags.contains(.maskAlphaShift) && isLetterKey(code)
             switch code {
+            case KeyCode.vKey where event.flags.contains(.maskCommand): units += Array("‹clipboard›".utf16)
+            case _ where event.flags.contains(.maskCommand) || event.flags.contains(.maskControl): return
             case KEY_DELETE: deleteBackward()
             case KeyCode.leftArrow where isShifted:
                 selected = min(selected + 1, units.count)
                 return
-            case KEY_ESC, 58: return
+            case KEY_ESC, KEY_RETURN, KEY_ENTER, KEY_TAB, KeyCode.leftArrow, KeyCode.rightArrow, 58: return
             case KEY_A, KEY_SPACE:
                 // Text, or the key itself. The event of a key does not know Shift.
                 var length = 0
@@ -90,7 +94,7 @@ final class TypingPipelineTests: XCTestCase {
     override func setUp() async throws {
         try await super.setUp()
         typealias Runtime = PHTVEngineRuntimeFacade
-        let settings = Runtime.eventDispatchSettingsSnapshot()
+        let settings = Runtime.settings
         let stepByStep = Runtime.isSendKeyStepByStepEnabled()
         restore = [
             { Runtime.setCurrentLanguage(settings.language) },
@@ -114,6 +118,8 @@ final class TypingPipelineTests: XCTestCase {
         TypingSimulator.loadDictionaries()
         PHTVKeyEventSenderService.initializeEventSource()
         PHTVModifierRuntimeStateService.resetTransientHotkeyState(savedLanguage: 1)
+        // Whatever keyboard is on while the tests run.
+        PHTVVietnameseInputMethodGuard.noteCurrentSource(composesVietnamese: false)
     }
 
     override func tearDown() async throws {
@@ -126,7 +132,7 @@ final class TypingPipelineTests: XCTestCase {
     }
 
     private func document(
-        typing keys: [Key], in app: String, startsNewWord: Bool = true, completes: Bool = false,
+        typing keys: [Key], in app: String, startsNewWord: Bool = true, completes: Bool = false, capsLock: Bool = false,
         sending: @escaping (CGEvent) -> Void = { _ in }
     ) -> TextField {
         nextPID += 1
@@ -153,11 +159,13 @@ final class TypingPipelineTests: XCTestCase {
             }
             for type in [CGEventType.keyDown, .keyUp] {
                 let event = CGEvent(keyboardEventSource: nil, virtualKey: key.code, keyDown: type == .keyDown)!
-                event.flags = key.isShifted ? .maskShift : []
-                let character = EngineMacroKeyMap.character(for: UInt32(key.code) | (key.isShifted ? EngineBitMask.caps : 0))
+                event.flags = key.modifiers.union(key.isShifted ? .maskShift : []).union(capsLock ? .maskAlphaShift : [])
+                let character = key.character(capsLock: capsLock)
                 var text = key.text.map { Array($0.utf16) } ?? (character == 0 ? [] : [character])
                 if !text.isEmpty { event.keyboardSetUnicodeString(stringLength: text.count, unicodeString: &text) }
                 event.setIntegerValueField(.eventTargetUnixProcessID, value: Int64(nextPID))
+                // A keyboard has no process, a program that types has one.
+                if key.text == nil { event.setIntegerValueField(.eventSourceUnixProcessID, value: 0) }
                 if PHTVEventCallbackService.handle(
                     proxy: OpaquePointer(bitPattern: 1)!, type: type, event: event, refcon: nil) != nil {
                     field.receive(event, type)
@@ -188,9 +196,9 @@ final class TypingPipelineTests: XCTestCase {
         var generator = TypingSimulator.Generator(state: Self.number("PHTV_SEED") ?? 20_261_222)
         for _ in 0..<rounds {
             let keys = TypingSimulator.randomKeys(vni: setup.inputType == 1, count: 24, using: &generator)
-            let expected = (try? TypingSimulator.type(keys, after: "xin ")) ?? "?"
+            let expected = (try? TypingSimulator.type(keys, after: "xin ", capsLock: setup.capsLock)) ?? "?"
             PHTVEngineRuntimeFacade.setCurrentCodeTable(Int32(codeTable))
-            let field = document(typing: keys, in: app)
+            let field = document(typing: keys, in: app, capsLock: setup.capsLock)
             PHTVEngineRuntimeFacade.setCurrentCodeTable(0)
             // Some apps get the letters of table 3 in one piece.
             let isRight = codeTable == 3
@@ -222,6 +230,7 @@ final class TypingPipelineTests: XCTestCase {
             Setup(), Setup(name: "VNI", inputType: 1), Setup(name: "macros", macros: macros),
             Setup(name: "not Vietnamese", restoreMode: .nonVietnamese, restoresWrongSpelling: 1),
             Setup(name: "quick", quickTelex: 1, quickConsonants: 1),
+            Setup(name: "Caps Lock", macros: macros, capsLock: true),
         ]
         let rounds = Int(Self.number("PHTV_ROUNDS") ?? 4)
         for app in Self.apps {
@@ -311,6 +320,79 @@ final class TypingPipelineTests: XCTestCase {
         XCTAssertEqual(document(typing: TypingSimulator.keys("chaof tieengs vieetj "), in: "com.apple.TextEdit").text, "xin chào tiếng việt ")
     }
 
+    // MARK: - Keys that end a word
+
+    /// Shift+Return is a new line where Return alone sends the message, and an
+    /// arrow with Option goes a whole word. "cars" was on screen as "cá".
+    func testTheKeyThatEndsAWordKeepsItsModifiers() {
+        Setup(macros: [MacroItem(shortcut: "btw", expansion: "by the way")]).apply()
+        engineInitialize()
+        for app in ["com.apple.TextEdit", "com.google.Chrome", "net.whatsapp.WhatsApp", "com.apple.Terminal"] {
+            for (code, modifiers) in [
+                (KEY_RETURN, CGEventFlags()), (KEY_RETURN, .maskShift), (KEY_RETURN, .maskCommand), (KEY_RETURN, .maskControl),
+                (KEY_RETURN, .maskAlternate), (KEY_TAB, .maskShift), (KeyCode.leftArrow, .maskAlternate),
+            ] {
+                let key = Key(code: code, isShifted: modifiers == .maskShift, modifiers: modifiers.subtracting(.maskShift))
+                for (word, text) in [("cars", "cars"), ("btw", "by the way"), ("tieengs", "tiếng")] {
+                    if word == "btw", code != KEY_RETURN { continue }
+                    let field = document(typing: TypingSimulator.keys(word) + [key], in: app)
+                    XCTAssertEqual(field.text, "xin " + text, "\(app), \(code)")
+                    XCTAssertEqual(field.keys.last?.code, code, "\(app), \(word)")
+                    let held = field.keys.last?.flags.intersection([.maskShift, .maskCommand, .maskControl, .maskAlternate])
+                    XCTAssertEqual(held, modifiers, "\(app), \(word), \(code)")
+                }
+            }
+            XCTAssertEqual(document(typing: TypingSimulator.keys("cars") + [Key(code: KEY_SPACE, isShifted: true)], in: app).text, "xin cars ")
+        }
+    }
+
+    /// Zooming with Command and "-" writes nothing and changes no text.
+    func testCommandsLeaveTheTextAlone() {
+        Setup(macros: [MacroItem(shortcut: "btw", expansion: "by the way")]).apply()
+        engineInitialize()
+        for app in ["com.apple.TextEdit", "com.google.Chrome", "com.apple.Terminal"] {
+            for (code, modifier) in [(KEY_MINUS, CGEventFlags.maskCommand), (KEY_SLASH, .maskCommand), (KEY_COMMA, .maskCommand),
+                                     (KEY_DOT, .maskControl), (KEY_S, .maskCommand), (KEY_SPACE, .maskControl)] {
+                let command = Key(code: code, modifiers: modifier)
+                for (word, text) in [("btw", "btw"), ("cars", "cá"), ("tieengs", "tiếng")] {
+                    let field = document(typing: TypingSimulator.keys(word) + [command], in: app)
+                    XCTAssertEqual(field.text, "xin " + text, "\(app), \(code)")
+                    XCTAssertEqual(field.keys.last?.code, code)
+                }
+                // Backspace takes a letter, not the sign on the key.
+                let keys = TypingSimulator.keys("tieengs") + [command] + TypingSimulator.keys("⌫s")
+                XCTAssertEqual(document(typing: keys, in: app).text, "xin tiếns", "\(app), \(code)")
+            }
+        }
+    }
+
+    /// Signs are on other keys on other keyboards: this one has "-" where ours
+    /// has "/".
+    func testASignIsTheOneOnTheKey() {
+        Setup().apply()
+        engineInitialize()
+        for app in ["com.apple.TextEdit", "com.apple.Terminal"] {
+            XCTAssertEqual(document(typing: TypingSimulator.keys("cars") + [Key(code: KEY_SLASH, text: "-")], in: app).text, "xin cars-")
+        }
+    }
+
+    /// The shortcut went away and nothing came in its place.
+    func testTheClipboardShortcutPastes() {
+        Setup(macros: [MacroItem(shortcut: "clip", expansion: "", snippetType: .clipboard)]).apply()
+        engineInitialize()
+        for app in ["com.apple.TextEdit", "com.google.Chrome", "com.apple.Spotlight", "com.apple.Terminal"] {
+            XCTAssertEqual(document(typing: TypingSimulator.keys("a clip x"), in: app).text, "xin a ‹clipboard› x", app)
+        }
+    }
+
+    func testCapsLockInOlderCodeTables() {
+        for codeTable in [1, 2, 3] {
+            check(Setup(name: "Caps Lock", capsLock: true), in: "com.apple.TextEdit", rounds: 6, codeTable: codeTable)
+        }
+    }
+
+    // MARK: - Other keys
+
     /// The key that gives the typed letters back can be Option on its own.
     func testOptionGivesBackTheTypedLetters() {
         Setup().apply()
@@ -361,5 +443,24 @@ final class TypingPipelineTests: XCTestCase {
         }
         PHTVEngineRuntimeFacade.setUseMacroInEnglishMode(0)
         XCTAssertEqual(document(typing: TypingSimulator.keys("btw "), in: "com.apple.TextEdit").text, "xin btw ")
+    }
+
+    // MARK: - Time
+
+    /// The key waits for PHTV before it reaches the app. This is the time PHTV
+    /// itself needs, without the app that answers a question.
+    func testAKeyIsNotHeldBack() {
+        Setup(macros: (0..<2000).map { MacroItem(shortcut: "gt\($0)", expansion: "gõ tắt \($0)") }).apply()
+        engineInitialize()
+        let text = "xin chaof tooi laf nguwowif vieetj nam yesterday i went to the market with my friends tieengs vieetj raats ddepj "
+        let keys = TypingSimulator.keys(String(repeating: text, count: 10))
+        for app in ["com.apple.TextEdit", "com.google.Chrome"] {
+            _ = document(typing: keys, in: app)
+            let start = ContinuousClock.now
+            _ = document(typing: keys, in: app)
+            let perKey = (ContinuousClock.now - start) / keys.count
+            print("[time] \(app): \(perKey) a key")
+            XCTAssertLessThan(perKey, .microseconds(500), app)
+        }
     }
 }

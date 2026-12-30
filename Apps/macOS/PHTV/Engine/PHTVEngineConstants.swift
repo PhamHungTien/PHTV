@@ -36,52 +36,59 @@ enum EnginePackedData {
     }
 }
 
+/// `HookCodeState` for code that works with numbers.
 enum EngineSignalCode {
-    static let doNothing: Int32 = 0
-    static let willProcess: Int32 = 1
-    static let restore: Int32 = 3
-    static let replaceMacro: Int32 = 4
-    static let restoreAndStartNewSession: Int32 = 5
-    static let maxBuffer: Int32 = 32
+    static let doNothing = HookCodeState.doNothing.rawValue
+    static let willProcess = HookCodeState.willProcess.rawValue
+    static let restore = HookCodeState.restore.rawValue
+    static let replaceMacro = HookCodeState.replaceMacro.rawValue
+    static let restoreAndStartNewSession = HookCodeState.restoreAndStartNewSession.rawValue
+    static let maxBuffer = Int32(ENGINE_MAX_BUFF)
 }
 
+/// The characters of the keys of a US keyboard. The engine thinks in these
+/// keys whatever layout is in use.
 enum EngineMacroKeyMap {
-    private static let keyMask: UInt16 = 0x00FF
-
-    // US layout key codes to characters, without and with Shift.
-    private static let unshifted: [UInt16: UInt16] = [
-        0: 0x0061, 11: 0x0062, 8: 0x0063, 2: 0x0064, 14: 0x0065, 3: 0x0066, 5: 0x0067, 4: 0x0068,
-        34: 0x0069, 38: 0x006A, 40: 0x006B, 37: 0x006C, 46: 0x006D, 45: 0x006E, 31: 0x006F, 35: 0x0070,
-        12: 0x0071, 15: 0x0072, 1: 0x0073, 17: 0x0074, 32: 0x0075, 9: 0x0076, 13: 0x0077, 7: 0x0078,
-        16: 0x0079, 6: 0x007A,
-        18: 0x0031, 19: 0x0032, 20: 0x0033, 21: 0x0034, 23: 0x0035, 22: 0x0036, 26: 0x0037, 28: 0x0038,
-        25: 0x0039, 29: 0x0030,
-        50: 0x0060, 27: 0x002D, 24: 0x003D, 33: 0x005B, 30: 0x005D, 42: 0x005C, 41: 0x003B, 39: 0x0027,
-        43: 0x002C, 47: 0x002E, 44: 0x002F,
-        49: 0x0020
+    private static let rows: [(key: UInt16, characters: String)] = [
+        (KEY_A, "aA"), (KEY_B, "bB"), (KEY_C, "cC"), (KEY_D, "dD"), (KEY_E, "eE"), (KEY_F, "fF"), (KEY_G, "gG"),
+        (KEY_H, "hH"), (KEY_I, "iI"), (KEY_J, "jJ"), (KEY_K, "kK"), (KEY_L, "lL"), (KEY_M, "mM"), (KEY_N, "nN"),
+        (KEY_O, "oO"), (KEY_P, "pP"), (KEY_Q, "qQ"), (KEY_R, "rR"), (KEY_S, "sS"), (KEY_T, "tT"), (KEY_U, "uU"),
+        (KEY_V, "vV"), (KEY_W, "wW"), (KEY_X, "xX"), (KEY_Y, "yY"), (KEY_Z, "zZ"),
+        (KEY_1, "1!"), (KEY_2, "2@"), (KEY_3, "3#"), (KEY_4, "4$"), (KEY_5, "5%"),
+        (KEY_6, "6^"), (KEY_7, "7&"), (KEY_8, "8*"), (KEY_9, "9("), (KEY_0, "0)"),
+        (KEY_BACKQUOTE, "`~"), (KEY_MINUS, "-_"), (KEY_EQUALS, "=+"), (KEY_LEFT_BRACKET, "[{"), (KEY_RIGHT_BRACKET, "]}"),
+        (KEY_BACK_SLASH, "\\|"), (KEY_SEMICOLON, ";:"), (KEY_QUOTE, "'\""), (KEY_COMMA, ",<"), (KEY_DOT, ".>"), (KEY_SLASH, "/?"),
+        (KEY_SPACE, " "),
     ]
 
-    private static let shifted: [UInt16: UInt16] = [
-        0: 0x0041, 11: 0x0042, 8: 0x0043, 2: 0x0044, 14: 0x0045, 3: 0x0046, 5: 0x0047, 4: 0x0048,
-        34: 0x0049, 38: 0x004A, 40: 0x004B, 37: 0x004C, 46: 0x004D, 45: 0x004E, 31: 0x004F, 35: 0x0050,
-        12: 0x0051, 15: 0x0052, 1: 0x0053, 17: 0x0054, 32: 0x0055, 9: 0x0056, 13: 0x0057, 7: 0x0058,
-        16: 0x0059, 6: 0x005A,
-        18: 0x0021, 19: 0x0040, 20: 0x0023, 21: 0x0024, 23: 0x0025, 22: 0x005E, 26: 0x0026, 28: 0x002A,
-        25: 0x0028, 29: 0x0029,
-        50: 0x007E, 27: 0x005F, 24: 0x002B, 33: 0x007B, 30: 0x007D, 42: 0x007C, 41: 0x003A, 39: 0x0022,
-        43: 0x003C, 47: 0x003E, 44: 0x003F
-    ]
+    private static let unshifted = characters(at: 0), shifted = characters(at: 1)
 
-    static func character(for keyData: UInt32) -> UInt16 {
-        let allowedMask = UInt32(keyMask) | EngineBitMask.caps
-        guard (keyData & ~allowedMask) == 0 else {
-            return 0
-        }
-
-        let keyCode = UInt16(truncatingIfNeeded: keyData & UInt32(keyMask))
-        if (keyData & EngineBitMask.caps) != 0 {
-            return shifted[keyCode] ?? 0
-        }
-        return unshifted[keyCode] ?? 0
+    private static func characters(at index: Int) -> [UInt16] {
+        var characters = [UInt16](repeating: 0, count: 256)
+        for row in rows where row.characters.utf16.count > index { characters[Int(row.key)] = Array(row.characters.utf16)[index] }
+        return characters
     }
+
+    /// The character a key writes, with the Shift flag or without it. 0 for a
+    /// key that writes none, and for anything that is not a plain key.
+    static func character(for keyData: UInt32) -> UInt16 {
+        switch keyData {
+        case 0..<256: unshifted[Int(keyData)]
+        case EngineBitMask.caps..<(EngineBitMask.caps + 256): shifted[Int(keyData - EngineBitMask.caps)]
+        default: 0
+        }
+    }
+
+    /// The key that writes a character, with the Shift flag if it needs Shift.
+    static func key(for character: UInt16) -> UInt32? { keys[character] }
+
+    private static let keys: [UInt16: UInt32] = {
+        var keys: [UInt16: UInt32] = [:]
+        for row in rows {
+            for (index, character) in row.characters.utf16.enumerated() {
+                keys[character] = UInt32(row.key) | (index == 1 ? EngineBitMask.caps : 0)
+            }
+        }
+        return keys
+    }()
 }

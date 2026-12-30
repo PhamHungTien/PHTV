@@ -156,7 +156,7 @@ import os
         PHTVModifierRuntimeStateService.resetTransientHotkeyState(
             savedLanguage: PHTVEngineRuntimeFacade.currentLanguage()
         )
-        PHTVEventCallbackService.resetTransientStateForTapLifecycle()
+        PHTVEnglishCapitals.reset()
     }
 
     @objc static func hasPermissionLost() -> Bool {

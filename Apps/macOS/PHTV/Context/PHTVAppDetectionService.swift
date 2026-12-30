@@ -66,10 +66,9 @@ private struct BundlePatternSet {
     }
 }
 
-// Swift source of truth for app detection rules.
-// This service is accessible from Swift call sites via PHTV-Swift.h.
-@objcMembers
-final class PHTVAppDetectionService: NSObject {
+/// Which app is which. Everything here follows from the bundle id alone;
+/// `PHTVCompatibilityProfileResolver` remembers the answers for each app.
+enum PHTVAppDetectionService {
     private static let niceSpaceApps = BundlePatternSet([
         "com.sublimetext.3",
         "com.sublimetext.2"
@@ -248,7 +247,37 @@ final class PHTVAppDetectionService: NSObject {
         "com.cmuxterm.app"
     ])
 
-    private static let slowTerminalApps = BundlePatternSet([])
+    private static let chatApps = BundlePatternSet([
+        "com.tinyspeck.slackmacgap",
+        "ru.keepcoder.Telegram",
+        "net.whatsapp.WhatsApp",
+        "com.hnc.Discord",
+        "com.electron.discord",
+        "us.zoom.xos",
+        "com.microsoft.teams2",
+        "com.microsoft.teams",
+        "com.facebook.archon",
+        "com.vng.zalo"
+    ])
+
+    private static let officeApps = BundlePatternSet([
+        "com.microsoft.Outlook",
+        "com.microsoft.Word",
+        "com.microsoft.Excel",
+        "com.microsoft.Powerpoint",
+        "com.apple.mail",
+        "com.apple.iWork.Pages",
+        "com.apple.iWork.Numbers",
+        "com.apple.iWork.Keynote"
+    ])
+
+    private static let systemUIApps = BundlePatternSet([
+        "com.apple.systemuiserver",
+        "com.apple.loginwindow",
+        "com.apple.SecurityAgent",
+        "com.apple.NotificationCenter",
+        "com.apple.controlcenter"
+    ])
 
     private static let vscodeFamilyApps: Set<String> = [
         "com.microsoft.vscode",
@@ -426,8 +455,6 @@ final class PHTVAppDetectionService: NSObject {
         "com.microsoft.Edge.Dev.app.*"
     ])
 
-    private static let disableVietnameseApps = BundlePatternSet([])
-
     /// Apps that show their window as a panel over the app in front
     /// (Slidepad, Skydive). While one of them owns the focused element, it is
     /// where the keys go, even if the key event or the front app names the
@@ -469,25 +496,7 @@ final class PHTVAppDetectionService: NSObject {
         "com.apple.launchpad.launcher": "com.apple.launchpad"
     ]
 
-    private static let terminalKeywords: [String] = [
-        "terminal",
-        "xterm",
-        "shell",
-        "console",
-        "vscode-terminal",
-        "terminal.integrated",
-        "xterm.js",
-        "terminalview",
-        "terminalpanel",
-        "toolwindow terminal",
-        "tool window: terminal",
-        "terminal tool window",
-        "command line",
-        "pty",
-        "tty"
-    ]
-
-    private class func normalizedSearchTokens(from value: String?) -> [String] {
+    private static func normalizedSearchTokens(from value: String?) -> [String] {
         guard let normalized = value?
             .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: .current)
             .lowercased(),
@@ -504,16 +513,14 @@ final class PHTVAppDetectionService: NSObject {
         PHTVBundleIdMatching.canonical(bundleId)
     }
 
-    @objc(canonicalBundleIdForAppListMatching:)
-    class func canonicalBundleIdForAppListMatching(_ bundleId: String?) -> String? {
+    static func canonicalBundleIdForAppListMatching(_ bundleId: String?) -> String? {
         guard let normalized = normalizeBundleId(bundleId) else {
             return nil
         }
         return appListMatchingAliases[normalized] ?? normalized
     }
 
-    @objc(bundleId:matchesAppListBundleId:)
-    class func bundleId(_ bundleId: String?, matchesAppListBundleId appListBundleId: String?) -> Bool {
+    static func bundleId(_ bundleId: String?, matchesAppListBundleId appListBundleId: String?) -> Bool {
         guard let lhs = canonicalBundleIdForAppListMatching(bundleId),
               let rhs = canonicalBundleIdForAppListMatching(appListBundleId) else {
             return false
@@ -521,7 +528,7 @@ final class PHTVAppDetectionService: NSObject {
         return lhs == rhs
     }
 
-    @objc class func isBrowserApp(_ bundleId: String?) -> Bool {
+    static func isBrowserApp(_ bundleId: String?) -> Bool {
         browserApps.contains(bundleId)
     }
 
@@ -538,6 +545,11 @@ final class PHTVAppDetectionService: NSObject {
         "com.logseq.logseq",
         "md.obsidian"
     ])
+
+    /// Any page of the web can be open here.
+    static func showsWebPages(_ bundleId: String?) -> Bool {
+        isBrowserApp(bundleId) && !desktopAppsHandledAsBrowsers.contains(bundleId)
+    }
 
     /// Gecko browsers do not apply macOS Text Replacements in web pages.
     private static let geckoBrowserApps = BundlePatternSet([
@@ -580,63 +592,73 @@ final class PHTVAppDetectionService: NSObject {
     /// fields themselves (Safari also in its address bar). If PHTV expands the
     /// imported shortcut too, the two edits overlap and part of the expansion
     /// is duplicated (issue #245).
-    @objc class func appliesNativeTextReplacementInWebPages(_ bundleId: String?) -> Bool {
-        isBrowserApp(bundleId) &&
-            !geckoBrowserApps.contains(bundleId) &&
-            !desktopAppsHandledAsBrowsers.contains(bundleId)
+    static func appliesNativeTextReplacementInWebPages(_ bundleId: String?) -> Bool {
+        showsWebPages(bundleId) && !geckoBrowserApps.contains(bundleId)
     }
 
     /// Chromium's address bar does not apply macOS Text Replacements, so PHTV
     /// expands them there.
-    @objc class func addressBarSkipsNativeTextReplacement(_ bundleId: String?) -> Bool {
+    static func addressBarSkipsNativeTextReplacement(_ bundleId: String?) -> Bool {
         chromiumAddressBarApps.contains(bundleId)
     }
 
-    @objc class func isSpotlightLikeApp(_ bundleId: String?) -> Bool {
+    static func isSpotlightLikeApp(_ bundleId: String?) -> Bool {
         forcePrecomposedApps.contains(bundleId)
     }
 
-    @objc class func isVirtualMachineApp(_ bundleId: String?) -> Bool {
+    static func isVirtualMachineApp(_ bundleId: String?) -> Bool {
         virtualMachineApps.contains(bundleId)
     }
 
-    @objc class func isPasswordManagerApp(_ bundleId: String?) -> Bool {
+    static func isPasswordManagerApp(_ bundleId: String?) -> Bool {
         passwordManagerApps.contains(bundleId)
     }
 
-    @objc class func isSystemPromptApp(_ bundleId: String?) -> Bool {
+    static func isSystemPromptApp(_ bundleId: String?) -> Bool {
         systemPromptApps.contains(bundleId)
     }
 
-    @objc class func isKeyboardSensitiveApp(_ bundleId: String?) -> Bool {
+    static func isKeyboardSensitiveApp(_ bundleId: String?) -> Bool {
         keyboardSensitiveApps.contains(bundleId)
     }
 
-    @objc class func isChromiumWebApp(_ bundleId: String?) -> Bool {
+    static func isChromiumWebApp(_ bundleId: String?) -> Bool {
         chromiumWebApps.contains(bundleId)
     }
 
-    @objc class func needsPrecomposedBatched(_ bundleId: String?) -> Bool {
+    static func needsPrecomposedBatched(_ bundleId: String?) -> Bool {
         precomposedBatchedApps.contains(bundleId) || isVirtualMachineApp(bundleId)
     }
 
-    @objc class func needsStepByStep(_ bundleId: String?) -> Bool {
+    static func needsStepByStep(_ bundleId: String?) -> Bool {
         stepByStepApps.contains(bundleId)
     }
 
-    @objc class func needsSingleUnitUnicodeEvents(_ bundleId: String?) -> Bool {
+    static func needsSingleUnitUnicodeEvents(_ bundleId: String?) -> Bool {
         singleUnitUnicodeEventApps.contains(bundleId)
     }
 
-    @objc class func isZaloApp(_ bundleId: String?) -> Bool {
+    static func isChatApp(_ bundleId: String?) -> Bool {
+        chatApps.contains(bundleId)
+    }
+
+    static func isOfficeApp(_ bundleId: String?) -> Bool {
+        officeApps.contains(bundleId)
+    }
+
+    static func isSystemUIApp(_ bundleId: String?) -> Bool {
+        systemUIApps.contains(bundleId)
+    }
+
+    static func isZaloApp(_ bundleId: String?) -> Bool {
         zaloApps.contains(bundleId)
     }
 
-    @objc class func isMicrosoftTeamsApp(_ bundleId: String?) -> Bool {
+    static func isMicrosoftTeamsApp(_ bundleId: String?) -> Bool {
         microsoftTeamsApps.contains(bundleId)
     }
 
-    @objc class func prefersLowLatencyEventContext(_ bundleId: String?) -> Bool {
+    static func prefersLowLatencyEventContext(_ bundleId: String?) -> Bool {
         lowLatencyEventContextApps.contains(bundleId) || isVirtualMachineApp(bundleId)
     }
 
@@ -685,15 +707,15 @@ final class PHTVAppDetectionService: NSObject {
         return false
     }
 
-    @objc class func needsLegacySpaceCommitFix(_ bundleId: String?) -> Bool {
+    static func needsLegacySpaceCommitFix(_ bundleId: String?) -> Bool {
         legacySpaceCommitFixApps.contains(bundleId)
     }
 
-    @objc class func needsStrictAddressBarDetection(_ bundleId: String?) -> Bool {
+    static func needsStrictAddressBarDetection(_ bundleId: String?) -> Bool {
         strictAddressBarDetectionApps.contains(bundleId)
     }
 
-    @objc class func supportsNativeSystemTextReplacements(_ bundleId: String?) -> Bool {
+    static func supportsNativeSystemTextReplacements(_ bundleId: String?) -> Bool {
         supportsNativeSystemTextReplacements(
             bundleId,
             document: nil,
@@ -706,8 +728,7 @@ final class PHTVAppDetectionService: NSObject {
     /// two asynchronous edits overlap and duplicate part of the expansion
     /// (issues #219, #245). In Gecko browsers only some AI web editors apply
     /// them, in script.
-    @objc(supportsNativeSystemTextReplacements:document:windowTitle:)
-    class func supportsNativeSystemTextReplacements(
+    static func supportsNativeSystemTextReplacements(
         _ bundleId: String?,
         document: String?,
         windowTitle: String?
@@ -737,10 +758,6 @@ final class PHTVAppDetectionService: NSObject {
             return false
         }
 
-        if shouldDisableVietnamese(normalized) {
-            return false
-        }
-
         return true
     }
 
@@ -763,7 +780,7 @@ final class PHTVAppDetectionService: NSObject {
         "perplexity"
     ]
 
-    private class func supportsNativeTextReplacementInKnownWebContext(
+    private static func supportsNativeTextReplacementInKnownWebContext(
         document: String?,
         windowTitle: String?
     ) -> Bool {
@@ -786,33 +803,33 @@ final class PHTVAppDetectionService: NSObject {
         return tokens.contains { nativeTextReplacementWebTitleTokens.contains(String($0)) }
     }
 
-    @objc class func containsUnicodeCompound(_ bundleId: String?) -> Bool {
+    static func containsUnicodeCompound(_ bundleId: String?) -> Bool {
         unicodeCompoundApps.contains(bundleId)
     }
 
-    @objc class func isSafariApp(_ bundleId: String?) -> Bool {
+    static func isSafariApp(_ bundleId: String?) -> Bool {
         safariApps.contains(bundleId)
     }
 
-    @objc class func isNotionApp(_ bundleId: String?) -> Bool {
+    static func isNotionApp(_ bundleId: String?) -> Bool {
         normalizeBundleId(bundleId) == "notion.id"
     }
 
-    @objc class func isOverlayPanelApp(_ bundleId: String?) -> Bool {
+    static func isOverlayPanelApp(_ bundleId: String?) -> Bool {
         overlayPanelApps.contains(bundleId)
     }
 
-    @objc class func skipsAddressBarPlaceholder(_ bundleId: String?) -> Bool {
+    static func skipsAddressBarPlaceholder(_ bundleId: String?) -> Bool {
         browsersWithoutInlineAddressCompletion.contains(bundleId)
     }
 
     /// Wait after each synthetic Backspace for this app, in milliseconds;
     /// 0 when the app needs none.
-    @objc class func pacedReplacementDelayMs(_ bundleId: String?) -> Int {
+    static func pacedReplacementDelayMs(_ bundleId: String?) -> Int {
         pacedReplacementDelayMs(bundleId, defaults: .standard)
     }
 
-    class func pacedReplacementDelayMs(_ bundleId: String?, defaults: UserDefaults) -> Int {
+    static func pacedReplacementDelayMs(_ bundleId: String?, defaults: UserDefaults) -> Int {
         guard pacedReplacementApps.contains(bundleId) else { return 0 }
         guard defaults.object(forKey: pacedReplacementDelayDefaultsKey) != nil else {
             return defaultPacedReplacementDelayMs
@@ -821,63 +838,62 @@ final class PHTVAppDetectionService: NSObject {
         return min(max(configured, 0), maxPacedReplacementDelayMs)
     }
 
-    @objc class func shouldDisableVietnamese(_ bundleId: String?) -> Bool {
-        disableVietnameseApps.contains(bundleId)
-    }
-
-    @objc class func needsNiceSpace(_ bundleId: String?) -> Bool {
+    static func needsNiceSpace(_ bundleId: String?) -> Bool {
         niceSpaceApps.contains(bundleId)
     }
 
-    @objc class func isTerminalApp(_ bundleId: String?) -> Bool {
+    static func isTerminalApp(_ bundleId: String?) -> Bool {
         terminalApps.contains(bundleId)
     }
 
-    @objc class func isFastTerminalApp(_ bundleId: String?) -> Bool {
+    static func isFastTerminalApp(_ bundleId: String?) -> Bool {
         fastTerminalApps.contains(bundleId)
     }
 
-    @objc class func isMediumTerminalApp(_ bundleId: String?) -> Bool {
+    static func isMediumTerminalApp(_ bundleId: String?) -> Bool {
         mediumTerminalApps.contains(bundleId)
     }
 
-    @objc class func isSlowTerminalApp(_ bundleId: String?) -> Bool {
-        slowTerminalApps.contains(bundleId)
-    }
-
-    @objc class func isVSCodeFamilyApp(_ bundleId: String?) -> Bool {
+    static func isVSCodeFamilyApp(_ bundleId: String?) -> Bool {
         guard let normalized = normalizeBundleId(bundleId) else {
             return false
         }
         return vscodeFamilyApps.contains(normalized)
     }
 
-    @objc class func usesHybridBrowserEditorFix(_ bundleId: String?) -> Bool {
+    static func usesHybridBrowserEditorFix(_ bundleId: String?) -> Bool {
         hybridBrowserEditorApps.contains(bundleId)
     }
 
-    @objc class func isJetBrainsApp(_ bundleId: String?) -> Bool {
+    static func isJetBrainsApp(_ bundleId: String?) -> Bool {
         guard let normalized = normalizeBundleId(bundleId) else {
             return false
         }
         return normalized.hasPrefix("com.jetbrains.") || normalized == "com.google.android.studio"
     }
 
-    @objc class func isIDEApp(_ bundleId: String?) -> Bool {
+    static func isIDEApp(_ bundleId: String?) -> Bool {
         isVSCodeFamilyApp(bundleId) || isJetBrainsApp(bundleId)
     }
 
-    @objc class func containsTerminalKeyword(_ value: String?) -> Bool {
-        guard let normalized = value?.lowercased(), !normalized.isEmpty else {
+    /// Whether a name says that something is a terminal: "Terminal 1, zsh",
+    /// "Terminal tool window", "xterm-helper". The name of a file that is being
+    /// edited, "terminal.ts", does not.
+    static func namesTerminal(_ value: String?) -> Bool {
+        guard let value = value?.lowercased() else { return false }
+        return ["terminal", "xterm"].contains { word in
+            var rest = value[...]
+            while let range = rest.range(of: word) {
+                let isPartOfWord = range.lowerBound > value.startIndex && value[value.index(before: range.lowerBound)].isLetter
+                rest = value[range.upperBound...]
+                let isFile = rest.first == "." && rest.dropFirst().first?.isLetter == true && !rest.hasPrefix(".integrated")
+                if !isPartOfWord, !isFile { return true }
+            }
             return false
         }
-        for keyword in terminalKeywords where normalized.contains(keyword) {
-            return true
-        }
-        return false
     }
 
-    @objc class func containsClaudeCodeKeyword(_ value: String?) -> Bool {
+    static func containsClaudeCodeKeyword(_ value: String?) -> Bool {
         let tokens = normalizedSearchTokens(from: value)
         guard !tokens.isEmpty else {
             return false
@@ -886,35 +902,6 @@ final class PHTVAppDetectionService: NSObject {
         if tokens.contains("claude") || tokens.contains("claudecode") {
             return true
         }
-        return false
-    }
-
-    @objc(bundleIdMatchesAppSet:appSet:)
-    class func bundleIdMatchesAppSet(_ bundleId: String?, appSet: NSSet?) -> Bool {
-        guard let bundleId,
-              let appSet = appSet as? Set<AnyHashable> else {
-            return false
-        }
-
-        let normalizedBundleId = bundleId.lowercased()
-
-        if appSet.contains(bundleId as AnyHashable) || appSet.contains(normalizedBundleId as AnyHashable) {
-            return true
-        }
-
-        for patternAny in appSet {
-            guard let pattern = patternAny as? String else {
-                continue
-            }
-            let normalizedPattern = pattern.lowercased()
-            if normalizedPattern.hasSuffix("*") {
-                let prefix = String(normalizedPattern.dropLast())
-                if normalizedBundleId.hasPrefix(prefix) {
-                    return true
-                }
-            }
-        }
-
         return false
     }
 }

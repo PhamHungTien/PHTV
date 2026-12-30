@@ -2,7 +2,8 @@
 //  PHTVEventContextBridgeService.swift
 //  PHTV
 //
-//  Consolidates Accessibility and Spotlight helper calls.
+//  Follows Shift, Control, Option, Command and Fn: which of them are down, and
+//  whether one was pressed on its own.
 //  Created by Phạm Hùng Tiến on 2026.
 //  Copyright © 2026 Phạm Hùng Tiến. All rights reserved.
 //
@@ -31,119 +32,6 @@ final class PHTVModifierTransitionResultBox: NSObject {
 
 @objcMembers
 final class PHTVEventContextBridgeService: NSObject {
-    @objc(invalidateAccessibilityContextCaches)
-    class func invalidateAccessibilityContextCaches() {
-        PHTVAccessibilityService.invalidateContextDetectionCaches()
-    }
-
-    @objc(replaceFocusedTextViaAXWithBackspaceCount:insertText:verify:)
-    class func replaceFocusedTextViaAX(backspaceCount: Int32,
-                                       insertText: String?,
-                                       verify: Bool) -> Bool {
-        return PHTVAccessibilityService.replaceFocusedTextViaAX(Int(backspaceCount),
-                                                                insertText: insertText,
-                                                                verify: verify)
-    }
-
-    @objc(isFocusedElementAddressBarSkippingAccessibility:)
-    class func isFocusedElementAddressBar(skippingAccessibility skipAccessibility: Bool) -> Bool {
-        guard !skipAccessibility else {
-            return false
-        }
-        return PHTVAccessibilityService.isFocusedElementAddressBar()
-    }
-
-    @objc(isNotionCodeBlockSkippingAccessibility:)
-    class func isNotionCodeBlock(skippingAccessibility skipAccessibility: Bool) -> Bool {
-        guard !skipAccessibility else {
-            return false
-        }
-        return PHTVAccessibilityService.isNotionCodeBlock()
-    }
-
-    @objc(isZaloContextForBundleId:skipAccessibility:)
-    class func isZaloContext(forBundleId bundleId: String?, skipAccessibility: Bool) -> Bool {
-        if PHTVAppDetectionService.isZaloApp(bundleId) {
-            return true
-        }
-        guard !skipAccessibility else {
-            return false
-        }
-        return PHTVAccessibilityService.isZaloContext(forBundleId: bundleId)
-    }
-
-    @objc(isGoogleSheetsContextForBundleId:skipAccessibility:)
-    class func isGoogleSheetsContext(
-        forBundleId bundleId: String?,
-        skipAccessibility: Bool
-    ) -> Bool {
-        guard !skipAccessibility else {
-            return false
-        }
-        return PHTVAccessibilityService.isGoogleSheetsContext(forBundleId: bundleId)
-    }
-
-    @objc(handleSpotlightCacheInvalidationForType:keycode:flags:)
-    class func handleSpotlightCacheInvalidation(forType type: CGEventType,
-                                                keycode: UInt16,
-                                                flags: CGEventFlags) {
-        PHTVSpotlightDetectionService.handleSpotlightCacheInvalidation(type,
-                                                                       keycode: CGKeyCode(keycode),
-                                                                       flags: flags)
-    }
-
-    @objc(configureSyntheticKeyEventsWithKeyDown:keyUp:eventMarker:)
-    class func configureSyntheticKeyEvents(withKeyDown keyDown: CGEvent,
-                                           keyUp: CGEvent,
-                                           eventMarker: Int64) {
-        let keyboardType = PHTVEventRuntimeContextService.currentKeyboardTypeValue()
-        if keyboardType != 0 {
-            keyDown.setIntegerValueField(.keyboardEventKeyboardType, value: keyboardType)
-            keyUp.setIntegerValueField(.keyboardEventKeyboardType, value: keyboardType)
-        }
-
-        var normalizedFlags = keyDown.flags
-        normalizedFlags.insert(.maskNonCoalesced)
-        normalizedFlags.remove(.maskSecondaryFn)
-
-        keyDown.flags = normalizedFlags
-        keyUp.flags = normalizedFlags
-        keyDown.setIntegerValueField(.eventSourceUserData, value: eventMarker)
-        keyUp.setIntegerValueField(.eventSourceUserData, value: eventMarker)
-    }
-
-    @objc(prepareTargetContextAndConfigureRuntimeForEvent:skipAccessibility:spotlightCacheDurationMs:appCharacteristicsMaxAgeMs:)
-    class func prepareTargetContextAndConfigureRuntime(forEvent event: CGEvent,
-                                                       skipAccessibility: Bool,
-                                                       spotlightCacheDurationMs: UInt64,
-                                                       appCharacteristicsMaxAgeMs: UInt64) -> PHTVEventTargetContextBox {
-        let eventTargetPID = Int32(event.getIntegerValueField(.eventTargetUnixProcessID))
-        let targetContext = PHTVAppContextService.eventTargetContext(
-            forEventTargetPid: eventTargetPID,
-            skipAccessibility: skipAccessibility,
-            spotlightCacheDurationMs: spotlightCacheDurationMs,
-            appCharacteristicsMaxAgeMs: appCharacteristicsMaxAgeMs
-        )
-
-        let appCharacteristics = targetContext.appCharacteristics
-        let keyboardType = event.getIntegerValueField(.keyboardEventKeyboardType)
-        PHTVEventRuntimeContextService.configure(
-            from: targetContext,
-            appCharacteristics: appCharacteristics,
-            keyboardType: keyboardType
-        )
-
-        if targetContext.isCliTarget {
-            PHTVCliRuntimeStateService.applyProfile(targetContext.cliTimingProfile)
-            PHTVCliRuntimeStateService.updateSpeedFactor(forNowMachTime: mach_absolute_time())
-        } else {
-            PHTVCliRuntimeStateService.applyProfile(nil)
-            PHTVCliRuntimeStateService.resetSpeedState()
-        }
-
-        return targetContext
-    }
-
     @objc(handleModifierPressWithFlags:keyCode:restoreOnEscape:customEscapeKey:pauseKeyEnabled:pauseKeyCode:currentLanguage:switchHotkey:switchHotkey2:)
     class func handleModifierPress(withFlags flags: UInt64,
                                    keyCode: UInt16,
@@ -332,35 +220,16 @@ final class PHTVEventContextBridgeService: NSObject {
         }
     }
 
-    @objc(shouldPrimeUppercaseOnKeyDownWithFlags:keyCode:keyCharacter:isNavigationKey:skipAccessibility:uppercaseEnabled:uppercaseExcluded:)
-    class func shouldPrimeUppercaseOnKeyDown(withFlags flags: UInt64,
-                                             keyCode: UInt16,
-                                             keyCharacter: UInt16,
-                                             isNavigationKey: Bool,
-                                             skipAccessibility: Bool,
-                                             uppercaseEnabled: Int32,
-                                             uppercaseExcluded: Int32) -> Bool {
-        guard uppercaseEnabled != 0, uppercaseExcluded == 0 else {
-            return false
-        }
-
+    /// Whether this key can be the first one of a sentence, and nobody has
+    /// looked yet since the cursor moved.
+    static func shouldPrimeUppercaseOnKeyDown(
+        withFlags flags: UInt64, keyCode: UInt16, keyCharacter: UInt16, isNavigationKey: Bool
+    ) -> Bool {
         let transition = PHTVHotkeyService.uppercasePrimeTransition(
             forPending: PHTVModifierRuntimeStateService.pendingUppercasePrimeCheckValue(),
-            flags: flags,
-            keyCode: keyCode,
-            keyCharacter: keyCharacter,
-            isNavigationKey: isNavigationKey
-        )
+            flags: flags, keyCode: keyCode, keyCharacter: keyCharacter, isNavigationKey: isNavigationKey)
         PHTVModifierRuntimeStateService.setPendingUppercasePrimeCheckValue(transition.pending)
-
-        guard transition.shouldAttemptPrime else {
-            return false
-        }
-        return PHTVAccessibilityService.shouldPrimeUppercaseFromAX(
-            skipAccessibility: skipAccessibility,
-            uppercaseEnabled: uppercaseEnabled != 0,
-            uppercaseExcluded: uppercaseExcluded != 0
-        )
+        return transition.shouldAttemptPrime
     }
 
     @objc(hasOtherControlKeyWithFlags:)
@@ -372,192 +241,6 @@ final class PHTVEventContextBridgeService: NSObject {
                eventFlags.contains(.maskSecondaryFn) ||
                eventFlags.contains(.maskNumericPad) ||
                eventFlags.contains(.maskHelp)
-    }
-
-    @objc(applyDoNothingSyncStateTransitionForCodeTable:extCode:containsUnicodeCompound:)
-    class func applyDoNothingSyncStateTransition(forCodeTable codeTable: Int32,
-                                                 extCode: Int32,
-                                                 containsUnicodeCompound: Bool) -> Bool {
-        let hasSyncKey = !PHTVTypingSyncStateService.syncKeyIsEmpty()
-        let syncKeyBackValue = hasSyncKey ? PHTVTypingSyncStateService.syncKeyBackValue() : 0
-        let syncKeyAction = PHTVInputStrategyService.syncKeyAction(
-            forCodeTable: codeTable,
-            extCode: extCode,
-            hasSyncKey: hasSyncKey,
-            syncKeyBackValue: syncKeyBackValue,
-            containsUnicodeCompound: containsUnicodeCompound
-        )
-
-        guard let action = PHTVSyncKeyAction(rawValue: syncKeyAction) else {
-            return false
-        }
-
-        switch action {
-        case .none:
-            return false
-        case .clear:
-            PHTVTypingSyncStateService.clearSyncKey()
-            return false
-        case .popAndSendBackspace:
-            PHTVTypingSyncStateService.popSyncKeyIfAny()
-            return true
-        case .pop:
-            PHTVTypingSyncStateService.popSyncKeyIfAny()
-            return false
-        case .insertOne:
-            PHTVTypingSyncStateService.appendSyncKeyLength(1)
-            return false
-        }
-    }
-}
-
-@objcMembers
-final class PHTVEventRuntimeContextService: NSObject {
-    private struct RuntimeContextState {
-        var effectiveTargetBundleId: String?
-        var appCharacteristics: PHTVAppCharacteristicsBox?
-        var postToHIDTap = false
-        var postToSessionForCli = false
-        var cliTarget = false
-        /// One-event override: route synthetic output through the HID tap
-        /// without switching to the Spotlight/AX send strategy. Used for
-        /// editors that ignore tap-point deletions (Notion code blocks).
-        var forceHIDPost = false
-        var keyboardType: Int64 = 0
-        var pendingBackspaceCount: Int32 = 0
-        var eventTapProxyRaw: UInt64 = 0
-    }
-
-    private final class RuntimeContextStateBox: @unchecked Sendable {
-        private let lock = NSLock()
-        private var state = RuntimeContextState()
-
-        func withLock<T>(_ body: (inout RuntimeContextState) -> T) -> T {
-            lock.lock()
-            defer { lock.unlock() }
-            return body(&state)
-        }
-    }
-
-    private static let runtimeState = RuntimeContextStateBox()
-
-    @objc(configureFromTargetContext:appCharacteristics:keyboardType:)
-    class func configure(from targetContext: PHTVEventTargetContextBox,
-                         appCharacteristics contextCharacteristics: PHTVAppCharacteristicsBox,
-                         keyboardType eventKeyboardType: Int64) {
-        runtimeState.withLock { state in
-            state.effectiveTargetBundleId = targetContext.effectiveBundleId
-            state.appCharacteristics = contextCharacteristics
-            state.postToHIDTap = targetContext.postToHIDTap
-            state.cliTarget = targetContext.isCliTarget
-            state.postToSessionForCli = state.cliTarget
-            state.forceHIDPost = false
-            state.keyboardType = eventKeyboardType
-            state.pendingBackspaceCount = 0
-        }
-    }
-
-    @objc class func clearCliPostFlags() {
-        runtimeState.withLock { state in
-            state.postToSessionForCli = false
-            state.cliTarget = false
-            state.forceHIDPost = false
-        }
-    }
-
-    @objc(setForceHIDPost:)
-    class func setForceHIDPost(_ enabled: Bool) {
-        runtimeState.withLock { state in
-            state.forceHIDPost = enabled
-        }
-    }
-
-    @objc class func forceHIDPostEnabled() -> Bool {
-        runtimeState.withLock { state in
-            state.forceHIDPost
-        }
-    }
-
-    @objc class func appIsSpotlightLike() -> Bool {
-        runtimeState.withLock { state in
-            state.appCharacteristics?.isSpotlightLike ?? false
-        }
-    }
-
-    @objc class func appNeedsPrecomposedBatched() -> Bool {
-        runtimeState.withLock { state in
-            state.appCharacteristics?.needsPrecomposedBatched ?? false
-        }
-    }
-
-    @objc class func appNeedsStepByStep() -> Bool {
-        runtimeState.withLock { state in
-            state.appCharacteristics?.needsStepByStep ?? false
-        }
-    }
-
-    @objc class func appContainsUnicodeCompound() -> Bool {
-        runtimeState.withLock { state in
-            state.appCharacteristics?.containsUnicodeCompound ?? false
-        }
-    }
-
-    @objc class func postToHIDTapEnabled() -> Bool {
-        runtimeState.withLock { state in
-            state.postToHIDTap
-        }
-    }
-
-    @objc class func postToSessionForCliEnabled() -> Bool {
-        runtimeState.withLock { state in
-            state.postToSessionForCli
-        }
-    }
-
-    @objc class func isCliTargetEnabled() -> Bool {
-        runtimeState.withLock { state in
-            state.cliTarget
-        }
-    }
-
-    @objc class func effectiveTargetBundleIdValue() -> String? {
-        runtimeState.withLock { state in
-            state.effectiveTargetBundleId
-        }
-    }
-
-    @objc class func currentKeyboardTypeValue() -> Int64 {
-        runtimeState.withLock { state in
-            state.keyboardType
-        }
-    }
-
-    @objc(setPendingBackspaceCount:)
-    class func setPendingBackspaceCount(_ count: Int32) {
-        runtimeState.withLock { state in
-            state.pendingBackspaceCount = max(0, count)
-        }
-    }
-
-    @objc class func takePendingBackspaceCount() -> Int32 {
-        runtimeState.withLock { state in
-            let count = state.pendingBackspaceCount
-            state.pendingBackspaceCount = 0
-            return count
-        }
-    }
-
-    @objc(setEventTapProxyRawValue:)
-    class func setEventTapProxyRawValue(_ value: UInt64) {
-        runtimeState.withLock { state in
-            state.eventTapProxyRaw = value
-        }
-    }
-
-    @objc class func eventTapProxyRawValue() -> UInt64 {
-        runtimeState.withLock { state in
-            state.eventTapProxyRaw
-        }
     }
 }
 
@@ -607,12 +290,14 @@ final class PHTVModifierRuntimeStateService: NSObject {
         }
     }
 
-    @objc(applySessionResetTransition:)
-    class func applySessionResetTransition(_ transition: PHTVSessionResetTransitionBox) {
+    /// - Parameter keepsModifiers: a key that is down now was pressed before the
+    ///   word began, and its release is still to come.
+    static func startNewSession(pendingUppercasePrimeCheck: Bool, keepsModifiers: Bool) {
         runtimeState.withLock { state in
-            state.pendingUppercasePrimeCheck = transition.pendingUppercasePrimeCheck
-            state.lastFlags = transition.lastFlags
-            state.hasJustUsedHotKey = transition.hasJustUsedHotKey
+            state.pendingUppercasePrimeCheck = pendingUppercasePrimeCheck
+            guard !keepsModifiers else { return }
+            state.lastFlags = 0
+            state.hasJustUsedHotKey = false
         }
     }
 
@@ -756,86 +441,6 @@ final class PHTVModifierRuntimeStateService: NSObject {
     class func setKeyPressedWhileSingleModifierHeldValue(_ value: Bool) {
         runtimeState.withLock { state in
             state.keyPressedWhileSingleModifierHeld = value
-        }
-    }
-}
-
-@objcMembers
-final class PHTVTypingSyncStateService: NSObject {
-    private struct TypingSyncState {
-        var syncKey: [UInt16] = []
-    }
-
-    private final class TypingSyncStateBox: @unchecked Sendable {
-        private let lock = NSLock()
-        private var state = TypingSyncState()
-
-        func withLock<T>(_ body: (inout TypingSyncState) -> T) -> T {
-            lock.lock()
-            defer { lock.unlock() }
-            return body(&state)
-        }
-    }
-
-    private static let syncState = TypingSyncStateBox()
-
-    @objc(setupSyncKeyCapacity:)
-    class func setupSyncKeyCapacity(_ capacity: Int32) {
-        guard capacity > 0 else {
-            return
-        }
-        syncState.withLock { state in
-            state.syncKey.reserveCapacity(Int(capacity))
-        }
-    }
-
-    @objc class func clearSyncKey() {
-        syncState.withLock { state in
-            state.syncKey.removeAll(keepingCapacity: true)
-        }
-    }
-
-    @objc(appendSyncKeyLength:)
-    class func appendSyncKeyLength(_ length: Int32) {
-        guard length > 0 else {
-            return
-        }
-        syncState.withLock { state in
-            state.syncKey.append(UInt16(length))
-        }
-    }
-
-    @objc class func syncKeyIsEmpty() -> Bool {
-        syncState.withLock { state in
-            state.syncKey.isEmpty
-        }
-    }
-
-    @objc class func syncKeyBackValue() -> Int32 {
-        syncState.withLock { state in
-            Int32(state.syncKey.last ?? 0)
-        }
-    }
-
-    @objc class func popSyncKeyIfAny() {
-        syncState.withLock { state in
-            guard !state.syncKey.isEmpty else {
-                return
-            }
-            state.syncKey.removeLast()
-        }
-    }
-
-    @objc class func consumeSyncKeyOnBackspace() {
-        syncState.withLock { state in
-            guard let last = state.syncKey.last else {
-                return
-            }
-            if last > 1 {
-                state.syncKey[state.syncKey.count - 1] = last - 1
-            } else {
-                state.syncKey.removeLast()
-            }
         }
     }
 }
