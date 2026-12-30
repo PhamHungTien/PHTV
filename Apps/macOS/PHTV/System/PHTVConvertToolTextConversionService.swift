@@ -2,7 +2,7 @@
 //  PHTVConvertToolTextConversionService.swift
 //  PHTV
 //
-//  Converts text between code tables, capitals and spellings.
+//  Swift implementation of Convert Tool text conversion.
 //
 //  Made from OpenKey, © 2019 Mai Vũ Tuyên, GNU GPL v3
 //  (https://github.com/tuyenvm/OpenKey); rewritten in Swift and changed since.

@@ -10,11 +10,9 @@ dụng cho thành phần tương ứng.
 
 Engine của PHTV được làm từ mã của OpenKey: engine, bảng tiếng Việt, gõ tắt, chuyển
 Việt/Anh theo ứng dụng, chuyển mã và cách nhận, gửi phím trên macOS. Mã đó đã được
-viết lại từ C++ và Objective-C++ sang Swift, tách thành nhiều phần và sửa nhiều từ
-năm 2026. Tệp nào làm từ OpenKey thì đầu tệp ghi rõ. Các tệp chính:
+viết lại từ C++ và Objective-C++ sang Swift và sửa nhiều từ năm 2026. Tệp nào làm từ OpenKey thì đầu tệp ghi rõ. Các tệp chính:
 
-- `Apps/macOS/PHTV/Engine/PHTVVietnameseEngine*.swift` (trừ `+AsTyped` và `+Capitals`),
-  `PHTVVietnameseData.swift`, `PHTVMacroLookup.swift`
+- `Apps/macOS/PHTV/Engine/PHTVEngineCore.swift`, `PHTVVietnameseData.swift`
 - `Apps/macOS/PHTV/Input/PHTVEventCallbackService.swift`,
   `PHTVCharacterOutputService.swift`, `PHTVKeyEventSenderService.swift`
 - `Apps/macOS/PHTV/Context/PHTVSmartSwitchRuntimeService.swift`
@@ -26,8 +24,6 @@ cho phép kết hợp mã theo giấy phép đó với mã theo GNU AGPL v3, là
 
 **[UniKey](https://unikey.org/)** — Phạm Kim Long. PHTV tham khảo cách gõ Telex, VNI
 và quy tắc bỏ dấu mà UniKey đã làm cho quen thuộc.
-
-Engine hoạt động ra sao và phần nào là mới: [docs/ENGINE.md](docs/ENGINE.md).
 
 ## Runtime
 

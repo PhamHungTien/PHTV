@@ -43,7 +43,8 @@ private func phtvMacroLiveLog(_ message: String) {
         lastSystemReplacementsChangeToken = snapshot.systemChangeToken
 
         if macros.isEmpty {
-            PHTVEngineDataBridge.loadMacros([])
+            let emptyData = MacroStorage.engineBinaryData(from: [])
+            PHTVEngineDataBridge.initializeMacroMap(with: emptyData)
 
             if macroListData != nil && defaults.data(forKey: phtvDefaultsKeyMacroList) == nil {
                 phtvMacroLiveLog("macroList parse failed, backed up and reset")
@@ -51,7 +52,8 @@ private func phtvMacroLiveLog(_ message: String) {
                 phtvMacroLiveLog("macros cleared")
             }
         } else {
-            PHTVEngineDataBridge.loadMacros(macros)
+            let binaryData = MacroStorage.engineBinaryData(from: macros)
+            PHTVEngineDataBridge.initializeMacroMap(with: binaryData)
             let systemCount = max(0, macros.count - userMacros.count)
             phtvMacroLiveLog(
                 "macros synced: user=\(userMacros.count) system=\(systemCount) total=\(macros.count)"
@@ -95,7 +97,7 @@ private func phtvMacroLiveLog(_ message: String) {
         if let enBundlePath = Bundle.main.path(forResource: "en_dict", ofType: "bin") {
             if PHTVEngineDataBridge.initializeEnglishDictionary(atPath: enBundlePath) {
                 NSLog("[EnglishWordDetector] English dictionary loaded: %zu words",
-                      PHTVDictionaries.current.english?.wordCount ?? 0)
+                      PHTVEngineDataBridge.englishDictionarySize())
             } else {
                 NSLog("[EnglishWordDetector] Failed to load English dictionary")
             }
@@ -106,7 +108,7 @@ private func phtvMacroLiveLog(_ message: String) {
         if let viBundlePath = Bundle.main.path(forResource: "vi_dict", ofType: "bin") {
             if PHTVEngineDataBridge.initializeVietnameseDictionary(atPath: viBundlePath) {
                 NSLog("[EnglishWordDetector] Vietnamese dictionary loaded: %zu words",
-                      PHTVDictionaries.current.vietnamese?.wordCount ?? 0)
+                      PHTVEngineDataBridge.vietnameseDictionarySize())
             } else {
                 NSLog("[EnglishWordDetector] Failed to load Vietnamese dictionary")
             }
@@ -150,8 +152,8 @@ private func phtvMacroLiveLog(_ message: String) {
             let jsonData = try JSONSerialization.data(withJSONObject: words, options: [])
             PHTVEngineDataBridge.initializeCustomDictionary(withJSONData: jsonData)
             NSLog("[CustomDictionary] Loaded %zu English, %zu Vietnamese custom words",
-                  PHTVDictionaries.current.ownEnglishWords.count,
-                  PHTVDictionaries.current.ownVietnameseWords.count)
+                  PHTVEngineDataBridge.customEnglishWordCount(),
+                  PHTVEngineDataBridge.customVietnameseWordCount())
         } catch {
             PHTVEngineDataBridge.clearCustomDictionary()
             defaults.removeObject(forKey: phtvDefaultsKeyCustomDictionary)

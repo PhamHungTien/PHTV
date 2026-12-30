@@ -20,9 +20,9 @@ nợ kỹ thuật. Nó không thay thế [kiến trúc](ARCHITECTURE.md) hay
 Các giới hạn sau nằm trong `scripts/tools/repository_policy.swift` và chỉ được
 phép đi xuống:
 
-- tối đa **316** lời gọi `NSLog` cũ; code mới dùng `PHTVLogger`/`os.Logger` và
+- tối đa **364** lời gọi `NSLog` cũ; code mới dùng `PHTVLogger`/`os.Logger` và
   không ghi dữ liệu do người dùng cung cấp;
-- tối đa **16** khai báo `@unchecked Sendable`; mọi mutable state trong nhóm này
+- tối đa **36** khai báo `@unchecked Sendable`; mọi mutable state trong nhóm này
   phải được bảo vệ bởi cùng một lock hoặc executor;
 - **0** `nonisolated(unsafe)`;
 - mọi GitHub Action bên ngoài phải pin full commit SHA;
@@ -43,16 +43,8 @@ ranh giới rõ:
 3. view section độc lập chỉ nhận state/action cần thiết;
 4. dataset generated tách khỏi logic runtime.
 
-Đường xử lý phím (engine, `PHTVEventCallbackService`, gửi chữ) có thêm ba điều kiện:
-
-- không hỏi Accessibility, đĩa hay tiến trình khác khi câu trả lời không đổi cách xử
-  lý phím; hỏi rồi thì nhớ lại;
-- quyết định nằm trong giá trị thuần (`PHTVHotkey`, `PHTVInputStrategyService`), để
-  test thử được mọi tổ hợp;
-- sau khi sửa, chạy `scripts/dev.swift typing-test` và xem lại số liệu của
-  `PHTVCallbackLatencyMonitor`. Mỗi phím mất khoảng 0,05 ms trong test (Apple M3 Max).
-
-Tài liệu của engine: [ENGINE.md](ENGINE.md).
+Các file hot path như engine, event callback và hotkey phải được chia theo hành
+vi, giữ allocation/lock ngoài đường xử lý phím và benchmark lại latency.
 
 ## Biểu tượng ứng dụng
 

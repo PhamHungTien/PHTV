@@ -7,8 +7,8 @@ không đồng nghĩa đã tương tác thực tế với mọi phiên bản ứ
 
 | Nhóm | Trường hợp đại diện | Bằng chứng tự động | Kiểm tra thủ công trước release |
 | --- | --- | --- | --- |
-| Terminal/CLI | Terminal, iTerm2, Warp, terminal tích hợp trong VS Code, Cursor và JetBrains | `CliProfileServiceTests`, `CompatibilityProfileResolverTests`, `TypingPipelineTests` | Telex/VNI, Backspace, lệnh dài, Claude Code |
-| Trình soạn mã | VS Code và các bản làm từ nó, IntelliJ IDEA, Android Studio | Không coi editor là CLI; regression test cho profile | Không xuất hiện INSERT/DELETE, terminal tích hợp vẫn dùng CLI |
+| Terminal/CLI | Terminal, iTerm2, Warp, terminal tích hợp JetBrains | `CliProfileServiceTests`, `CompatibilityProfileResolverTests` | Telex/VNI, Backspace, lệnh dài, Claude Code |
+| JetBrains editor | IntelliJ IDEA, Android Studio | Không coi editor là CLI; regression test cho profile | Không xuất hiện INSERT/DELETE, terminal tích hợp vẫn dùng CLI |
 | TeXstudio | QEditor, bundle ID `texstudio` | `EngineRegressionTests/testIssue224*`, `TeXstudioUnicodeEventTests` | VNI `A44`, huỷ/đổi dấu liên tiếp, Unicode tổ hợp, macro và nội dung trước con trỏ |
 | Notion | App native, Firefox, Chrome/Safari | `NotionCodeBlockPolicyTests`, strategy tests | Văn bản thường và code block, URL workspace thật |
 | Chat/Electron | Zalo, Microsoft Teams, Slack, Discord | Text Replacement/strategy/profile tests | Chat, search box, macro ngắn và Unicode dài |
@@ -36,23 +36,6 @@ Mỗi bản release cần lấy mẫu các tổ hợp sau:
 - Khôi phục từ: tắt, Chỉ tiếng Anh và Không phải tiếng Việt. Thử `dudowjc` →
   `được`, `truowfng`/`truowngf` → `trường`, `Erling Haaland`, Space/dấu câu;
   `yesterday`, `window` hiện đúng từng phím, `card` rồi Backspace là `cả`.
-
-## PHTV hỏi ứng dụng khi nào
-
-Từ 3.7.26, phím thường không phải chờ Accessibility của ứng dụng nào. PHTV chỉ hỏi
-khi câu trả lời đổi cách sửa chữ, và nhớ câu trả lời tới khi con trỏ có thể đã đi nơi
-khác:
-
-| Hỏi gì | Ở đâu | Vì sao |
-| --- | --- | --- |
-| Đây có phải thanh địa chỉ không | trình duyệt, chỉ khi sắp xoá chữ | trình duyệt điền tiếp địa chỉ, Backspace đầu tiên xoá phần đó thay vì chữ |
-| Đang ở terminal hay ở mã | VS Code và các bản làm từ nó, JetBrains, Xcode… | terminal cần nhịp gửi riêng, còn editor coi nhịp đó là INSERT/DELETE |
-| Có phải Claude Code không | terminal | nó vẽ lại dòng nhập sau mỗi phím |
-| Có phải code block, bảng tính không | Notion, Google Sheets | ô đó làm rơi phím xoá đến nhanh |
-
-Terminal nằm trong một **trang web** được coi như mọi ô nhập khác của trang. Ứng dụng
-trả lời Accessibility chậm (DaVinci Resolve, máy ảo) không bao giờ bị hỏi khi phím
-đang chờ.
 
 ## Bộ gõ tiếng Việt của macOS
 

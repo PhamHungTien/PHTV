@@ -89,7 +89,7 @@ final class NativeTextReplacementTypingTests: XCTestCase {
     // MARK: - Helpers
 
     private func loadMacros(_ macros: [MacroItem]) {
-        PHTVEngineDataBridge.loadMacros(macros)
+        PHTVEngineDataBridge.initializeMacroMap(with: MacroStorage.engineBinaryData(from: macros))
     }
 
     /// Feeds `text` key by key and applies each engine decision the way the
@@ -98,7 +98,7 @@ final class NativeTextReplacementTypingTests: XCTestCase {
     private func screen(afterTyping text: String) -> String {
         // A local engine keeps the keystroke sequence atomic in app-hosted tests.
         let engine = PHTVVietnameseEngine()
-        engine.readSettings()
+        engine.refreshRuntimeLayoutSnapshot()
         engine.startNewSession()
         var screen: [Character] = []
 

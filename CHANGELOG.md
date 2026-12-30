@@ -7,65 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.7.26] - 2026-12-31
+## [3.7.27] - 2026-12-31
 
-Từ tiếng Anh không còn hiện sai dấu lúc đang gõ. Cả bộ máy gõ và đường đi của
-một phím cũng được viết lại cho gọn, nhanh và ít lỗi hơn. Cách gõ tiếng Việt giữ
-nguyên, đã so lại từng chữ với bản cũ trên toàn bộ từ điển.
-
-**Từ tiếng Anh**
+Bản này giữ nguyên cách nhận phím của 3.7.25 và chỉ sửa phần từ tiếng Anh. Nếu
+bạn đã lên 3.7.26, hãy cập nhật.
 
 - Từ tiếng Anh hiện đúng như bạn gõ ngay từ lúc gõ (#249). Trước đây "yesterday"
   hiện "yếtrday" cho tới khi bấm dấu cách.
 - Lỡ tay một phím thì bấm Backspace, từ trở lại như trước phím đó: "card" bớt "d"
   là "cả".
-- Từ có số ở cuối như "work1" không còn mất số khi được trả lại.
-- Lựa chọn trả lại từ sai chính tả giờ có tác dụng cả ở dấu câu, không chỉ ở dấu
-  cách.
+- "sương", "sườn", "sưởi" gõ được cả khi bấm "w" trước.
+- Đang bật gõ tắt mà gõ liền hơn 32 chữ không còn làm PHTV tắt đột ngột.
+- Trang **Thông tin** ghi rõ bộ máy gõ của PHTV được làm từ OpenKey của Mai Vũ
+  Tuyên, theo cách gõ của UniKey.
 
-**Gõ**
+## [3.7.26] - 2026-12-31
 
-- Shift + Return, Shift + Tab hay Option + mũi tên ngay sau một từ vừa được sửa
-  giờ giữ đúng tác dụng. Trước đây Shift + Return để xuống dòng có thể gửi luôn
-  tin nhắn.
-- Đang giữ phím tạm tắt tiếng Việt: chữ hoa và dấu câu ra đúng, Option + mũi tên
-  nhảy cả từ như thường. Dùng một phím cho cả việc này và việc trả lại chữ đã gõ
-  thì tiếng Việt không còn bị tắt luôn.
-- Caps Lock không còn biến số và dấu câu thành ký tự của Shift.
-- Phím tắt có Command hay Control cùng dấu câu không còn làm bung gõ tắt hoặc đổi
-  từ vừa gõ.
-- Gõ dấu được ngay sau dấu ngoặc. ESC trả lại đúng chữ hoa và số.
-- Viết hoa đầu câu nhận ra câu mới cả sau khi bấm chuột vào cuối đoạn, và sau dấu
-  ngoặc kép đóng.
-- Bàn phím không phải US (Pháp, Đức…): dấu câu ra đúng ký tự.
-- Bảng mã TCVN3, VNI Windows và Unicode tổ hợp: xoá đúng số chữ sau khi một từ
-  được trả lại, kể cả trong Terminal.
-
-**Gõ tắt**
-
-- Gõ tắt lấy nội dung clipboard dán ra được trở lại. Bộ đếm không còn nhảy hai số
-  một lần, nội dung ngẫu nhiên không còn bị cắt.
-- Ứng dụng tắt gõ tắt có hiệu lực ngay từ phím đầu tiên.
-
-**Phím tắt của PHTV**
-
-- Phím tắt chỉ gồm một phím (như Option) chỉ chạy khi bạn bấm riêng phím đó,
-  không còn chạy khi nó là một phần của phím tắt khác.
-- Chọn "Command phải" để mở PHTV Picker thì chỉ phím bên phải mở, kể cả sau khi
-  khởi động lại.
-
-**Nhanh hơn**
-
-- Phím thường không còn phải chờ ứng dụng đang mở. Trước đây ở nhiều ứng dụng,
-  mỗi phím PHTV hỏi ứng dụng tới vài chục lần, nên ứng dụng bận là chữ ra chậm.
-- Từ điển được đọc sẵn khi mở PHTV, không còn đọc dần lúc bạn đang gõ.
-
-**Mã nguồn và tài liệu**
-
-- Ghi rõ bộ máy gõ của PHTV được làm từ OpenKey của Mai Vũ Tuyên, trong mã nguồn,
-  tài liệu và trang **Thông tin** của ứng dụng.
-- Tài liệu mới về bộ máy gõ (`docs/ENGINE.md`), tài liệu kiến trúc và kiểm thử được
-  viết lại theo mã hiện tại.
+Bản này đã được thu hồi ít phút sau khi phát hành: gõ chậm hơn, và gõ sai sau khi
+đóng Spotlight. Hãy dùng 3.7.27.
 
 ## [3.7.25] - 2026-12-28
 

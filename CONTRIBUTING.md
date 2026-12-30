@@ -104,10 +104,6 @@ PHTV/
 └── README.md
 ```
 
-Bắt đầu từ [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Sửa cách gõ thì đọc thêm
-[docs/ENGINE.md](docs/ENGINE.md): engine được làm từ OpenKey, và tài liệu này nói rõ
-trạng thái, đường đi của phím, từ điển cùng những gì phải so lại sau khi sửa.
-
 ### Build và Test
 
 > **Yêu cầu**: macOS 14.0+ và Xcode phiên bản mới nhất. Bản chạy thật cần đúng một quyền cho bundle đang test: **System & App Protection Override** trên macOS 27.3 trở lên, **Device Control and Data Access** trên macOS 27.0–27.2, hoặc **Trợ năng** trên macOS cũ hơn. Readiness nội bộ còn yêu cầu Accessibility/AX được tin cậy, tap của default session đang hoạt động và production tap đang được bật.
@@ -126,14 +122,11 @@ scripts/dev.swift build
 # Run all XCTest tests
 scripts/dev.swift test
 
-# Run the tests of the typing engine
+# Run engine regression tests
 scripts/dev.swift engine-test
 
-# Run the tests of the shortcuts
+# Run hotkey smoke tests
 scripts/dev.swift hotkey-test
-
-# Type into pretend apps, through the whole path of a key
-scripts/dev.swift typing-test
 
 # Validate appcasts, privacy manifest và release metadata
 scripts/dev.swift metadata-check
@@ -185,8 +178,6 @@ scripts/dev.swift clean
 - Tên class và struct: `PascalCase`
 - Tên hằng số: `camelCase` hoặc `UPPER_CASE`
 - Viết comment cho các hàm public
-- Tệp có mã lấy từ dự án khác phải ghi nguồn, tác giả và giấy phép ở đầu tệp, và có
-  tên trong `THIRD_PARTY_NOTICES.md`
 - Mọi `@unchecked Sendable` phải giải thích lock/executor bảo vệ mutable state
 - Cập nhật `THIRD_PARTY_NOTICES.md` và privacy docs khi thêm dependency/dịch vụ mạng
 - Khi thêm cài đặt hoặc dữ liệu lưu trữ, rà soát phạm vi backup và cập nhật

@@ -25,7 +25,7 @@ extension PHTVStandInTypist.World {
             }
         },
         frontPID: { NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0 },
-        windowTitle: { PHTVFocusedPlace.windowTitle },
+        windowTitle: { PHTVAccessibilityService.focusedWindowTitleForFrontmostAppValue() },
         place: { PHTVTypingPlaceInspector.look() },
         keys: {
             PHTVStandInTypist.KeyClock(

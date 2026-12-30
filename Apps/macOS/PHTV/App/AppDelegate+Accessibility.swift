@@ -227,8 +227,7 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
 
         accessibilityMonitorTask = Task { @MainActor [weak self] in
             while let self, !Task.isCancelled {
-                // The tolerance lets macOS wake for several timers at once.
-                try? await Task.sleep(for: .seconds(interval), tolerance: .seconds(interval / 4))
+                try? await Task.sleep(for: .seconds(interval))
                 guard !Task.isCancelled else { break }
                 self.checkAccessibilityStatus()
             }
@@ -260,7 +259,7 @@ private nonisolated func phtvAttemptTCCRepairInBackground() async -> (fixed: Boo
 
         healthCheckTask = Task { @MainActor [weak self] in
             while let self, !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(2), tolerance: .milliseconds(500))
+                try? await Task.sleep(for: .seconds(2))
                 guard !Task.isCancelled else { break }
                 self.runHealthCheck()
             }

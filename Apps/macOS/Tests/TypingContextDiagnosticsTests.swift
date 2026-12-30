@@ -42,18 +42,24 @@ final class TypingContextDiagnosticsTests: XCTestCase {
     }
 
     func testFixNames() {
-        func fix(_ preparation: PHTVInputStrategyService.Preparation, spotlight: Bool = false, addressBar: Bool = false,
-                 sheets: Bool = false, delayMs: Int = 0) -> String {
-            PHTVTypingContextDiagnostics.fixDescription(
-                isSpotlight: spotlight, preparation: preparation, isAddressBar: addressBar, isGoogleSheets: sheets,
-                pacedDelayMs: delayMs)
-        }
-        XCTAssertEqual(fix(.placeholder, addressBar: true), "placeholder (address bar)")
-        XCTAssertEqual(fix(.placeholder, sheets: true), "placeholder (Google Sheets)")
-        XCTAssertEqual(fix(.placeholder), "placeholder (app)")
-        XCTAssertEqual(fix(.selectingLastLetter), "select + Backspace")
-        XCTAssertEqual(fix(.none), "Backspace")
-        XCTAssertEqual(fix(.none, delayMs: 40), "Backspace, 40 ms apart")
-        XCTAssertEqual(fix(.placeholder, spotlight: true, delayMs: 40), "Accessibility")
+        let placeholder = PHTVBackspaceAdjustmentAction.sendEmptyCharacter.rawValue
+        XCTAssertEqual(PHTVTypingContextDiagnostics.fixDescription(
+            spotlightTarget: false, adjustmentAction: placeholder, addressBar: true, googleSheets: false),
+            "placeholder (address bar)")
+        XCTAssertEqual(PHTVTypingContextDiagnostics.fixDescription(
+            spotlightTarget: false, adjustmentAction: placeholder, addressBar: false, googleSheets: false),
+            "placeholder (app)")
+        XCTAssertEqual(PHTVTypingContextDiagnostics.fixDescription(
+            spotlightTarget: false, adjustmentAction: PHTVBackspaceAdjustmentAction.none.rawValue,
+            addressBar: false, googleSheets: false), "Backspace")
+        XCTAssertEqual(PHTVTypingContextDiagnostics.fixDescription(
+            spotlightTarget: true, adjustmentAction: placeholder, addressBar: false, googleSheets: false),
+            "Accessibility")
+        XCTAssertEqual(PHTVTypingContextDiagnostics.fixDescription(
+            spotlightTarget: false, adjustmentAction: PHTVBackspaceAdjustmentAction.none.rawValue,
+            addressBar: false, googleSheets: false, pacedDelayMs: 40), "Backspace, 40 ms apart")
+        XCTAssertEqual(PHTVTypingContextDiagnostics.fixDescription(
+            spotlightTarget: true, adjustmentAction: placeholder, addressBar: false, googleSheets: false,
+            pacedDelayMs: 40), "Accessibility")
     }
 }

@@ -55,24 +55,32 @@ final class CliProfileServiceTests: XCTestCase {
         )
     }
 
-    func testTheNextKeyWaitsForTheLongestBlock() {
-        defer { PHTVCliRuntimeStateService.applyProfile(nil) }
+    func testRawCliPassThroughSchedulesSettleBlock() {
         PHTVCliRuntimeStateService.applyProfile(PHTVCliProfileService.profile(forCode: 3))
+        PHTVCliRuntimeStateService.resetSpeedState()
+
         let now = mach_absolute_time()
-        XCTAssertEqual(PHTVCliRuntimeStateService.remainingBlockMicroseconds(forNowMachTime: now), 0)
-        PHTVCliRuntimeStateService.scheduleBlock(forMicroseconds: 42_000, nowMachTime: now)
-        PHTVCliRuntimeStateService.scheduleBlock(forMicroseconds: 20_000, nowMachTime: now)
-        XCTAssertTrue((41_000...43_000).contains(PHTVCliRuntimeStateService.remainingBlockMicroseconds(forNowMachTime: now)))
+        PHTVCliRuntimeStateService.scheduleRawKeyPassThroughBlock(nowMachTime: now)
+
+        let remainingUs = PHTVCliRuntimeStateService.remainingBlockMicroseconds(forNowMachTime: now)
+        XCTAssertGreaterThanOrEqual(remainingUs, UInt64(42_000))
+        XCTAssertLessThanOrEqual(remainingUs, UInt64(43_000))
+
         PHTVCliRuntimeStateService.applyProfile(nil)
-        XCTAssertEqual(PHTVCliRuntimeStateService.remainingBlockMicroseconds(forNowMachTime: now), 0)
     }
 
-    func testFasterTypingMakesPHTVSlowerAtOnceAndFasterAgainStepByStep() {
-        XCTAssertEqual(PHTVCliProfileService.nextSpeedFactor(gapUs: 15_000, current: 1), 2.1)
-        XCTAssertEqual(PHTVCliProfileService.nextSpeedFactor(gapUs: 40_000, current: 1), 1.3)
-        let slower = PHTVCliProfileService.nextSpeedFactor(gapUs: 200_000, current: 2.1)
-        XCTAssertTrue((1.7...1.8).contains(slower))
-        XCTAssertEqual(PHTVCliProfileService.nextSpeedFactor(gapUs: 200_000, current: 1), 1)
+    func testFastRawCliPassThroughUsesProfileWaitDelay() {
+        PHTVCliRuntimeStateService.applyProfile(PHTVCliProfileService.profile(forCode: 2))
+        PHTVCliRuntimeStateService.resetSpeedState()
+
+        let now = mach_absolute_time()
+        PHTVCliRuntimeStateService.scheduleRawKeyPassThroughBlock(nowMachTime: now)
+
+        let remainingUs = PHTVCliRuntimeStateService.remainingBlockMicroseconds(forNowMachTime: now)
+        XCTAssertGreaterThanOrEqual(remainingUs, UInt64(25_000))
+        XCTAssertLessThanOrEqual(remainingUs, UInt64(26_000))
+
+        PHTVCliRuntimeStateService.applyProfile(nil)
     }
 
     func testFastTerminalProfileUsesStableDelays() {

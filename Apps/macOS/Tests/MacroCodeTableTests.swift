@@ -136,12 +136,12 @@ final class MacroCodeTableTests: XCTestCase {
             PHTVEngineRuntimeFacade.configureMacroTarget(bundleIdentifier: nil)
         }
         PHTVEngineRuntimeFacade.configureMacroTarget(bundleIdentifier: "com.apple.TextEdit")
-        engineHandleEnglishMode(.keyDown, KEY_Z, false, false)
-        engineHandleEnglishMode(.keyDown, KEY_Z, false, false)
+        engineHandleEnglishMode(0, KEY_Z, 0, 0)
+        engineHandleEnglishMode(0, KEY_Z, 0, 0)
         PHTVEngineRuntimeFacade.configureMacroTarget(bundleIdentifier: "com.example.Editor")
         PHTVEngineRuntimeFacade.configureMacroTarget(bundleIdentifier: "com.apple.TextEdit")
-        engineHandleEnglishMode(.keyDown, KEY_SPACE, false, false)
-        XCTAssertNotEqual(engineHookCode(), EngineSignalCode.replaceMacro)
+        engineHandleEnglishMode(0, KEY_SPACE, 0, 0)
+        XCTAssertNotEqual(PHTVEngineRuntimeFacade.engineDataCode(), EngineSignalCode.replaceMacro)
         PHTVEngineRuntimeFacade.setUseMacro(0)
         XCTAssertFalse(typedTokenTriggersMacro("zz"))
     }
@@ -149,7 +149,8 @@ final class MacroCodeTableTests: XCTestCase {
     // MARK: - Helpers
 
     private func loadMacros(_ macros: [MacroItem]) {
-        PHTVEngineDataBridge.loadMacros(macros)
+        let data = MacroStorage.engineBinaryData(from: macros)
+        PHTVEngineDataBridge.initializeMacroMap(with: data)
     }
 
     private func nativeKeyCodes(for token: String) -> [UInt32] {
@@ -160,7 +161,10 @@ final class MacroCodeTableTests: XCTestCase {
     }
 
     private func nativePrefixMatches(_ token: String) -> Bool {
-        PHTVMacroLookup.beginsTextReplacement(nativeKeyCodes(for: token), codeTable: PHTVEngineRuntimeFacade.currentCodeTable())
+        let candidate = nativeKeyCodes(for: token)
+        return candidate.withUnsafeBufferPointer { buffer in
+            phtvHasNativeTextReplacementPrefix(buffer.baseAddress, Int32(buffer.count)) != 0
+        }
     }
 
     private func legacyNativePrefixMatch(
@@ -213,7 +217,7 @@ final class MacroCodeTableTests: XCTestCase {
         // process singleton. A local engine keeps this fixture's keystroke
         // sequence atomic while exercising the same runtime macro map.
         let engine = PHTVVietnameseEngine()
-        engine.readSettings()
+        engine.refreshRuntimeLayoutSnapshot()
         engine.startNewSession()
         for ch in token {
             engine.vKeyHandleEvent(
@@ -562,22 +566,34 @@ final class MacroCodeTableTests: XCTestCase {
     }
 
     func testNativeTextReplacementPrefixIndexSupportsConcurrentReloadAndLookup() {
-        let macrosA = [MacroItem(shortcut: "alpha", expansion: "A", snippetType: .systemTextReplacement)]
-        let macrosB = [MacroItem(shortcut: "beta", expansion: "B", snippetType: .systemTextReplacement)]
+        let dataA = MacroStorage.engineBinaryData(from: [
+            MacroItem(shortcut: "alpha", expansion: "A", snippetType: .systemTextReplacement)
+        ])
+        let dataB = MacroStorage.engineBinaryData(from: [
+            MacroItem(shortcut: "beta", expansion: "B", snippetType: .systemTextReplacement)
+        ])
         let candidateA = nativeKeyCodes(for: "a")
         let candidateB = nativeKeyCodes(for: "b")
 
         DispatchQueue.concurrentPerform(iterations: 8) { worker in
             for iteration in 0..<200 {
                 if worker == 0 {
-                    PHTVEngineDataBridge.loadMacros(iteration.isMultiple(of: 2) ? macrosA : macrosB)
+                    PHTVEngineDataBridge.initializeMacroMap(
+                        with: iteration.isMultiple(of: 2) ? dataA : dataB
+                    )
                 } else {
-                    _ = PHTVMacroLookup.beginsTextReplacement(iteration.isMultiple(of: 2) ? candidateA : candidateB, codeTable: 0)
+                    let candidate = iteration.isMultiple(of: 2) ? candidateA : candidateB
+                    _ = candidate.withUnsafeBufferPointer { buffer in
+                        phtvHasNativeTextReplacementPrefix(
+                            buffer.baseAddress,
+                            Int32(buffer.count)
+                        )
+                    }
                 }
             }
         }
 
-        PHTVEngineDataBridge.loadMacros(macrosB)
+        PHTVEngineDataBridge.initializeMacroMap(with: dataB)
         XCTAssertFalse(nativePrefixMatches("a"))
         XCTAssertTrue(nativePrefixMatches("b"))
     }

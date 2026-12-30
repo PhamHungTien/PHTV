@@ -214,6 +214,10 @@ jobs:
             --appcast docs/appcast.xml \
             --appcast docs/appcast-intel.xml)
 
+          # 3.7.26 was withdrawn and is not in the appcasts, but its build
+          # number is on the Macs that updated in time: 362 is taken.
+          [ "$PREVIOUS_BUILD" -ge 362 ] || PREVIOUS_BUILD=362
+
           BUILD_NUMBER=$((PREVIOUS_BUILD + 1))
           echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
           echo "✅ Previous build: $PREVIOUS_BUILD"

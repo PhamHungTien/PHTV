@@ -2,7 +2,7 @@
 //  PHTVKeyEventSenderService.swift
 //  PHTV
 //
-//  Makes key events and posts them to the app that gets the keys.
+//  Swift implementation of keyboard event sending helpers.
 //
 //  Made from OpenKey, © 2019 Mai Vũ Tuyên, GNU GPL v3
 //  (https://github.com/tuyenvm/OpenKey); rewritten in Swift and changed since.
@@ -13,346 +13,486 @@ import CoreGraphics
 import Foundation
 import os
 
-/// A key the user pressed that has to reach the app after PHTV changed the text
-/// before it.
-struct PHTVPressedKey {
-    /// The key, and its place on a US keyboard, which is what the engine knows.
-    let code: CGKeyCode
-    let engineCode: CGKeyCode
-    let flags: CGEventFlags
-    /// What it writes. Nil for Return, Tab or an arrow, and for a shortcut.
-    let character: UInt16?
+@objc(PHTVKeyEventSenderService)
+class PHTVKeyEventSenderService: NSObject {
 
-    init(_ event: CGEvent, engineCode: CGKeyCode, flags: CGEventFlags) {
-        code = CGKeyCode(event.getIntegerValueField(.keyboardEventKeycode))
-        self.engineCode = engineCode
-        self.flags = flags
-        character = Self.character(of: event, engineCode: engineCode, flags: flags)
+    // MARK: - Event source
+
+    private final class EventSourceStateBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var sharedEventSource: CGEventSource?
+
+        func set(_ source: CGEventSource?) {
+            lock.lock()
+            sharedEventSource = source
+            lock.unlock()
+        }
+
+        func get() -> CGEventSource? {
+            lock.lock()
+            let source = sharedEventSource
+            lock.unlock()
+            return source
+        }
     }
 
-    /// The flags of a key for the engine. Caps Lock leaves signs and digits as
-    /// they are.
-    static func isShifted(_ code: CGKeyCode, flags: CGEventFlags) -> Bool {
-        flags.contains(.maskShift) || flags.contains(.maskAlphaShift) && isLetterKey(code)
+    private static let eventSourceState = EventSourceStateBox()
+
+    @objc class func initializeEventSource() {
+        eventSourceState.set(CGEventSource(stateID: .privateState))
     }
 
-    private static func character(of event: CGEvent, engineCode: CGKeyCode, flags: CGEventFlags) -> UInt16? {
-        guard !flags.hasOtherModifier else { return nil }
-        let character = EngineMacroKeyMap.character(
-            for: UInt32(engineCode) | (isShifted(engineCode, flags: flags) ? EngineBitMask.caps : 0))
-        guard character != 0 else { return nil }
-        // Letters are those of the engine. Signs are on other keys on other
-        // keyboards.
-        return isLetterKey(engineCode) ? character : ownCharacter(of: event) ?? character
-    }
+    private static var eventSource: CGEventSource? { eventSourceState.get() }
 
-    /// What the event itself writes, whatever keyboard it comes from.
-    static func ownCharacter(of event: CGEvent) -> UInt16? {
-        var length = 0
-        var units = [UniChar](repeating: 0, count: 4)
-        event.keyboardGetUnicodeString(maxStringLength: units.count, actualStringLength: &length, unicodeString: &units)
-        return length == 1 && units[0] >= 0x20 && units[0] != 0x7F ? units[0] : nil
-    }
-}
-
-enum PHTVKeyEventSenderService {
-    // MARK: - The app that gets the keys
-
-    /// How events reach the app at hand. Set before anything is sent there.
-    struct Target: Sendable {
-        var app = PHTVCompatibilityProfileResolver.resolve(forBundleId: nil)
-        var keyboardType: Int64 = 0
-        /// Goes in at the lowest level for once, see `isNotionCodeBlock`.
-        var postsToHIDTap = false
-        fileprivate var tapProxy: UInt = 0
-    }
-
-    private static let current = OSAllocatedUnfairLock(initialState: Target())
-
-    static var target: Target { current.withLock { $0 } }
-
-    static func use(_ target: PHTVKeyTarget, for event: CGEvent, proxy: CGEventTapProxy) {
-        let next = Target(
-            app: target.app, keyboardType: event.getIntegerValueField(.keyboardEventKeyboardType),
-            tapProxy: UInt(bitPattern: UnsafeRawPointer(proxy)))
-        current.withLock { $0 = next }
-        PHTVCliRuntimeStateService.applyProfile(target.app.cliProfileCode.map(PHTVCliProfileService.profile(forCode:)))
-        if !target.app.isCliTarget { PHTVCliRuntimeStateService.resetSpeedState() }
-    }
-
-    static func postToHIDTapOnce() { current.withLock { $0.postsToHIDTap = true } }
-
-    // MARK: - Posting
-
-    /// A source of its own: keys the user holds down do not change what PHTV
-    /// types.
-    private static let source = OSAllocatedUnfairLock<CGEventSource?>(uncheckedState: nil)
-
-    static func initializeEventSource() {
-        source.withLockUnchecked { $0 = CGEventSource(stateID: .privateState) }
-    }
+    // MARK: - Core event dispatch
 
     #if PHTV_TEST_HOST
     /// Takes the events of a test instead of the app in front.
     static let testReceiver = OSAllocatedUnfairLock<((CGEvent) -> Void)?>(uncheckedState: nil)
     #endif
 
-    private static func post(_ event: CGEvent) {
+    @objc class func postSyntheticEvent(_ event: CGEvent) {
+        event.setIntegerValueField(.eventSourceUserData, value: EventSourceMarker.phtv)
         #if PHTV_TEST_HOST
-        if let receive = testReceiver.withLockUnchecked({ $0 }) { return receive(event) }
+        if let receive = testReceiver.withLockUnchecked({ $0 }) {
+            receive(event)
+            return
+        }
         #endif
-        let target = target
-        if target.app.shouldPostToHIDTap || target.postsToHIDTap {
+        if PHTVEventRuntimeContextService.postToHIDTapEnabled() ||
+           PHTVEventRuntimeContextService.forceHIDPostEnabled() {
             event.post(tap: .cghidEventTap)
-        } else if !target.app.isCliTarget, let proxy = OpaquePointer(bitPattern: target.tapProxy) {
-            // In order with the keys of the user.
-            event.tapPostEvent(proxy)
-        } else {
+        } else if PHTVEventRuntimeContextService.postToSessionForCliEnabled() {
             event.post(tap: .cgSessionEventTap)
-        }
-    }
-
-    /// A key that goes down and up again.
-    private static func events(
-        _ key: CGKeyCode, adding flags: CGEventFlags, writing text: ArraySlice<UInt16>?, source: CGEventSource
-    ) -> (down: CGEvent, up: CGEvent)? {
-        guard let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),
-              let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false) else { return nil }
-        let flags = modifiers(of: down, adding: flags)
-        let keyboardType = target.keyboardType
-        for event in [down, up] {
-            event.flags = flags
-            event.setIntegerValueField(.eventSourceUserData, value: EventSourceMarker.phtv)
-            if keyboardType != 0 { event.setIntegerValueField(.keyboardEventKeyboardType, value: keyboardType) }
-            text?.withUnsafeBufferPointer { units in
-                event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units.baseAddress)
+        } else {
+            let proxyRaw = PHTVEventRuntimeContextService.eventTapProxyRawValue()
+            let proxy = UnsafeMutableRawPointer(bitPattern: UInt(proxyRaw)).map { OpaquePointer($0) }
+            if let proxy {
+                event.tapPostEvent(proxy)
+            } else {
+                event.post(tap: .cgSessionEventTap)
             }
         }
-        return (down, up)
     }
 
-    /// The modifiers of a new event are those asked for and no others. A source
-    /// goes on with those of the last key it posted: after Option and an arrow,
-    /// the next Backspace would delete a whole word.
-    static func modifiers(of event: CGEvent, adding flags: CGEventFlags) -> CGEventFlags {
-        event.flags.intersection(.maskNumericPad).union(flags).union(.maskNonCoalesced)
+    // MARK: - Sync key helpers
+
+    @objc class func insertKeyLength(_ len: Int32) {
+        PHTVTypingSyncStateService.appendSyncKeyLength(len)
     }
 
-    private static func press(_ key: CGKeyCode, adding flags: CGEventFlags = []) {
-        // For the same reason a key with modifiers has a source to itself.
-        guard let source = flags.isEmpty ? source.withLockUnchecked({ $0 }) : CGEventSource(stateID: .privateState),
-              let events = events(key, adding: flags, writing: nil, source: source) else { return }
-        post(events.down)
-        post(events.up)
+    @objc class func consumeSyncKeyOnBackspace() {
+        guard EngineInputClassification.isDoubleCodeTable(PHTVEngineRuntimeFacade.currentCodeTable()) else { return }
+        PHTVTypingSyncStateService.consumeSyncKeyOnBackspace()
     }
 
-    /// The events that write a text. TeXstudio takes no more than one character
-    /// each: the text in one piece would be lost after the old one is deleted
-    /// (issue #224).
-    static func textEvents(_ text: [UInt16], source: CGEventSource, bundleId: String?) -> [(down: CGEvent, up: CGEvent)] {
-        let length = PHTVAppDetectionService.needsSingleUnitUnicodeEvents(bundleId) ? 1 : text.count
-        var pairs: [(down: CGEvent, up: CGEvent)] = []
+    // MARK: - Backspace
+
+    @objc class func sendPhysicalBackspace() {
+        guard let source = eventSource else { return }
+        if PHTVEventRuntimeContextService.postToHIDTapEnabled() ||
+           PHTVEventRuntimeContextService.forceHIDPostEnabled() {
+            guard let bsDown = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(KeyCode.delete), keyDown: true),
+                  let bsUp   = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(KeyCode.delete), keyDown: false) else { return }
+            PHTVEventContextBridgeService.configureSyntheticKeyEvents(withKeyDown: bsDown, keyUp: bsUp, eventMarker: EventSourceMarker.phtv)
+            postSyntheticEvent(bsDown)
+            postSyntheticEvent(bsUp)
+            PHTVTimingService.spotlightTinyDelay()
+        } else {
+            guard let bsDown = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(KeyCode.delete), keyDown: true),
+                  let bsUp   = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(KeyCode.delete), keyDown: false) else { return }
+            bsDown.flags.insert(.maskNonCoalesced)
+            bsUp.flags.insert(.maskNonCoalesced)
+            postSyntheticEvent(bsDown)
+            postSyntheticEvent(bsUp)
+        }
+    }
+
+    @objc class func sendBackspace() {
+        sendPhysicalBackspace()
+        let codeTable = PHTVEngineRuntimeFacade.currentCodeTable()
+        guard EngineInputClassification.isDoubleCodeTable(codeTable) else { return }
+        if !PHTVTypingSyncStateService.syncKeyIsEmpty() {
+            if PHTVTypingSyncStateService.syncKeyBackValue() > 1 {
+                if !(codeTable == Int32(CodeTable.unicodeComposite.toIndex()) &&
+                     PHTVEventRuntimeContextService.appContainsUnicodeCompound()) {
+                    sendPhysicalBackspace()
+                }
+            }
+            PHTVTypingSyncStateService.popSyncKeyIfAny()
+        }
+    }
+
+    // MARK: - Virtual key
+
+    @objc class func sendVirtualKey(_ vKey: UInt8) {
+        guard let source = eventSource else { return }
+        guard let down = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(vKey), keyDown: true),
+              let up   = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(vKey), keyDown: false) else { return }
+        postSyntheticEvent(down)
+        postSyntheticEvent(up)
+    }
+
+    @objc class func sendPasteShortcut() -> Bool {
+        guard let source = eventSource,
+              let commandDown = CGEvent(
+                keyboardEventSource: source,
+                virtualKey: CGKeyCode(KeyCode.leftCommand),
+                keyDown: true),
+              let pasteDown = CGEvent(
+                keyboardEventSource: source,
+                virtualKey: CGKeyCode(KeyCode.vKey),
+                keyDown: true),
+              let pasteUp = CGEvent(
+                keyboardEventSource: source,
+                virtualKey: CGKeyCode(KeyCode.vKey),
+                keyDown: false),
+              let commandUp = CGEvent(
+                keyboardEventSource: source,
+                virtualKey: CGKeyCode(KeyCode.leftCommand),
+                keyDown: false) else {
+            return false
+        }
+
+        commandDown.flags = .maskCommand
+        pasteDown.flags = .maskCommand
+        pasteUp.flags = .maskCommand
+        commandUp.flags = []
+        for event in [commandDown, pasteDown, pasteUp, commandUp] {
+            postSyntheticEvent(event)
+        }
+        return true
+    }
+
+    @objc class func sendShiftAndLeftArrow() {
+        guard let source = eventSource else { return }
+        guard let down = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(KeyCode.leftArrow), keyDown: true),
+              let up   = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(KeyCode.leftArrow), keyDown: false) else { return }
+        var flags = down.flags
+        flags.insert(.maskShift)
+        down.flags = flags
+        up.flags = flags
+        postSyntheticEvent(down)
+        postSyntheticEvent(up)
+        let codeTable = PHTVEngineRuntimeFacade.currentCodeTable()
+        if EngineInputClassification.isDoubleCodeTable(codeTable) && !PHTVTypingSyncStateService.syncKeyIsEmpty() {
+            if PHTVTypingSyncStateService.syncKeyBackValue() > 1 {
+                if !(codeTable == Int32(CodeTable.unicodeComposite.toIndex()) &&
+                     PHTVEventRuntimeContextService.appContainsUnicodeCompound()) {
+                    postSyntheticEvent(down)
+                    postSyntheticEvent(up)
+                }
+            }
+            PHTVTypingSyncStateService.popSyncKeyIfAny()
+        }
+    }
+
+    // MARK: - Character sending
+
+    @objc class func sendPureCharacter(_ ch: UInt16) {
+        sendPureScalar(UInt32(ch))
+    }
+
+    class func sendPureScalar(_ value: UInt32) {
+        guard let source = eventSource,
+              let encoded = PHTVTextOutputEncoder.scalar(value) else { return }
+        var units: [UInt16] = []
+        encoded.append(to: &units)
+        units.withUnsafeBufferPointer { chars in
+            forEachUnicodeEventPair(
+                chars: chars,
+                source: source,
+                bundleId: PHTVEventRuntimeContextService.effectiveTargetBundleIdValue()
+            ) { down, up in
+                postSyntheticEvent(down)
+                postSyntheticEvent(up)
+            }
+        }
+        if PHTVEventRuntimeContextService.postToHIDTapEnabled() {
+            PHTVTimingService.spotlightTinyDelay()
+        }
+        let codeTable = PHTVEngineRuntimeFacade.currentCodeTable()
+        if EngineInputClassification.isDoubleCodeTable(codeTable) {
+            insertKeyLength(1)
+        }
+    }
+
+    @objc class func sendKeyCode(_ data: UInt32) {
+        guard let source = eventSource else { return }
+        var newChar = UInt16(data & 0xFFFF)
+        let codeTable = PHTVEngineRuntimeFacade.currentCodeTable()
+        let charCodeMask = EngineBitMask.charCode
+        let capsMask = EngineBitMask.caps
+
+        if (data & charCodeMask) == 0 {
+            // Direct keycode case
+            if EngineInputClassification.isDoubleCodeTable(codeTable) {
+                insertKeyLength(1)
+            }
+            guard let down = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(newChar), keyDown: true),
+                  let up   = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(newChar), keyDown: false) else { return }
+            var flags = down.flags
+            if (data & capsMask) != 0 {
+                flags.insert(.maskShift)
+            } else {
+                flags.remove(.maskShift)
+            }
+            flags.insert(.maskNonCoalesced)
+            flags.remove(.maskSecondaryFn)
+            down.flags = flags
+            PHTVEventContextBridgeService.configureSyntheticKeyEvents(withKeyDown: down, keyUp: up, eventMarker: EventSourceMarker.phtv)
+            postSyntheticEvent(down)
+            postSyntheticEvent(up)
+            if PHTVEventRuntimeContextService.postToHIDTapEnabled() {
+                PHTVTimingService.spotlightTinyDelay()
+            }
+        } else {
+            // Unicode character code case
+            switch codeTable {
+            case Int32(CodeTable.unicode.toIndex()): // 0 — 2-byte Unicode
+                guard let down = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: true),
+                      let up   = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: false) else { return }
+                PHTVEventContextBridgeService.configureSyntheticKeyEvents(withKeyDown: down, keyUp: up, eventMarker: EventSourceMarker.phtv)
+                down.keyboardSetUnicodeString(stringLength: 1, unicodeString: &newChar)
+                up.keyboardSetUnicodeString(stringLength: 1, unicodeString: &newChar)
+                postSyntheticEvent(down)
+                postSyntheticEvent(up)
+                if PHTVEventRuntimeContextService.postToHIDTapEnabled() {
+                    PHTVTimingService.spotlightTinyDelay()
+                }
+
+            case Int32(CodeTable.tcvn.toIndex()),       // 1
+                 Int32(CodeTable.vniWindows.toIndex()), // 2
+                 Int32(CodeTable.cp1258.toIndex()):     // 4 — 1-byte codes
+                let newCharHi = UInt16(EnginePackedData.highByte(data))
+                newChar = UInt16(EnginePackedData.lowByte(data))
+                guard let down = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: true),
+                      let up   = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: false) else { return }
+                PHTVEventContextBridgeService.configureSyntheticKeyEvents(withKeyDown: down, keyUp: up, eventMarker: EventSourceMarker.phtv)
+                down.keyboardSetUnicodeString(stringLength: 1, unicodeString: &newChar)
+                up.keyboardSetUnicodeString(stringLength: 1, unicodeString: &newChar)
+                postSyntheticEvent(down)
+                postSyntheticEvent(up)
+                if PHTVEventRuntimeContextService.postToHIDTapEnabled() {
+                    PHTVTimingService.spotlightTinyDelay()
+                }
+                if newCharHi > 32 {
+                    if EngineInputClassification.isDoubleCodeTable(codeTable) {
+                        insertKeyLength(2)
+                    }
+                    var hi = newCharHi
+                    guard let down2 = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: true),
+                          let up2   = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: false) else { return }
+                    PHTVEventContextBridgeService.configureSyntheticKeyEvents(withKeyDown: down2, keyUp: up2, eventMarker: EventSourceMarker.phtv)
+                    down2.keyboardSetUnicodeString(stringLength: 1, unicodeString: &hi)
+                    up2.keyboardSetUnicodeString(stringLength: 1, unicodeString: &hi)
+                    postSyntheticEvent(down2)
+                    postSyntheticEvent(up2)
+                    if PHTVEventRuntimeContextService.postToHIDTapEnabled() {
+                        PHTVTimingService.spotlightTinyDelay()
+                    }
+                } else {
+                    if EngineInputClassification.isDoubleCodeTable(codeTable) {
+                        insertKeyLength(1)
+                    }
+                }
+
+            case Int32(CodeTable.unicodeComposite.toIndex()): // 3 — Unicode Compound
+                let newCharHi = UInt16(newChar >> 13)
+                newChar &= 0x1FFF
+                let len = newCharHi > 0 ? 2 : 1
+                insertKeyLength(Int32(len))
+                let uniChars: [UInt16] = [newChar, newCharHi > 0 ? EnginePackedData.unicodeCompoundMark(at: Int32(newCharHi) - 1) : 0]
+                uniChars.withUnsafeBufferPointer { chars in
+                    forEachUnicodeEventPair(
+                        chars: UnsafeBufferPointer(rebasing: chars[..<len]),
+                        source: source,
+                        bundleId: PHTVEventRuntimeContextService.effectiveTargetBundleIdValue()
+                    ) { down, up in
+                        postSyntheticEvent(down)
+                        postSyntheticEvent(up)
+                    }
+                }
+                if PHTVEventRuntimeContextService.postToHIDTapEnabled() {
+                    PHTVTimingService.spotlightTinyDelay()
+                }
+
+            default:
+                break
+            }
+        }
+    }
+
+    @objc class func sendEmptyCharacter() {
+        let codeTable = PHTVEngineRuntimeFacade.currentCodeTable()
+        if EngineInputClassification.isDoubleCodeTable(codeTable) {
+            insertKeyLength(1)
+        }
+        guard let source = eventSource else { return }
+        var newChar: UInt16 = 0x202F // narrow no-break space — "empty" placeholder
+        if let bundleId = PHTVAppContextService.currentFrontmostBundleId(),
+           PHTVAppContextService.needsNiceSpace(forBundleId: bundleId) {
+            newChar = 0x200C // zero-width non-joiner
+        }
+        guard let down = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: true),
+              let up   = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: false) else { return }
+        PHTVEventContextBridgeService.configureSyntheticKeyEvents(withKeyDown: down, keyUp: up, eventMarker: EventSourceMarker.phtv)
+        down.keyboardSetUnicodeString(stringLength: 1, unicodeString: &newChar)
+        up.keyboardSetUnicodeString(stringLength: 1, unicodeString: &newChar)
+        postSyntheticEvent(down)
+        postSyntheticEvent(up)
+        if PHTVEventRuntimeContextService.postToHIDTapEnabled() {
+            PHTVTimingService.spotlightTinyDelay()
+        }
+    }
+
+    // MARK: - Chunked Unicode string
+
+    /// Preserve the decoded output while adapting its event boundaries to the
+    /// target editor. In TeXstudio, a batched restore such as "A4" is ignored
+    /// after deletion has already happened (issue #224). The same restriction
+    /// applies to Unicode Compound output, including step-by-step sends.
+    /// TeXstudio deletes combining marks as individual UTF-16 units, so the
+    /// existing sync-key lengths remain valid when those units are sent apart.
+    class func forEachUnicodeEventPair(
+        chars: UnsafeBufferPointer<UInt16>,
+        source: CGEventSource,
+        bundleId: String?,
+        send: (CGEvent, CGEvent) -> Void
+    ) {
+        guard let baseAddress = chars.baseAddress, !chars.isEmpty else { return }
+        let eventLength = PHTVAppDetectionService.needsSingleUnitUnicodeEvents(bundleId) ? 1 : chars.count
         var offset = 0
-        while offset < text.count {
-            // Never half an emoji.
-            let count = text.withUnsafeBufferPointer {
-                PHTVTextOutputEncoder.unicodeChunkLength(in: $0, offset: offset, maximumCount: length)
-            }
-            guard let events = events(0, adding: [], writing: text[offset..<(offset + count)], source: source) else { break }
-            pairs.append(events)
+        while offset < chars.count {
+            // Never create malformed UTF-16 for non-BMP macro content. The
+            // editor may still reject that scalar, but splitting its surrogate
+            // pair would corrupt the payload before it even reaches the app.
+            let count = PHTVTextOutputEncoder.unicodeChunkLength(
+                in: chars, offset: offset, maximumCount: eventLength)
+            guard let down = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: true),
+                  let up = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: false) else { return }
+            PHTVEventContextBridgeService.configureSyntheticKeyEvents(
+                withKeyDown: down, keyUp: up, eventMarker: EventSourceMarker.phtv)
+            down.keyboardSetUnicodeString(stringLength: count, unicodeString: baseAddress + offset)
+            up.keyboardSetUnicodeString(stringLength: count, unicodeString: baseAddress + offset)
+            send(down, up)
             offset += count
         }
-        return pairs
     }
 
-    private static func write(_ text: [UInt16]) {
-        guard let source = source.withLockUnchecked({ $0 }) else { return }
-        for events in textEvents(text, source: source, bundleId: target.app.bundleId) {
-            post(events.down)
-            post(events.up)
+    @objc class func sendUnicodeStringChunked(_ chars: UnsafePointer<UInt16>,
+                                              len: Int32,
+                                              chunkSize: Int32,
+                                              interDelayUs: UInt64) {
+        guard len > 0 else { return }
+        guard let source = eventSource else { return }
+        let effectiveChunkSize = max(1, Int(chunkSize))
+        let cliSpeedFactor = PHTVCliRuntimeStateService.currentSpeedFactor()
+        let cliPostSendBlockUs = PHTVCliRuntimeStateService.cliPostSendBlockUs()
+        let isCliTarget = PHTVEventRuntimeContextService.isCliTargetEnabled()
+        var effectiveDelayUs = interDelayUs
+        if isCliTarget && interDelayUs > 0 {
+            effectiveDelayUs = PHTVTimingService.scaleDelayMicroseconds(interDelayUs, factor: cliSpeedFactor)
+        }
+        if isCliTarget {
+            var totalBlockUs = PHTVTimingService.scaleDelayMicroseconds(cliPostSendBlockUs, factor: cliSpeedFactor)
+            if effectiveDelayUs > 0 && len > 1 {
+                totalBlockUs += effectiveDelayUs * UInt64(len - 1)
+            }
+            PHTVCliRuntimeStateService.scheduleBlock(forMicroseconds: totalBlockUs, nowMachTime: mach_absolute_time())
+        }
+        let bundleId = PHTVEventRuntimeContextService.effectiveTargetBundleIdValue()
+        let allChars = UnsafeBufferPointer(start: chars, count: Int(len))
+        var i = 0
+        while i < Int(len) {
+            let chunkLen = PHTVTextOutputEncoder.unicodeChunkLength(
+                in: allChars, offset: i, maximumCount: effectiveChunkSize)
+            forEachUnicodeEventPair(
+                chars: UnsafeBufferPointer(start: chars + i, count: chunkLen),
+                source: source,
+                bundleId: bundleId
+            ) { down, up in
+                postSyntheticEvent(down)
+                postSyntheticEvent(up)
+            }
+            if effectiveDelayUs > 0 && (i + chunkLen) < Int(len) {
+                usleep(PHTVTimingService.clampToUseconds(effectiveDelayUs))
+            }
+            i += chunkLen
+        }
+        if isCliTarget {
+            var totalBlockUs = PHTVTimingService.scaleDelayMicroseconds(cliPostSendBlockUs, factor: cliSpeedFactor)
+            if effectiveDelayUs > 0 && len > 1 {
+                totalBlockUs += effectiveDelayUs * UInt64(len - 1)
+            }
+            PHTVCliRuntimeStateService.scheduleBlock(forMicroseconds: totalBlockUs, nowMachTime: mach_absolute_time())
         }
     }
 
-    // MARK: - Letters of two characters
+    // MARK: - Backspace sequence
 
-    /// In some code tables a letter can be two characters. How many each of the
-    /// letters before the cursor has, so that a Backspace takes all of it.
-    private static let lengths = OSAllocatedUnfairLock(initialState: [Int32]())
-
-    static func forgetLetterLengths() { lengths.withLock { $0.removeAll(keepingCapacity: true) } }
-
-    /// - Parameter length: nil in a code table where every letter has one.
-    static func noteLetter(length: Int32?) {
-        guard let length else { return }
-        lengths.withLock { $0.append(length) }
-    }
-
-    /// Whether one Backspace leaves half of the last letter.
-    private static func takesTwoBackspaces(codeTable: Int32, app: PHTVCompatibilityProfile) -> Bool {
-        guard EngineInputClassification.isDoubleCodeTable(codeTable),
-              let length = lengths.withLock({ $0.popLast() }), length > 1 else { return false }
-        // Accents of their own go with their letter in many apps.
-        let isAccent = codeTable == Int32(CodeTable.unicodeComposite.toIndex())
-        return !(isAccent && (app.containsUnicodeCompound || app.isCliTarget))
-    }
-
-    /// Follows a key that reaches the app as it is.
-    /// - Parameter kind: a `HookKeyKind`.
-    static func follow(_ kind: Int32, codeTable: Int32, app: PHTVCompatibilityProfile) {
-        guard EngineInputClassification.isDoubleCodeTable(codeTable) else { return }
-        switch kind {
-        case HookKeyKind.wordBreak.rawValue: forgetLetterLengths()
-        case HookKeyKind.letter.rawValue: noteLetter(length: 1)
-        case HookKeyKind.delete.rawValue: if takesTwoBackspaces(codeTable: codeTable, app: app) { press(KeyCode.delete) }
-        default: break
-        }
-    }
-
-    // MARK: - Deleting
-
-    static func sendBackspace() {
-        let codeTable = PHTVEngineRuntimeFacade.currentCodeTable()
-        press(KeyCode.delete)
-        if takesTwoBackspaces(codeTable: codeTable, app: target.app) { press(KeyCode.delete) }
-    }
-
-    /// Selects the last letter, which also drops what an app suggests after it.
-    static func selectLastLetter() {
-        let codeTable = PHTVEngineRuntimeFacade.currentCodeTable()
-        press(KeyCode.leftArrow, adding: .maskShift)
-        if takesTwoBackspaces(codeTable: codeTable, app: target.app) { press(KeyCode.leftArrow, adding: .maskShift) }
-    }
-
-    static func deleteSelection() { press(KeyCode.delete) }
-
-    /// Deletes letters before the cursor.
-    /// - Parameter gapUs: waits before each one, for editors that drop events
-    ///   that come close together, and once more so that the text that follows
-    ///   does not overtake the last one.
-    static func sendBackspaces(_ count: Int32, gapUs: UInt32? = nil) {
+    /// Paced variant for editors that drop synthetic key events arriving
+    /// back-to-back (observed in Notion code blocks / CodeMirror). Waits
+    /// before the first deletion so the editor settles after the consumed
+    /// keystroke, then paces each backspace and leaves a trailing delay so
+    /// the replacement text does not race the final deletion.
+    @objc class func sendPacedBackspaceSequence(_ count: Int32, interDelayUs: UInt32) {
         guard count > 0 else { return }
-        if let gapUs {
-            for _ in 0..<count {
-                usleep(gapUs)
-                sendBackspace()
-            }
-            usleep(gapUs)
-        } else if target.app.isCliTarget {
-            typeInTerminal(count: Int(count), isDeleting: true) { _ in sendBackspace() }
-        } else {
-            let gapUs = gapBetweenBackspaces(count)
-            for _ in 0..<count {
-                sendBackspace()
-                if gapUs > 0 { usleep(gapUs) }
-            }
-            // A single Backspace can still be behind the key typed just before
-            // it, so the text waits at least two steps in all.
-            if gapUs > 0, count < 2 { usleep(gapUs) }
+        if interDelayUs > 0 { usleep(interDelayUs) }
+        for _ in 0..<count {
+            sendBackspace()
+            if interDelayUs > 0 { usleep(interDelayUs) }
         }
+    }
+
+    @objc class func sendBackspaceSequenceWithDelay(_ count: Int32) {
+        guard count > 0 else { return }
+        if PHTVEventRuntimeContextService.isCliTargetEnabled() {
+            let cliSpeedFactor = PHTVCliRuntimeStateService.currentSpeedFactor()
+            let cliBackspaceDelayUs = PHTVCliRuntimeStateService.cliBackspaceDelayUs()
+            let cliWaitAfterBackspaceUs = PHTVCliRuntimeStateService.cliWaitAfterBackspaceUs()
+            let cliPostSendBlockUs = PHTVCliRuntimeStateService.cliPostSendBlockUs()
+            let backspaceDelay = PHTVTimingService.scaleDelayUseconds(PHTVTimingService.clampToUseconds(cliBackspaceDelayUs), factor: cliSpeedFactor)
+            let waitDelay = PHTVTimingService.scaleDelayUseconds(PHTVTimingService.clampToUseconds(cliWaitAfterBackspaceUs), factor: cliSpeedFactor)
+            var totalBlockUs = PHTVTimingService.scaleDelayMicroseconds(cliPostSendBlockUs, factor: cliSpeedFactor)
+            if backspaceDelay > 0 {
+                totalBlockUs += UInt64(backspaceDelay) * UInt64(count)
+            }
+            totalBlockUs += UInt64(waitDelay)
+            PHTVCliRuntimeStateService.scheduleBlock(forMicroseconds: totalBlockUs, nowMachTime: mach_absolute_time())
+            if cliSpeedFactor > 1.05 {
+                let preDelay = PHTVTimingService.scaleDelayUseconds(4000, factor: cliSpeedFactor)
+                if preDelay > 0 { usleep(preDelay) }
+            }
+            for _ in 0..<count {
+                sendPhysicalBackspace()
+                consumeSyncKeyOnBackspace()
+                if backspaceDelay > 0 { usleep(backspaceDelay) }
+            }
+            if waitDelay > 0 { usleep(waitDelay) }
+            PHTVCliRuntimeStateService.scheduleBlock(forMicroseconds: totalBlockUs, nowMachTime: mach_absolute_time())
+            return
+        }
+        let delayUs = pacedBackspaceDelayUs(count: count)
+        for _ in 0..<count {
+            sendBackspace()
+            if delayUs > 0 { usleep(delayUs) }
+        }
+        // A single Backspace can still be queued behind the key typed just
+        // before it, so the text waits at least two steps in all.
+        if delayUs > 0 && count < 2 { usleep(delayUs) }
     }
 
     /// Longest time one replacement may hold the keyboard tap while pacing.
     private static let maxPacedBackspaceTotalUs: UInt32 = 300_000
 
-    /// Some editors apply a burst of Backspaces late, after the text behind it.
-    private static func gapBetweenBackspaces(_ count: Int32) -> UInt32 {
-        let delayMs = PHTVAppDetectionService.pacedReplacementDelayMs(target.app.bundleId)
+    /// Wait after each Backspace for targets whose editors apply a burst of
+    /// Backspaces late (see PHTVAppDetectionService.pacedReplacementDelayMs).
+    /// The wait after the last one keeps the replacement text behind it.
+    private class func pacedBackspaceDelayUs(count: Int32) -> UInt32 {
+        let delayMs = PHTVAppDetectionService.pacedReplacementDelayMs(
+            PHTVEventRuntimeContextService.effectiveTargetBundleIdValue())
+        guard delayMs > 0, count > 0 else { return 0 }
         return min(UInt32(delayMs) * 1000, maxPacedBackspaceTotalUs / UInt32(max(count, 2)))
-    }
-
-    // MARK: - Writing
-
-    /// Writes a text in as few events as the app takes. The lengths of its
-    /// letters are for the caller to note.
-    static func sendText(_ text: [UInt16]) {
-        guard !text.isEmpty else { return }
-        guard target.app.isCliTarget else { return write(text) }
-        let limit = PHTVCliRuntimeStateService.scaledProfile().profile.textChunkSize
-        var chunks: [[UInt16]] = []
-        var offset = 0
-        while offset < text.count {
-            let count = text.withUnsafeBufferPointer {
-                PHTVTextOutputEncoder.unicodeChunkLength(in: $0, offset: offset, maximumCount: limit)
-            }
-            chunks.append(Array(text[offset..<(offset + count)]))
-            offset += count
-        }
-        typeInTerminal(count: chunks.count, isDeleting: false) { write(chunks[$0]) }
-    }
-
-    /// Writes letters of the engine one by one, with the key itself where a
-    /// letter has one.
-    static func sendLetters(_ letters: [UInt32], gapUs: UInt32 = 0) {
-        guard !letters.isEmpty else { return }
-        guard !target.app.isCliTarget else {
-            return typeInTerminal(count: letters.count, isDeleting: false) { sendLetter(letters[$0]) }
-        }
-        for (index, letter) in letters.enumerated() {
-            if index > 0, gapUs > 0 { usleep(gapUs) }
-            sendLetter(letter)
-        }
-    }
-
-    private static func sendLetter(_ data: UInt32) {
-        let codeTable = PHTVEngineRuntimeFacade.currentCodeTable()
-        guard let letter = PHTVTextOutputEncoder.item(data, codeTable: codeTable) else { return }
-        noteLetter(length: letter.syncKeyLength)
-        if data & (EngineBitMask.charCode | EngineBitMask.pureCharacter) == 0 {
-            press(CGKeyCode(truncatingIfNeeded: data), adding: data & EngineBitMask.caps != 0 ? .maskShift : [])
-        } else {
-            var units: [UInt16] = []
-            letter.append(to: &units)
-            let isOneText = data & EngineBitMask.pureCharacter != 0 || codeTable == Int32(CodeTable.unicodeComposite.toIndex())
-            if isOneText { write(units) } else { units.forEach { write([$0]) } }
-        }
-    }
-
-    /// Types a key that was held back the way it was pressed: Shift+Return is
-    /// a new line where Return alone sends the message.
-    static func sendKey(_ key: PHTVPressedKey) {
-        press(key.code, adding: key.flags.intersection([.maskShift, .maskControl, .maskAlternate, .maskCommand, .maskAlphaShift]))
-        guard EngineInputClassification.isDoubleCodeTable(PHTVEngineRuntimeFacade.currentCodeTable()) else { return }
-        if key.character != nil { noteLetter(length: 1) } else { forgetLetterLengths() }
-    }
-
-    /// Something that a suggestion after the cursor gives way to. It is deleted
-    /// together with the letters before it.
-    static func sendEmptyCharacter() {
-        if EngineInputClassification.isDoubleCodeTable(PHTVEngineRuntimeFacade.currentCodeTable()) { noteLetter(length: 1) }
-        let bundleId = PHTVAppContextService.currentFrontmostBundleId()
-        // A narrow space, or nothing at all where a space ends the suggestion.
-        write([PHTVAppDetectionService.needsNiceSpace(bundleId) ? 0x200C : 0x202F])
-    }
-
-    static func sendPasteShortcut() -> Bool {
-        guard let source = CGEventSource(stateID: .privateState),
-              let command = events(KeyCode.leftCommand, adding: .maskCommand, writing: nil, source: source),
-              let paste = events(KeyCode.vKey, adding: .maskCommand, writing: nil, source: source) else { return false }
-        command.up.flags = []
-        [command.down, paste.down, paste.up, command.up].forEach(post)
-        return true
-    }
-
-    // MARK: - Terminals
-
-    /// Programs in a terminal read keys as bytes and can take a burst of them
-    /// for one key. So they come one by one, slower when the user is fast, and
-    /// the next key of the user waits until all of them are there.
-    private static func typeInTerminal(count: Int, isDeleting: Bool, _ type: (Int) -> Void) {
-        typealias Terminal = PHTVCliRuntimeStateService
-        let (profile, factor) = Terminal.scaledProfile()
-        func scaled(_ delay: UInt64) -> UInt64 { PHTVTimingService.scaleDelayMicroseconds(delay, factor: factor) }
-        let gap = scaled(isDeleting ? profile.backspaceDelayUs : profile.textDelayUs)
-        let wait = isDeleting ? scaled(profile.waitAfterBackspaceUs) : 0
-        let hold = scaled(profile.postSendBlockUs) + gap * UInt64(isDeleting ? count : count - 1) + wait
-
-        Terminal.scheduleBlock(forMicroseconds: hold, nowMachTime: mach_absolute_time())
-        if isDeleting, factor > 1.05 { usleep(PHTVTimingService.clampToUseconds(scaled(4000))) }
-        for index in 0..<count {
-            type(index)
-            if gap > 0, isDeleting || index + 1 < count { usleep(PHTVTimingService.clampToUseconds(gap)) }
-        }
-        if wait > 0 { usleep(PHTVTimingService.clampToUseconds(wait)) }
-        Terminal.scheduleBlock(forMicroseconds: hold, nowMachTime: mach_absolute_time())
     }
 }

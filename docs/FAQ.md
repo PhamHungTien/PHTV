@@ -78,16 +78,14 @@ tạm bằng bộ gõ của macOS** trong menu PHTV.
 
 ### 7. PHTV có hỗ trợ Terminal, IDE và Claude Code không?
 
-Có. PHTV tự nhận ra Terminal, iTerm2, VS Code cùng các trình soạn mã làm từ nó (Cursor, Windsurf…) và phân biệt ô viết mã với terminal bên trong. Với Claude Code, PHTV tự nhận diện phiên và gõ theo nhịp ổn định hơn. Nếu app đích vẫn xử lý text khác thường, bạn có thể bật **Send Key Step-by-Step** trong **Settings > Ứng dụng**.
+Có. PHTV có profile tương thích cho Terminal, iTerm2, VS Code và các môi trường CLI. Với Claude Code CLI, PHTV tự nhận diện session và áp timing profile ổn định hơn. Nếu app đích vẫn xử lý text khác thường, bạn có thể bật **Send Key Step-by-Step** trong **Settings > Ứng dụng**.
 
 ### 8. Làm sao tạm tắt tiếng Việt khi gõ code?
 
 Bạn có thể:
 
 - Nhấn phím chuyển Việt/Anh, mặc định **Control + Shift**.
-- Giữ phím tạm tắt, mặc định **Option** nếu đã bật trong Settings. Trong lúc giữ, chữ
-  và dấu câu ra như bàn phím tiếng Anh; phím mũi tên và phím tắt có Command vẫn giữ
-  nguyên tác dụng.
+- Giữ phím tạm tắt, mặc định **Option** nếu đã bật trong Settings.
 - Nhấn **ESC** để khôi phục ký tự gốc sau khi vừa gõ dấu.
 - Thêm IDE/Terminal vào **Luôn dùng tiếng Anh** nếu muốn PHTV cố định chế độ gõ tiếng Anh trong ứng dụng đó.
 
@@ -179,7 +177,7 @@ Engine của PHTV được làm từ engine của [OpenKey](https://github.com/t
 (Mai Vũ Tuyên), viết lại bằng Swift rồi phát triển tiếp: nhận ra từ nước ngoài ngay
 lúc gõ, quy tắc âm tiết, từ điển, phụ âm tuỳ chỉnh, cách gửi chữ cho từng ứng dụng.
 Cách gõ thì theo thói quen mà [UniKey](https://unikey.org/) (Phạm Kim Long) đã làm cho
-quen thuộc. PHTV là mã nguồn mở theo GNU AGPL v3; xem [ENGINE.md](ENGINE.md) và
+quen thuộc. PHTV là mã nguồn mở theo GNU AGPL v3; xem
 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
 ---

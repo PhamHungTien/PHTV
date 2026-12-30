@@ -208,9 +208,13 @@ private let phtvCoreSettingsLogState = PHTVCoreSettingsLogState()
         let defaultEnabled: Int32 = 1
         let defaultModifiers = Int32(NSEvent.ModifierFlags.command.rawValue)
         let defaultKeyCode = Int32(KeyCode.eKey)
-        // "Right Command" alone is not the left one (issue #241).
-        let isModifierOnly = defaults.integer(forKey: UserDefaultsKey.emojiHotkeyKeyCode) == Int(KeyCode.noKey)
-        let modifierMask = Int32(truncatingIfNeeded: PHTVModifier.allFlags | (isModifierOnly ? PHTVModifier.allSides : 0))
+        let modifierMask = Int32(
+            NSEvent.ModifierFlags.command.rawValue
+            | NSEvent.ModifierFlags.option.rawValue
+            | NSEvent.ModifierFlags.control.rawValue
+            | NSEvent.ModifierFlags.shift.rawValue
+            | NSEvent.ModifierFlags.function.rawValue
+        )
 
         var shouldPersistNormalizedValues = false
 
@@ -224,7 +228,7 @@ private let phtvCoreSettingsLogState = PHTVCoreSettingsLogState()
 
         let rawModifiers = Int32(defaults.integer(forKey: UserDefaultsKey.emojiHotkeyModifiers))
         var modifiers = rawModifiers & modifierMask
-        if modifiers & Int32(truncatingIfNeeded: PHTVModifier.allFlags) == 0 {
+        if modifiers == 0 {
             modifiers = defaultModifiers
             shouldPersistNormalizedValues = true
         } else if modifiers != rawModifiers {

@@ -2,7 +2,8 @@
 //  PHTVSmartSwitchRuntimeService.swift
 //  PHTV
 //
-//  Remembers the language and the code table of every app.
+//  Runtime helpers for Smart Switch state transitions and persistence.
+//  Swift-native SmartSwitch state transition and persistence runtime.
 //
 //  Made from OpenKey, © 2019 Mai Vũ Tuyên, GNU GPL v3
 //  (https://github.com/tuyenvm/OpenKey); rewritten in Swift and changed since.

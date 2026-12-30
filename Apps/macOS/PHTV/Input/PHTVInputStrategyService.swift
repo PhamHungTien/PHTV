@@ -2,135 +2,560 @@
 //  PHTVInputStrategyService.swift
 //  PHTV
 //
-//  How a correction reaches the app at hand. Only decisions, from what is known
-//  about the app and the place in it, so that tests can go through all of them.
+//  Centralized boolean decision matrix for browser/non-browser input fixes.
 //  Created by Phạm Hùng Tiến on 2026.
 //  Copyright © 2026 Phạm Hùng Tiến. All rights reserved.
 //
 
 import Foundation
 
-enum PHTVInputStrategyService {
-    // MARK: - Corrections
+@objc
+enum PHTVBackspaceAdjustmentAction: Int32 {
+    case none = 0
+    case sendEmptyCharacter = 1
+    case sendShiftLeftThenBackspace = 2
+}
 
-    /// What has to be found out, and done, before letters are deleted.
-    struct CorrectionPlan: Equatable {
-        /// The space bar held down is the hand in Figma.
-        var passesKey = false
-        /// An address bar or a spreadsheet may show a suggestion.
-        var asksForSuggestion = false
-        /// Other apps get the same care everywhere, for want of a better way.
-        var expectsSuggestion = false
-        var asksForNotionCodeBlock = false
+@objc
+enum PHTVSyncKeyAction: Int32 {
+    case none = 0
+    case clear = 1
+    case pop = 2
+    case popAndSendBackspace = 3
+    case insertOne = 4
+}
+
+@objc
+enum PHTVEngineSignalAction: Int32 {
+    case none = 0
+    case doNothing = 1
+    case processSignal = 2
+    case replaceMacro = 3
+}
+
+private struct PHTVBackspaceAdjustment {
+    let action: Int32
+    let adjustedBackspaceCount: Int32
+}
+
+@objcMembers
+final class PHTVResolvedBackspacePlanBox: NSObject {
+    let adjustmentAction: Int32
+    let adjustedBackspaceCount: Int32
+    let sanitizedBackspaceCount: Int32
+
+    init(
+        adjustmentAction: Int32,
+        adjustedBackspaceCount: Int32,
+        sanitizedBackspaceCount: Int32
+    ) {
+        self.adjustmentAction = adjustmentAction
+        self.adjustedBackspaceCount = adjustedBackspaceCount
+        self.sanitizedBackspaceCount = sanitizedBackspaceCount
+    }
+}
+
+@objcMembers
+final class PHTVCharacterSendPlanBox: NSObject {
+    let deferBackspaceToAX: Bool
+    let useStepByStepCharacterSend: Bool
+    let shouldSendRestoreTriggerKey: Bool
+
+    init(
+        deferBackspaceToAX: Bool,
+        useStepByStepCharacterSend: Bool,
+        shouldSendRestoreTriggerKey: Bool
+    ) {
+        self.deferBackspaceToAX = deferBackspaceToAX
+        self.useStepByStepCharacterSend = useStepByStepCharacterSend
+        self.shouldSendRestoreTriggerKey = shouldSendRestoreTriggerKey
+    }
+}
+
+@objcMembers
+final class PHTVMacroPlanBox: NSObject {
+    let isSpotlightLikeTarget: Bool
+    let shouldTryAXReplacement: Bool
+    let shouldApplyBrowserFix: Bool
+    let adjustedBackspaceCount: Int32
+    let useStepByStepSend: Bool
+
+    init(
+        isSpotlightLikeTarget: Bool,
+        shouldTryAXReplacement: Bool,
+        shouldApplyBrowserFix: Bool,
+        adjustedBackspaceCount: Int32,
+        useStepByStepSend: Bool
+    ) {
+        self.isSpotlightLikeTarget = isSpotlightLikeTarget
+        self.shouldTryAXReplacement = shouldTryAXReplacement
+        self.shouldApplyBrowserFix = shouldApplyBrowserFix
+        self.adjustedBackspaceCount = adjustedBackspaceCount
+        self.useStepByStepSend = useStepByStepSend
+    }
+}
+
+private struct PHTVInputStrategy {
+    let isSpecialApp: Bool
+    let isPotentialShortcut: Bool
+    let isBrowserFix: Bool
+    let shouldSkipSpace: Bool
+    let shouldTryBrowserAddressBarFix: Bool
+    let shouldTryLegacyNonBrowserFix: Bool
+    let shouldLogSpaceSkip: Bool
+}
+
+@objcMembers
+final class PHTVProcessSignalPlanBox: NSObject {
+    let shouldBypassForFigma: Bool
+    let isNotionApp: Bool
+    let isSpecialApp: Bool
+    let isPotentialShortcut: Bool
+    let isBrowserFix: Bool
+    let shouldSkipSpace: Bool
+    let shouldTryBrowserAddressBarFix: Bool
+    let shouldTryLegacyNonBrowserFix: Bool
+    let shouldLogSpaceSkip: Bool
+
+    init(
+        shouldBypassForFigma: Bool,
+        isNotionApp: Bool,
+        isSpecialApp: Bool,
+        isPotentialShortcut: Bool,
+        isBrowserFix: Bool,
+        shouldSkipSpace: Bool,
+        shouldTryBrowserAddressBarFix: Bool,
+        shouldTryLegacyNonBrowserFix: Bool,
+        shouldLogSpaceSkip: Bool
+    ) {
+        self.shouldBypassForFigma = shouldBypassForFigma
+        self.isNotionApp = isNotionApp
+        self.isSpecialApp = isSpecialApp
+        self.isPotentialShortcut = isPotentialShortcut
+        self.isBrowserFix = isBrowserFix
+        self.shouldSkipSpace = shouldSkipSpace
+        self.shouldTryBrowserAddressBarFix = shouldTryBrowserAddressBarFix
+        self.shouldTryLegacyNonBrowserFix = shouldTryLegacyNonBrowserFix
+        self.shouldLogSpaceSkip = shouldLogSpaceSkip
+    }
+}
+
+@objcMembers
+final class PHTVInputStrategyService: NSObject {
+    static let reliableWholeTextInsertionThreshold = 128
+    /// One renderer frame plus a small scheduling margin. Hybrid Chromium
+    /// command surfaces can otherwise receive the next physical key before
+    /// their synthetic delete-and-insert transaction has committed.
+    static let hybridCommandSurfaceSettleDelayUs: UInt64 = 20_000
+
+    @objc(syntheticEventSettleDelayUsForBundleId:addressBarDetected:)
+    class func syntheticEventSettleDelayUs(
+        forBundleId bundleId: String?,
+        addressBarDetected: Bool
+    ) -> UInt64 {
+        guard addressBarDetected,
+              PHTVAppDetectionService.usesHybridBrowserEditorFix(bundleId) else {
+            return 0
+        }
+        return hybridCommandSurfaceSettleDelayUs
     }
 
-    /// - Parameters:
-    ///   - kind: a `HookKeyKind`.
-    ///   - fixesSuggestions: the setting "Fix browsers".
-    static func correctionPlan(
-        for app: PHTVCompatibilityProfile, isBrowser: Bool, keyCode: UInt16, kind: Int32, deleted: Int32, added: Int32,
-        fixesSuggestions: Bool
-    ) -> CorrectionPlan {
-        let isSpace = keyCode == KeyCode.space
-        if isSpace, deleted == 0, added == 1, app.bundleId == "com.figma.Desktop" { return CorrectionPlan(passesKey: true) }
-        // "/" opens a menu in many apps, and a letter that only follows the
-        // others deletes nothing.
-        guard deleted > 0, kind != HookKeyKind.addedLetter.rawValue, keyCode != KeyCode.slash else { return CorrectionPlan() }
+    /// Qoder Quest reports an address-bar-shaped accessibility context even
+    /// though its prompt behaves like a normal Chromium editor. Applying the
+    /// browser placeholder correction there inserts an empty character and
+    /// increments the delete count, which can remove parts of the next word.
+    @objc(shouldUsePacedHybridCommandSurfaceReplacementForBundleId:addressBarDetected:)
+    class func shouldUsePacedHybridCommandSurfaceReplacement(
+        forBundleId bundleId: String?,
+        addressBarDetected: Bool
+    ) -> Bool {
+        addressBarDetected && PHTVAppDetectionService.usesHybridBrowserEditorFix(bundleId)
+    }
 
-        // These get their text in one piece.
-        let takesWholeText = app.shouldPostToHIDTap || app.needsPrecomposedBatched
+    @objc(shouldOwnCliPrintableKeyForCliTarget:printableKey:otherControlKey:navigationKey:)
+    class func shouldOwnCliPrintableKey(
+        forCliTarget isCliTarget: Bool,
+        printableKey isPrintableKey: Bool,
+        otherControlKey hasOtherControlKey: Bool,
+        navigationKey isNavigationKey: Bool
+    ) -> Bool {
+        isCliTarget &&
+            isPrintableKey &&
+            !hasOtherControlKey &&
+            !isNavigationKey
+    }
+
+    private class func strategy(
+        forSpaceKey isSpaceKey: Bool,
+        slashKey isSlashKey: Bool,
+        extCode: Int32,
+        backspaceCount: Int32,
+        isBrowserApp: Bool,
+        isSpotlightTarget: Bool,
+        needsPrecomposedBatched: Bool,
+        browserFixEnabled: Bool,
+        isNotionApp: Bool,
+        isVirtualMachine: Bool,
+        needsLegacySpaceCommitFix: Bool,
+        usesHybridBrowserEditorFix: Bool
+    ) -> PHTVInputStrategy {
+        let isSpecialApp = isSpotlightTarget || needsPrecomposedBatched
+        let isPotentialShortcut = isSlashKey
+        let isBrowserFix = browserFixEnabled && isBrowserApp
+
+        let isSpaceRestore = isSpaceKey && backspaceCount > 0
+        let shouldSkipSpace = isSpaceKey && !isSpaceRestore
+        let shouldUseLegacyFix = !isBrowserApp || usesHybridBrowserEditorFix
+
+        let shouldTryBrowserAddressBarFix =
+            isBrowserFix &&
+            extCode != 4 &&
+            backspaceCount > 0 &&
+            !isSpecialApp &&
+            !shouldSkipSpace &&
+            !isPotentialShortcut
+
         // The program inside a virtual machine may be a browser or a
         // spreadsheet: its suggestion has to go before the first Backspace.
-        let mayHideAnother = app.isNotionApp || app.isVirtualMachineApp
-        return CorrectionPlan(
-            asksForSuggestion: fixesSuggestions && isBrowser && !takesWholeText,
-            // Some editors, Outlook first of all, need this for a space too.
-            expectsSuggestion: fixesSuggestions && (!isBrowser || app.usesHybridBrowserEditorFix)
-                && (!takesWholeText || mayHideAnother)
-                && (!isSpace || app.needsLegacySpaceCommitFix || app.isVirtualMachineApp),
-            asksForNotionCodeBlock: !takesWholeText || app.isNotionApp)
+        let shouldTryLegacyNonBrowserFix =
+            browserFixEnabled &&
+            extCode != 4 &&
+            backspaceCount > 0 &&
+            (!isSpecialApp || isNotionApp || isVirtualMachine) &&
+            // Some editors (notably Outlook) need the placeholder+delete cycle
+            // even when Space is the commit key.
+            (!isSpaceKey || needsLegacySpaceCommitFix || isVirtualMachine) &&
+            !isPotentialShortcut &&
+            shouldUseLegacyFix
+
+        let shouldLogSpaceSkip =
+            isSpaceKey &&
+            browserFixEnabled &&
+            extCode != 4 &&
+            !isSpecialApp &&
+            !needsLegacySpaceCommitFix
+
+        return PHTVInputStrategy(
+            isSpecialApp: isSpecialApp,
+            isPotentialShortcut: isPotentialShortcut,
+            isBrowserFix: isBrowserFix,
+            shouldSkipSpace: shouldSkipSpace,
+            shouldTryBrowserAddressBarFix: shouldTryBrowserAddressBarFix,
+            shouldTryLegacyNonBrowserFix: shouldTryLegacyNonBrowserFix,
+            shouldLogSpaceSkip: shouldLogSpaceSkip
+        )
+    }
+
+    private class func backspaceAdjustment(
+        forBrowserAddressBarFix shouldTryBrowserAddressBarFix: Bool,
+        addressBarDetected isAddressBarDetected: Bool,
+        googleSheetsContext: Bool,
+        legacyNonBrowserFix shouldTryLegacyNonBrowserFix: Bool,
+        containsUnicodeCompound: Bool,
+        notionCodeBlockDetected isNotionCodeBlockDetected: Bool,
+        backspaceCount: Int32
+    ) -> PHTVBackspaceAdjustment {
+        guard backspaceCount > 0 else {
+            return PHTVBackspaceAdjustment(
+                action: PHTVBackspaceAdjustmentAction.none.rawValue,
+                adjustedBackspaceCount: max(0, backspaceCount)
+            )
+        }
+
+        if googleSheetsContext {
+            // Sheets may represent autocomplete as a selected suffix or only
+            // draw it on its canvas. A placeholder normalizes both states:
+            // it replaces/dismisses the suggestion, then +1 deletes it before
+            // the engine's original replacement backspaces run.
+            return PHTVBackspaceAdjustment(
+                action: PHTVBackspaceAdjustmentAction.sendEmptyCharacter.rawValue,
+                adjustedBackspaceCount: backspaceCount + 1
+            )
+        }
+
+        if shouldTryBrowserAddressBarFix && isAddressBarDetected {
+            return PHTVBackspaceAdjustment(
+                action: PHTVBackspaceAdjustmentAction.sendEmptyCharacter.rawValue,
+                adjustedBackspaceCount: backspaceCount + 1
+            )
+        }
+
+        if shouldTryLegacyNonBrowserFix && isNotionCodeBlockDetected {
+            // CodeMirror code blocks drop synthetic events arriving within one
+            // render frame. The caller sends the full count as paced plain
+            // backspaces instead of the select+delete combo, which raced.
+            return PHTVBackspaceAdjustment(
+                action: PHTVBackspaceAdjustmentAction.none.rawValue,
+                adjustedBackspaceCount: backspaceCount
+            )
+        }
+
+        if shouldTryLegacyNonBrowserFix {
+            if containsUnicodeCompound {
+                return PHTVBackspaceAdjustment(
+                    action: PHTVBackspaceAdjustmentAction.sendShiftLeftThenBackspace.rawValue,
+                    adjustedBackspaceCount: backspaceCount - 1
+                )
+            }
+            return PHTVBackspaceAdjustment(
+                action: PHTVBackspaceAdjustmentAction.sendEmptyCharacter.rawValue,
+                adjustedBackspaceCount: backspaceCount + 1
+            )
+        }
+
+        return PHTVBackspaceAdjustment(
+            action: PHTVBackspaceAdjustmentAction.none.rawValue,
+            adjustedBackspaceCount: backspaceCount
+        )
+    }
+
+    @objc(characterSendPlanForSpotlightTarget:cliTarget:globalStepByStep:appNeedsStepByStep:appNeedsPrecomposedBatched:keyCode:engineCode:restoreCode:restoreAndStartNewSessionCode:enterKeyCode:returnKeyCode:)
+    class func characterSendPlan(
+        forSpotlightTarget isSpotlightTarget: Bool,
+        cliTarget isCliTarget: Bool,
+        globalStepByStep globalStepByStepEnabled: Bool,
+        appNeedsStepByStep appNeedsStepByStepEnabled: Bool,
+        appNeedsPrecomposedBatched appNeedsPrecomposedBatchedEnabled: Bool,
+        keyCode: Int32,
+        engineCode: Int32,
+        restoreCode: Int32,
+        restoreAndStartNewSessionCode: Int32,
+        enterKeyCode: Int32,
+        returnKeyCode: Int32
+    ) -> PHTVCharacterSendPlanBox {
+        let isRestoreSignal =
+            engineCode == restoreCode ||
+            engineCode == restoreAndStartNewSessionCode
+        let isAutoEnglishWithEnter =
+            engineCode == restoreAndStartNewSessionCode &&
+            (keyCode == enterKeyCode || keyCode == returnKeyCode)
+
+        // Restore signals and CLI targets should send the finalized Unicode
+        // string. Replaying raw key states can re-trigger Telex transforms or
+        // interleave with fast terminal input.
+        let shouldPreferDecodedStringSend =
+            isCliTarget ||
+            appNeedsPrecomposedBatchedEnabled ||
+            isRestoreSignal
+
+        let useStepByStepCharacterSend =
+            !isSpotlightTarget &&
+            !shouldPreferDecodedStringSend &&
+            (isCliTarget ||
+             globalStepByStepEnabled ||
+             appNeedsStepByStepEnabled ||
+             isAutoEnglishWithEnter)
+
+        let shouldSendRestoreTriggerKey =
+            useStepByStepCharacterSend &&
+            (engineCode == restoreCode || engineCode == restoreAndStartNewSessionCode)
+
+        return PHTVCharacterSendPlanBox(
+            deferBackspaceToAX: isSpotlightTarget,
+            useStepByStepCharacterSend: useStepByStepCharacterSend,
+            shouldSendRestoreTriggerKey: shouldSendRestoreTriggerKey
+        )
+    }
+
+    @objc(resolvedBackspacePlanForBrowserAddressBarFix:addressBarDetected:googleSheetsContext:legacyNonBrowserFix:containsUnicodeCompound:notionCodeBlockDetected:backspaceCount:maxBuffer:)
+    class func resolvedBackspacePlan(
+        forBrowserAddressBarFix shouldTryBrowserAddressBarFix: Bool,
+        addressBarDetected isAddressBarDetected: Bool,
+        googleSheetsContext: Bool,
+        legacyNonBrowserFix shouldTryLegacyNonBrowserFix: Bool,
+        containsUnicodeCompound: Bool,
+        notionCodeBlockDetected isNotionCodeBlockDetected: Bool,
+        backspaceCount: Int32,
+        maxBuffer: Int32
+    ) -> PHTVResolvedBackspacePlanBox {
+        let adjustment = backspaceAdjustment(
+            forBrowserAddressBarFix: shouldTryBrowserAddressBarFix,
+            addressBarDetected: isAddressBarDetected,
+            googleSheetsContext: googleSheetsContext,
+            legacyNonBrowserFix: shouldTryLegacyNonBrowserFix,
+            containsUnicodeCompound: containsUnicodeCompound,
+            notionCodeBlockDetected: isNotionCodeBlockDetected,
+            backspaceCount: backspaceCount
+        )
+        return PHTVResolvedBackspacePlanBox(
+            adjustmentAction: adjustment.action,
+            adjustedBackspaceCount: adjustment.adjustedBackspaceCount,
+            sanitizedBackspaceCount: min(max(0, adjustment.adjustedBackspaceCount), maxBuffer)
+        )
+    }
+
+    @objc(shouldTemporarilyUseUnicodeCodeTableForCurrentCodeTable:spotlightActive:spotlightLikeApp:)
+    class func shouldTemporarilyUseUnicodeCodeTable(
+        forCurrentCodeTable currentCodeTable: Int32,
+        spotlightActive: Bool,
+        spotlightLikeApp: Bool
+    ) -> Bool {
+        return currentCodeTable == 3 && (spotlightActive || spotlightLikeApp)
+    }
+
+    @objc(macroPlanForPostToHIDTap:appIsSpotlightLike:browserFixEnabled:originalBackspaceCount:cliTarget:globalStepByStep:appNeedsStepByStep:appNeedsPrecomposedBatched:)
+    class func macroPlan(
+        forPostToHIDTap postToHIDTap: Bool,
+        appIsSpotlightLike: Bool,
+        browserFixEnabled: Bool,
+        originalBackspaceCount: Int32,
+        cliTarget: Bool,
+        globalStepByStep: Bool,
+        appNeedsStepByStep: Bool,
+        appNeedsPrecomposedBatched: Bool
+    ) -> PHTVMacroPlanBox {
+        let isSpotlightLikeTarget = postToHIDTap || appIsSpotlightLike
+        let shouldApplyBrowserFix = browserFixEnabled
+        let adjustedBackspaceCount = originalBackspaceCount + (shouldApplyBrowserFix ? 1 : 0)
+        let shouldPreferDecodedStringSend = appNeedsPrecomposedBatched && !cliTarget
+        let useStepByStepSend =
+            !shouldPreferDecodedStringSend &&
+            (cliTarget || globalStepByStep || appNeedsStepByStep)
+
+        return PHTVMacroPlanBox(
+            isSpotlightLikeTarget: isSpotlightLikeTarget,
+            shouldTryAXReplacement: isSpotlightLikeTarget,
+            shouldApplyBrowserFix: shouldApplyBrowserFix,
+            adjustedBackspaceCount: adjustedBackspaceCount,
+            useStepByStepSend: useStepByStepSend
+        )
+    }
+
+    @objc(shouldUseReliableWholeTextInsertionForZaloContext:macroItemCount:codeTable:)
+    class func shouldUseReliableWholeTextInsertion(
+        forZaloContext isZaloContext: Bool,
+        macroItemCount: Int32,
+        codeTable: Int32
+    ) -> Bool {
+        isZaloContext &&
+            codeTable == Int32(CodeTable.unicode.toIndex()) &&
+            macroItemCount >= Int32(reliableWholeTextInsertionThreshold)
+    }
+
+    @objc(syncKeyActionForCodeTable:extCode:hasSyncKey:syncKeyBackValue:containsUnicodeCompound:)
+    class func syncKeyAction(
+        forCodeTable codeTable: Int32,
+        extCode: Int32,
+        hasSyncKey: Bool,
+        syncKeyBackValue: Int32,
+        containsUnicodeCompound: Bool
+    ) -> Int32 {
+        guard EngineInputClassification.isDoubleCodeTable(codeTable) else {
+            return PHTVSyncKeyAction.none.rawValue
+        }
+
+        switch extCode {
+        case 1:
+            return PHTVSyncKeyAction.clear.rawValue
+        case 2:
+            guard hasSyncKey else {
+                return PHTVSyncKeyAction.none.rawValue
+            }
+            // Only combining marks are deleted together with their letter.
+            if syncKeyBackValue > 1 && (codeTable != 3 || !containsUnicodeCompound) {
+                return PHTVSyncKeyAction.popAndSendBackspace.rawValue
+            }
+            return PHTVSyncKeyAction.pop.rawValue
+        case 3:
+            return PHTVSyncKeyAction.insertOne.rawValue
+        default:
+            return PHTVSyncKeyAction.none.rawValue
+        }
+    }
+
+    private class func shouldBypassSpaceForFigma(
+        withBundleId bundleId: String?,
+        keyCode: Int32,
+        backspaceCount: Int32,
+        newCharCount: Int32,
+        spaceKeyCode: Int32
+    ) -> Bool {
+        guard keyCode == spaceKeyCode else {
+            return false
+        }
+        guard backspaceCount == 0, newCharCount == 1 else {
+            return false
+        }
+        return bundleId == "com.figma.Desktop"
     }
 
     /// The address-bar check only matters where the address field completes
     /// inline. Slidepad's does not, and a wrong Accessibility answer there
     /// would put the placeholder into the page.
-    static func asksForAddressBar(_ plan: CorrectionPlan, app: PHTVCompatibilityProfile) -> Bool {
-        plan.asksForSuggestion && !PHTVAppDetectionService.skipsAddressBarPlaceholder(app.bundleId)
+    @objc(shouldCheckAddressBarForBundleId:browserAddressBarFixPlanned:)
+    class func shouldCheckAddressBar(forBundleId bundleId: String?,
+                                     browserAddressBarFixPlanned: Bool) -> Bool {
+        browserAddressBarFixPlanned && !PHTVAppDetectionService.skipsAddressBarPlaceholder(bundleId)
     }
 
-    /// Makes a suggestion after the cursor go away, which would otherwise get
-    /// the first Backspace instead of a letter.
-    enum Preparation {
-        case none
-        /// The suggestion gives way to a placeholder, deleted with the rest.
-        case placeholder
-        /// The suggestion gives way to a selection.
-        case selectingLastLetter
+    @objc(processSignalPlanForBundleId:keyCode:spaceKeyCode:slashKeyCode:extCode:backspaceCount:newCharCount:isBrowserApp:isSpotlightTarget:needsPrecomposedBatched:browserFixEnabled:)
+    class func processSignalPlan(
+        forBundleId bundleId: String?,
+        keyCode: Int32,
+        spaceKeyCode: Int32,
+        slashKeyCode: Int32,
+        extCode: Int32,
+        backspaceCount: Int32,
+        newCharCount: Int32,
+        isBrowserApp: Bool,
+        isSpotlightTarget: Bool,
+        needsPrecomposedBatched: Bool,
+        browserFixEnabled: Bool
+    ) -> PHTVProcessSignalPlanBox {
+        let compatibilityProfile = PHTVCompatibilityProfileResolver.resolve(forBundleId: bundleId)
+        let isNotionApp = PHTVAppDetectionService.isNotionApp(bundleId)
+        let inputStrategy = strategy(
+            forSpaceKey: keyCode == spaceKeyCode,
+            slashKey: keyCode == slashKeyCode,
+            extCode: extCode,
+            backspaceCount: backspaceCount,
+            isBrowserApp: isBrowserApp,
+            isSpotlightTarget: isSpotlightTarget,
+            needsPrecomposedBatched: needsPrecomposedBatched,
+            browserFixEnabled: browserFixEnabled,
+            isNotionApp: isNotionApp,
+            isVirtualMachine: PHTVAppDetectionService.isVirtualMachineApp(bundleId),
+            needsLegacySpaceCommitFix: compatibilityProfile.needsLegacySpaceCommitFix,
+            usesHybridBrowserEditorFix: PHTVAppDetectionService.usesHybridBrowserEditorFix(bundleId)
+        )
+
+        return PHTVProcessSignalPlanBox(
+            shouldBypassForFigma: shouldBypassSpaceForFigma(
+                withBundleId: bundleId,
+                keyCode: keyCode,
+                backspaceCount: backspaceCount,
+                newCharCount: newCharCount,
+                spaceKeyCode: spaceKeyCode
+            ),
+            isNotionApp: isNotionApp,
+            isSpecialApp: inputStrategy.isSpecialApp,
+            isPotentialShortcut: inputStrategy.isPotentialShortcut,
+            isBrowserFix: inputStrategy.isBrowserFix,
+            shouldSkipSpace: inputStrategy.shouldSkipSpace,
+            shouldTryBrowserAddressBarFix: inputStrategy.shouldTryBrowserAddressBarFix,
+            shouldTryLegacyNonBrowserFix: inputStrategy.shouldTryLegacyNonBrowserFix,
+            shouldLogSpaceSkip: inputStrategy.shouldLogSpaceSkip
+        )
     }
 
-    struct BackspacePlan: Equatable {
-        var preparation = Preparation.none
-        /// So many Backspaces after that.
-        var count: Int32
-    }
-
-    static func backspacePlan(
-        for plan: CorrectionPlan, app: PHTVCompatibilityProfile, isAddressBar: Bool, isGoogleSheets: Bool,
-        isNotionCodeBlock: Bool, deleted: Int32
-    ) -> BackspacePlan {
-        guard deleted > 0 else { return BackspacePlan(count: 0) }
-        let withPlaceholder = BackspacePlan(preparation: .placeholder, count: deleted + 1)
-        // Sheets selects the rest of its suggestion, or only draws it.
-        if isGoogleSheets { return withPlaceholder }
-        if isCommandSurface(app, isAddressBar: isAddressBar) { return BackspacePlan(count: deleted) }
-        if plan.asksForSuggestion, isAddressBar { return withPlaceholder }
-        // Its editor drops keys that come close together, so the caller selects
-        // the letters instead.
-        if isNotionCodeBlock { return BackspacePlan(count: deleted) }
-        guard plan.expectsSuggestion else { return BackspacePlan(count: deleted) }
-        return app.containsUnicodeCompound
-            ? BackspacePlan(preparation: .selectingLastLetter, count: deleted - 1)
-            : withPlaceholder
-    }
-
-    /// Whether letters go one by one, as keys.
-    static func sendsLetterByLetter(app: PHTVCompatibilityProfile, isRestore: Bool, isSetting: Bool) -> Bool {
-        // The keys of a restored word could be composed again.
-        !app.shouldPostToHIDTap && !app.isCliTarget && !app.needsPrecomposedBatched && !isRestore
-            && (isSetting || app.needsStepByStep)
-    }
-
-    // MARK: - Qoder
-
-    /// Qoder's Quest prompt looks like an address bar to Accessibility but is a
-    /// Chromium editor. The placeholder there takes part of the next word away,
-    /// so it gets slower keys instead.
-    static func isCommandSurface(_ app: PHTVCompatibilityProfile, isAddressBar: Bool) -> Bool {
-        isAddressBar && app.usesHybridBrowserEditorFix
-    }
-
-    /// One frame of its renderer and a little more: the next key could otherwise
-    /// arrive before the correction.
-    static let commandSurfaceSettleUs: UInt64 = 20_000
-
-    // MARK: - Shortcuts
-
-    static func sendsShortcutLetterByLetter(app: PHTVCompatibilityProfile, isSetting: Bool) -> Bool {
-        app.isCliTarget || !app.needsPrecomposedBatched && (isSetting || app.needsStepByStep)
-    }
-
-    /// Zalo loses parts of a long text that is typed, so it is pasted.
-    static let pastedTextLength = 128
-
-    static func pastesShortcut(length: Int, isZalo: Bool, codeTable: Int32) -> Bool {
-        isZalo && codeTable == Int32(CodeTable.unicode.toIndex()) && length >= pastedTextLength
-    }
-
-    // MARK: - Code tables
-
-    /// Search fields get their text through Accessibility, which knows nothing
-    /// of accents that follow their letter.
-    static func usesUnicode(insteadOf codeTable: Int32, in app: PHTVCompatibilityProfile) -> Bool {
-        codeTable == Int32(CodeTable.unicodeComposite.toIndex()) && app.isSpotlightLike
+    @objc(engineSignalActionForEngineCode:doNothingCode:willProcessCode:restoreCode:restoreAndStartNewSessionCode:replaceMacroCode:)
+    class func engineSignalAction(
+        forEngineCode code: Int32,
+        doNothingCode: Int32,
+        willProcessCode: Int32,
+        restoreCode: Int32,
+        restoreAndStartNewSessionCode: Int32,
+        replaceMacroCode: Int32
+    ) -> Int32 {
+        if code == willProcessCode || code == restoreCode || code == restoreAndStartNewSessionCode {
+            return PHTVEngineSignalAction.processSignal.rawValue
+        }
+        if code == replaceMacroCode {
+            return PHTVEngineSignalAction.replaceMacro.rawValue
+        }
+        if code == doNothingCode {
+            return PHTVEngineSignalAction.doNothing.rawValue
+        }
+        return PHTVEngineSignalAction.none.rawValue
     }
 }

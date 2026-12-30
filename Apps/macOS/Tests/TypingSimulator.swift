@@ -20,8 +20,6 @@ enum TypingSimulator {
         var customConsonants: Int32 = 1
         var capitalizesSentences: Int32 = 0
         var macros: [MacroItem] = []
-        /// Not a setting of PHTV, but every key knows it.
-        var capsLock = false
 
         func apply() {
             let facade = PHTVEngineRuntimeFacade.self
@@ -42,7 +40,7 @@ enum TypingSimulator {
             facade.setUpperCaseFirstChar(capitalizesSentences)
             facade.setUseMacro(macros.isEmpty ? 0 : 1)
             facade.setRestoreOnEscape(1)
-            PHTVEngineDataBridge.loadMacros(macros)
+            PHTVEngineDataBridge.initializeMacroMap(with: MacroStorage.engineBinaryData(from: macros))
         }
     }
 
@@ -51,14 +49,6 @@ enum TypingSimulator {
         var isShifted = false
         /// What the event writes instead of the letter on the key.
         var text: String?
-        /// Command, Option… held with it.
-        var modifiers: CGEventFlags = []
-
-        /// What the key writes. Caps Lock leaves signs and digits alone.
-        func character(capsLock: Bool = false) -> UInt16 {
-            EngineMacroKeyMap.character(
-                for: UInt32(code) | (isShifted || capsLock && isLetterKey(code) ? EngineBitMask.caps : 0))
-        }
     }
 
     enum Problem: Error, CustomStringConvertible {
@@ -99,7 +89,7 @@ enum TypingSimulator {
 
     /// The document after these keys.
     @discardableResult
-    static func type(_ keys: [Key], after existing: String = "", capsLock: Bool = false) throws -> String {
+    static func type(_ keys: [Key], after existing: String = "") throws -> String {
         let engine = PHTVVietnameseEngine()
         engine.vKeyInit()
         engine.startNewSession()
@@ -108,9 +98,10 @@ enum TypingSimulator {
         var lengthBeforeWord = existing.count
         for key in keys {
             engine.vKeyHandleEvent(event: .keyboard, state: .keyDown, data: key.code,
-                                   capsStatus: key.isShifted ? 1 : capsLock ? 2 : 0, otherControlKey: false)
-            let character = key.character(capsLock: capsLock)
-            let typed = character == 0 ? "" : String(decoding: [character], as: UTF16.self)
+                                   capsStatus: key.isShifted ? 1 : 0, otherControlKey: false)
+            let typed = text([UInt32(key.code) | (key.isShifted ? EngineBitMask.caps : 0)].filter { _ in
+                ![KEY_DELETE, KEY_ESC].contains(key.code)
+            })
             let code = engine.hCode
             if code == HookCodeState.doNothing.rawValue {
                 if key.code == KEY_DELETE {
@@ -143,7 +134,7 @@ enum TypingSimulator {
     }
 
     static func loadDictionaries() {
-        PHTVEngineDataBridge.clearCustomDictionary()
+        phtvCustomDictionaryClear()
         for (name, load) in [("en_dict", PHTVEngineDataBridge.initializeEnglishDictionary),
                              ("vi_dict", PHTVEngineDataBridge.initializeVietnameseDictionary)] {
             guard let path = Bundle.main.path(forResource: name, ofType: "bin") else { return XCTFail("Missing \(name).bin") }

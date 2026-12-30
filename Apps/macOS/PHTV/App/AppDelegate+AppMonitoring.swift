@@ -118,7 +118,7 @@ private func phtvEnglishBehavior(
             return frontmostBundleIdentifier
         }
 
-        PHTVCacheStateService.invalidateSpotlightCache(dedupWindowMs: phtvSpotlightInvalidationDedupMs)
+        _ = PHTVCacheStateService.invalidateSpotlightCache(dedupWindowMs: phtvSpotlightInvalidationDedupMs)
         guard PHTVSpotlightDetectionService.isSpotlightActive() else {
             return frontmostBundleIdentifier
         }
@@ -246,7 +246,8 @@ private func phtvEnglishBehavior(
         _ = note
         StatusBarMenuManager.shared.recoverAfterSystemTransition()
         PHTVCacheStateService.invalidatePIDCache()
-        PHTVFocusedPlace.forget()
+        PHTVCacheStateService.invalidateAppCharacteristicsCache()
+        PHTVAccessibilityService.invalidateContextDetectionCaches()
         _ = PHTVManager.stopEventTap()
         publishTypingPermissionState(eventTapReady: false)
 
@@ -320,7 +321,8 @@ private func phtvEnglishBehavior(
         NSLog("[Session] Did become active — resuming event tap and monitoring")
         StatusBarMenuManager.shared.recoverAfterSystemTransition()
         PHTVCacheStateService.invalidatePIDCache()
-        PHTVFocusedPlace.forget()
+        PHTVCacheStateService.invalidateAppCharacteristicsCache()
+        PHTVAccessibilityService.invalidateContextDetectionCaches()
         _ = PHTVManager.stopEventTap()
         publishTypingPermissionState(eventTapReady: false)
 

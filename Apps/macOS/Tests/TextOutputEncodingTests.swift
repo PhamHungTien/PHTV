@@ -162,7 +162,7 @@ final class AXReplacementRangeTests: XCTestCase {
     func testNFCAndNFDReplaceTheWholeAccentedCharacter() {
         for text in ["á", "a\u{0301}", "a\u{0302}\u{0301}", "prefix a\u{0301}"] {
             let source = text as NSString
-            let start = PHTVFocusedText.deletionStart(in: text, caret: source.length, count: 1)
+            let start = PHTVAccessibilityService.calculateDeleteStartForAX(text, caretLocation: source.length, backspaceCount: 1)
             let output = source.replacingCharacters(in: NSRange(location: start, length: source.length - start), with: "à")
             XCTAssertEqual(output, text.hasPrefix("prefix ") ? "prefix à" : "à")
         }
@@ -170,21 +170,24 @@ final class AXReplacementRangeTests: XCTestCase {
 
     func testMultipleLogicalCharactersIncludeSurrogatesAndCombiningSequences() {
         let text = "prefix 🙂a\u{0301}"
-        let start = PHTVFocusedText.deletionStart(in: text, caret: (text as NSString).length, count: 2)
+        let start = PHTVAccessibilityService.calculateDeleteStartForAX(
+            text, caretLocation: (text as NSString).length, backspaceCount: 2
+        )
         XCTAssertEqual(start, ("prefix " as NSString).length)
     }
 
     func testCaretInMiddleOfTextPreservesTheSuffix() {
         let source = "a\u{0301}suffix" as NSString
-        let start = PHTVFocusedText.deletionStart(in: source as String, caret: 2, count: 1)
+        let start = PHTVAccessibilityService.calculateDeleteStartForAX(source as String, caretLocation: 2, backspaceCount: 1)
         XCTAssertEqual(source.replacingCharacters(in: NSRange(location: start, length: 2 - start), with: "à"), "àsuffix")
     }
 
     func testInvalidOffsetsAndEmptyInputAreSafe() {
-        XCTAssertEqual(PHTVFocusedText.deletionStart(in: "", caret: 100, count: 1), 0)
-        XCTAssertEqual(PHTVFocusedText.deletionStart(in: "abc", caret: -10, count: 1), 0)
-        XCTAssertEqual(PHTVFocusedText.deletionStart(in: "abc", caret: 100, count: 1), 2)
-        XCTAssertEqual(PHTVFocusedText.deletionStart(in: "abc", caret: 2, count: -1), 2)
-        XCTAssertEqual(PHTVFocusedText.deletionStart(in: "abc", caret: 2, count: Int.max), 0)
+        XCTAssertEqual(PHTVAccessibilityService.calculateDeleteStartForAX(nil, caretLocation: 100, backspaceCount: 1), 0)
+        XCTAssertEqual(PHTVAccessibilityService.calculateDeleteStartForAX("", caretLocation: 100, backspaceCount: 1), 0)
+        XCTAssertEqual(PHTVAccessibilityService.calculateDeleteStartForAX("abc", caretLocation: -10, backspaceCount: 1), 0)
+        XCTAssertEqual(PHTVAccessibilityService.calculateDeleteStartForAX("abc", caretLocation: 100, backspaceCount: 1), 2)
+        XCTAssertEqual(PHTVAccessibilityService.calculateDeleteStartForAX("abc", caretLocation: 2, backspaceCount: -1), 2)
+        XCTAssertEqual(PHTVAccessibilityService.calculateDeleteStartForAX("abc", caretLocation: 2, backspaceCount: Int.max), 0)
     }
 }

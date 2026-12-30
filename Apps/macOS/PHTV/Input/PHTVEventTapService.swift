@@ -69,6 +69,11 @@ import os
 
     private static let tapThreadState = TapThreadStateBox()
 
+    /// Run loop of the dedicated event-tap thread, starting the thread on
+    /// first use. Hosting the tap off the main run loop means UI work
+    /// (settings window, Sparkle checks, pickers) can never delay keystroke
+    /// processing for the whole system (issue #205). The thread lives for
+    /// the app's lifetime; recovery cycles only attach/detach tap sources.
     /// Drops the current tap thread so the next tap is hosted on a new one.
     /// A thread blocked inside a callback cannot be stopped; it is abandoned
     /// and its invalidated tap no longer receives events.
@@ -103,11 +108,6 @@ import os
         return executed.withLock { $0 }
     }
 
-    /// Run loop of the dedicated event-tap thread, starting the thread on
-    /// first use. Hosting the tap off the main run loop means UI work
-    /// (settings window, Sparkle checks, pickers) can never delay keystroke
-    /// processing for the whole system (issue #205). The thread lives for
-    /// the app's lifetime; recovery cycles only attach/detach tap sources.
     private static func tapThreadRunLoop() -> CFRunLoop {
         tapThreadState.lock.lock()
         if let existing = tapThreadState.runLoop {
@@ -153,8 +153,10 @@ import os
 
     private static func resetTransientTapRuntimeState() {
         PHTVTextFocusSessionService.clear()
-        PHTVEventCallbackService.interruptModifiers()
-        PHTVEnglishCapitals.reset()
+        PHTVModifierRuntimeStateService.resetTransientHotkeyState(
+            savedLanguage: PHTVEngineRuntimeFacade.currentLanguage()
+        )
+        PHTVEventCallbackService.resetTransientStateForTapLifecycle()
     }
 
     @objc static func hasPermissionLost() -> Bool {
@@ -324,8 +326,9 @@ import os
         let monitor = NSEvent.addGlobalMonitorForEvents(
             matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
         ) { _ in
-            PHTVEventCallbackService.interruptModifiers()
             PHTVEngineSessionService.requestNewSessionInternal(allowUppercasePrime: true)
+            PHTVModifierRuntimeStateService.setSingleModifierSwitchPressedKeyValue(0)
+            PHTVModifierRuntimeStateService.setKeyPressedWhileSingleModifierHeldValue(false)
         }
         runtimeState.withLock { state in
             state.mouseClickMonitor = monitor

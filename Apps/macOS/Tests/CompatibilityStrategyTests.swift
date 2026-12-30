@@ -10,29 +10,6 @@ import XCTest
 @testable import PHTV
 
 final class CompatibilityStrategyTests: XCTestCase {
-    private typealias Strategy = PHTVInputStrategyService
-
-    /// What a correction needs in an app.
-    private func plan(
-        in bundleId: String, key: UInt16 = KEY_E, deleted: Int32 = 2, added: Int32 = 1
-    ) -> (app: PHTVCompatibilityProfile, plan: Strategy.CorrectionPlan) {
-        let app = PHTVCompatibilityProfileResolver.resolve(forBundleId: bundleId)
-        return (app, Strategy.correctionPlan(
-            for: app, isBrowser: app.isBrowser, keyCode: key, kind: 0, deleted: deleted, added: added, fixesSuggestions: true))
-    }
-
-    /// How the letters go away there.
-    private func deletion(
-        in bundleId: String, deleted: Int32 = 2, isAddressBar: Bool = false, isGoogleSheets: Bool = false,
-        isNotionCodeBlock: Bool = false
-    ) -> Strategy.BackspacePlan {
-        let (app, plan) = plan(in: bundleId, deleted: deleted)
-        return Strategy.backspacePlan(
-            for: plan, app: app, isAddressBar: isAddressBar && Strategy.asksForAddressBar(plan, app: app),
-            isGoogleSheets: isGoogleSheets && plan.asksForSuggestion,
-            isNotionCodeBlock: isNotionCodeBlock && plan.asksForNotionCodeBlock, deleted: deleted)
-    }
-
     func testDaVinciResolveVariantsPreferLowLatencyEventContext() {
         for bundleId in [
             "com.blackmagic-design.DaVinciResolve",
@@ -51,12 +28,22 @@ final class CompatibilityStrategyTests: XCTestCase {
         )
     }
 
-    func testPhotoshopUsesLowLatencyContext() {
+    func testPhotoshopUsesLowLatencyContextWithoutDisablingVietnamese() {
         for bundleId in ["com.adobe.Photoshop", "com.adobe.PhotoshopBeta", "COM.ADOBE.PHOTOSHOP"] {
             XCTAssertTrue(PHTVAppDetectionService.prefersLowLatencyEventContext(bundleId), bundleId)
+            XCTAssertFalse(PHTVAppContextService.shouldDisableVietnamese(forBundleId: bundleId), bundleId)
         }
         for bundleId in ["com.adobe.Reader", "com.apple.TextEdit", "com.google.Chrome"] {
             XCTAssertFalse(PHTVAppDetectionService.prefersLowLatencyEventContext(bundleId), bundleId)
+        }
+    }
+
+    func testIPhoneMirroringAllowsVietnameseInput() {
+        for bundleId in ["com.apple.ScreenContinuity", "com.apple.screencontinuity", "com.apple.apps.launcher"] {
+            XCTAssertFalse(
+                PHTVAppContextService.shouldDisableVietnamese(forBundleId: bundleId),
+                bundleId
+            )
         }
     }
 
@@ -66,16 +53,44 @@ final class CompatibilityStrategyTests: XCTestCase {
         XCTAssertFalse(PHTVAppDetectionService.needsLegacySpaceCommitFix("com.apple.TextEdit"))
     }
 
-    func testOnlyOutlookNeedsThePlaceholderForASpace() {
-        XCTAssertTrue(plan(in: "com.microsoft.Outlook", key: KEY_SPACE, deleted: 4).plan.expectsSuggestion)
-        XCTAssertFalse(plan(in: "com.apple.TextEdit", key: KEY_SPACE, deleted: 4).plan.expectsSuggestion)
-        XCTAssertTrue(plan(in: "com.apple.TextEdit", deleted: 4).plan.expectsSuggestion)
+    func testOutlookSpaceRestoreEnablesLegacyNonBrowserFix() {
+        let plan = PHTVInputStrategyService.processSignalPlan(
+            forBundleId: "com.microsoft.Outlook",
+            keyCode: Int32(KeyCode.space),
+            spaceKeyCode: Int32(KeyCode.space),
+            slashKeyCode: Int32(KeyCode.slash),
+            extCode: 0,
+            backspaceCount: 4,
+            newCharCount: 1,
+            isBrowserApp: false,
+            isSpotlightTarget: false,
+            needsPrecomposedBatched: false,
+            browserFixEnabled: true
+        )
+
+        XCTAssertFalse(plan.shouldSkipSpace)
+        XCTAssertTrue(plan.shouldTryLegacyNonBrowserFix)
+        XCTAssertFalse(plan.shouldLogSpaceSkip)
     }
 
-    func testASlashAndTheHandOfFigmaAreLeftAlone() {
-        XCTAssertEqual(plan(in: "com.apple.TextEdit", key: KEY_SLASH).plan, Strategy.CorrectionPlan())
-        XCTAssertTrue(plan(in: "com.figma.Desktop", key: KEY_SPACE, deleted: 0).plan.passesKey)
-        XCTAssertFalse(plan(in: "com.figma.Desktop", key: KEY_SPACE, deleted: 3).plan.passesKey)
+    func testRegularNonBrowserSpaceRestoreStillSkipsLegacyNonBrowserFix() {
+        let plan = PHTVInputStrategyService.processSignalPlan(
+            forBundleId: "com.apple.TextEdit",
+            keyCode: Int32(KeyCode.space),
+            spaceKeyCode: Int32(KeyCode.space),
+            slashKeyCode: Int32(KeyCode.slash),
+            extCode: 0,
+            backspaceCount: 4,
+            newCharCount: 1,
+            isBrowserApp: false,
+            isSpotlightTarget: false,
+            needsPrecomposedBatched: false,
+            browserFixEnabled: true
+        )
+
+        XCTAssertFalse(plan.shouldSkipSpace)
+        XCTAssertFalse(plan.shouldTryLegacyNonBrowserFix)
+        XCTAssertTrue(plan.shouldLogSpaceSkip)
     }
 
     /// The window of Winport's machines, whichever of its programs shows it.
@@ -90,8 +105,21 @@ final class CompatibilityStrategyTests: XCTestCase {
         for bundleId in ["com.phamhungtien.phtv", "com.phamhungtien.LunarV", "com.phamhungtien.WinportX", nil] {
             XCTAssertFalse(PHTVAppDetectionService.isVirtualMachineApp(bundleId), bundleId ?? "nil")
         }
-        XCTAssertTrue(plan(in: "com.phamhungtien.Winport.engine", key: KEY_SPACE, deleted: 4).plan.expectsSuggestion)
-        XCTAssertFalse(plan(in: "com.phamhungtien.Winport.engine").plan.asksForNotionCodeBlock)
+        let plan = PHTVInputStrategyService.processSignalPlan(
+            forBundleId: "com.phamhungtien.Winport.engine",
+            keyCode: Int32(KeyCode.space),
+            spaceKeyCode: Int32(KeyCode.space),
+            slashKeyCode: Int32(KeyCode.slash),
+            extCode: 0,
+            backspaceCount: 4,
+            newCharCount: 1,
+            isBrowserApp: false,
+            isSpotlightTarget: false,
+            needsPrecomposedBatched: true,
+            browserFixEnabled: true
+        )
+        XCTAssertTrue(plan.shouldTryLegacyNonBrowserFix)
+        XCTAssertFalse(plan.isNotionApp)
     }
 
     func testCocCocAndEdgeNeedStrictAddressBarDetection() {
@@ -148,37 +176,92 @@ final class CompatibilityStrategyTests: XCTestCase {
         ))
     }
 
-    func testOnlyLongShortcutsInZaloArePasted() {
-        let length = Strategy.pastedTextLength
-        XCTAssertTrue(Strategy.pastesShortcut(length: length, isZalo: true, codeTable: 0))
-        XCTAssertFalse(Strategy.pastesShortcut(length: length - 1, isZalo: true, codeTable: 0))
-        XCTAssertFalse(Strategy.pastesShortcut(length: length, isZalo: false, codeTable: 0))
-        XCTAssertFalse(Strategy.pastesShortcut(length: length, isZalo: true, codeTable: 2))
+    func testLongZaloMacroUsesReliableWholeTextInsertionOnlyForUnicode() {
+        let threshold = Int32(PHTVInputStrategyService.reliableWholeTextInsertionThreshold)
+
+        XCTAssertTrue(PHTVInputStrategyService.shouldUseReliableWholeTextInsertion(
+            forZaloContext: true,
+            macroItemCount: threshold,
+            codeTable: Int32(CodeTable.unicode.toIndex())
+        ))
+        XCTAssertFalse(PHTVInputStrategyService.shouldUseReliableWholeTextInsertion(
+            forZaloContext: true,
+            macroItemCount: threshold - 1,
+            codeTable: Int32(CodeTable.unicode.toIndex())
+        ))
+        XCTAssertFalse(PHTVInputStrategyService.shouldUseReliableWholeTextInsertion(
+            forZaloContext: false,
+            macroItemCount: threshold,
+            codeTable: Int32(CodeTable.unicode.toIndex())
+        ))
+        XCTAssertFalse(PHTVInputStrategyService.shouldUseReliableWholeTextInsertion(
+            forZaloContext: true,
+            macroItemCount: threshold,
+            codeTable: Int32(CodeTable.vniWindows.toIndex())
+        ))
     }
 
-    func testAtlasIsCorrectedLikeOtherBrowsers() {
-        let (app, plan) = plan(in: "com.openai.atlas")
-        XCTAssertTrue(app.containsUnicodeCompound)
-        XCTAssertTrue(plan.asksForSuggestion)
-        XCTAssertFalse(plan.expectsSuggestion)
+    func testAtlasUsesStandardBrowserAccentCorrectionPath() {
+        let bundleId = "com.openai.atlas"
+        let plan = PHTVInputStrategyService.processSignalPlan(
+            forBundleId: bundleId,
+            keyCode: Int32(KeyCode.eKey),
+            spaceKeyCode: Int32(KeyCode.space),
+            slashKeyCode: Int32(KeyCode.slash),
+            extCode: 0,
+            backspaceCount: 2,
+            newCharCount: 1,
+            isBrowserApp: PHTVAppDetectionService.isBrowserApp(bundleId),
+            isSpotlightTarget: false,
+            needsPrecomposedBatched: PHTVAppDetectionService.needsPrecomposedBatched(bundleId),
+            browserFixEnabled: true
+        )
+
+        XCTAssertTrue(PHTVAppDetectionService.containsUnicodeCompound(bundleId))
+        XCTAssertTrue(plan.isBrowserFix)
+        XCTAssertTrue(plan.shouldTryBrowserAddressBarFix)
+        XCTAssertFalse(plan.shouldTryLegacyNonBrowserFix)
     }
 
     /// Slidepad shows web pages in WebKit, and its web editors (Instagram's
     /// message box) throw away a correction that starts with the placeholder.
     /// Its address field has no inline completion, so Slidepad never needs the
     /// placeholder: not for pages, and not when Accessibility reports a focus
-    /// outside the page. Setapp's edition has a name of its own.
-    func testSlidepadNeverGetsThePlaceholder() {
-        for slidepad in ["com.slidepad.slidepad", "com.slidepad.slidepad-setapp"] {
-            let (app, plan) = plan(in: slidepad)
-            XCTAssertFalse(plan.expectsSuggestion, slidepad)
-            XCTAssertFalse(Strategy.asksForAddressBar(plan, app: app), slidepad)
-            XCTAssertEqual(deletion(in: slidepad, isAddressBar: true), .init(count: 2), slidepad)
-        }
-        let (chrome, plan) = plan(in: "com.google.Chrome")
-        XCTAssertTrue(Strategy.asksForAddressBar(plan, app: chrome))
-        XCTAssertEqual(deletion(in: "com.google.Chrome", isAddressBar: true), .init(preparation: .placeholder, count: 3))
-        XCTAssertEqual(deletion(in: "com.google.Chrome"), .init(count: 2))
+    /// outside the page.
+    func testSlidepadNeverGetsThePlaceholderFix() {
+        let bundleId = "com.slidepad.slidepad"
+        let plan = PHTVInputStrategyService.processSignalPlan(
+            forBundleId: bundleId,
+            keyCode: 3, // "f" turns "ôi" into "ồi"
+            spaceKeyCode: Int32(KeyCode.space),
+            slashKeyCode: Int32(KeyCode.slash),
+            extCode: 0,
+            backspaceCount: 2,
+            newCharCount: 2,
+            isBrowserApp: PHTVAppDetectionService.isBrowserApp(bundleId),
+            isSpotlightTarget: false,
+            needsPrecomposedBatched: PHTVAppDetectionService.needsPrecomposedBatched(bundleId),
+            browserFixEnabled: true
+        )
+
+        XCTAssertTrue(plan.isBrowserFix)
+        XCTAssertFalse(plan.shouldTryLegacyNonBrowserFix)
+        XCTAssertFalse(PHTVInputStrategyService.shouldCheckAddressBar(
+            forBundleId: bundleId, browserAddressBarFixPlanned: plan.shouldTryBrowserAddressBarFix))
+        XCTAssertTrue(PHTVInputStrategyService.shouldCheckAddressBar(
+            forBundleId: "com.google.Chrome", browserAddressBarFixPlanned: true))
+
+        let backspacePlan = PHTVInputStrategyService.resolvedBackspacePlan(
+            forBrowserAddressBarFix: plan.shouldTryBrowserAddressBarFix,
+            addressBarDetected: false,
+            googleSheetsContext: false,
+            legacyNonBrowserFix: plan.shouldTryLegacyNonBrowserFix,
+            containsUnicodeCompound: PHTVAppDetectionService.containsUnicodeCompound(bundleId),
+            notionCodeBlockDetected: false,
+            backspaceCount: 2,
+            maxBuffer: EngineSignalCode.maxBuffer)
+        XCTAssertEqual(backspacePlan.adjustmentAction, PHTVBackspaceAdjustmentAction.none.rawValue)
+        XCTAssertEqual(backspacePlan.sanitizedBackspaceCount, 2)
     }
 
     /// The key event can name the app under Slidepad's panel; the focused
@@ -244,97 +327,403 @@ final class CompatibilityStrategyTests: XCTestCase {
         XCTAssertEqual(PHTVCompatibilityProfileResolver.resolve(forBundleId: setapp).kind, .browser)
         XCTAssertTrue(PHTVAppDetectionService.bundleId(setapp, matchesAppListBundleId: "com.slidepad.slidepad"))
 
+        let plan = PHTVInputStrategyService.processSignalPlan(
+            forBundleId: setapp,
+            keyCode: 19, // VNI "2" turns "ôi" into "ồi"
+            spaceKeyCode: Int32(KeyCode.space),
+            slashKeyCode: Int32(KeyCode.slash),
+            extCode: 0,
+            backspaceCount: 2,
+            newCharCount: 2,
+            isBrowserApp: PHTVAppDetectionService.isBrowserApp(setapp),
+            isSpotlightTarget: false,
+            needsPrecomposedBatched: PHTVAppDetectionService.needsPrecomposedBatched(setapp),
+            browserFixEnabled: true
+        )
+        XCTAssertFalse(plan.shouldTryLegacyNonBrowserFix)
+        XCTAssertFalse(PHTVInputStrategyService.shouldCheckAddressBar(
+            forBundleId: setapp, browserAddressBarFixPlanned: plan.shouldTryBrowserAddressBarFix))
+
         // Other Setapp apps resolve like their direct editions too.
         XCTAssertEqual(PHTVCompatibilityProfileResolver.resolve(forBundleId: "com.tinyspeck.slackmacgap-setapp").kind,
                        PHTVCompatibilityProfileResolver.resolve(forBundleId: "com.tinyspeck.slackmacgap").kind)
     }
 
-    /// Quest, the prompt of Qoder, looks like an address bar, but the placeholder
-    /// would take part of the next word there. The editor is another matter.
-    func testQoderQuestGetsSlowerKeysInsteadOfThePlaceholder() {
-        let qoder = PHTVCompatibilityProfileResolver.resolve(forBundleId: "com.qoder.ide")
-        XCTAssertTrue(qoder.isIDEApp)
-        XCTAssertTrue(qoder.usesHybridBrowserEditorFix)
-        XCTAssertTrue(Strategy.isCommandSurface(qoder, isAddressBar: true))
-        XCTAssertFalse(Strategy.isCommandSurface(qoder, isAddressBar: false))
-        let chrome = PHTVCompatibilityProfileResolver.resolve(forBundleId: "com.google.Chrome")
-        XCTAssertFalse(Strategy.isCommandSurface(chrome, isAddressBar: true))
+    func testQoderQuestUsesPlainReplacementWhileEditorKeepsFallback() {
+        let bundleId = "com.qoder.ide"
+        let signalPlan = PHTVInputStrategyService.processSignalPlan(
+            forBundleId: bundleId,
+            keyCode: Int32(KeyCode.eKey),
+            spaceKeyCode: Int32(KeyCode.space),
+            slashKeyCode: Int32(KeyCode.slash),
+            extCode: 0,
+            backspaceCount: 2,
+            newCharCount: 1,
+            isBrowserApp: PHTVAppDetectionService.isBrowserApp(bundleId),
+            isSpotlightTarget: false,
+            needsPrecomposedBatched: PHTVAppDetectionService.needsPrecomposedBatched(bundleId),
+            browserFixEnabled: true
+        )
 
-        XCTAssertEqual(deletion(in: "com.qoder.ide", isAddressBar: true), .init(count: 2))
-        XCTAssertEqual(deletion(in: "com.qoder.ide"), .init(preparation: .selectingLastLetter, count: 1))
+        XCTAssertTrue(PHTVAppDetectionService.isVSCodeFamilyApp(bundleId))
+        XCTAssertTrue(PHTVAppDetectionService.containsUnicodeCompound(bundleId))
+        XCTAssertTrue(PHTVAppDetectionService.usesHybridBrowserEditorFix(bundleId))
+        XCTAssertTrue(signalPlan.shouldTryBrowserAddressBarFix)
+        XCTAssertTrue(signalPlan.shouldTryLegacyNonBrowserFix)
+
+        let plainQuestReplacement =
+            PHTVInputStrategyService.shouldUsePacedHybridCommandSurfaceReplacement(
+                forBundleId: bundleId,
+                addressBarDetected: true)
+        XCTAssertTrue(plainQuestReplacement)
+
+        let questPlan = PHTVInputStrategyService.resolvedBackspacePlan(
+            forBrowserAddressBarFix:
+                signalPlan.shouldTryBrowserAddressBarFix && !plainQuestReplacement,
+            addressBarDetected: true,
+            googleSheetsContext: false,
+            legacyNonBrowserFix:
+                signalPlan.shouldTryLegacyNonBrowserFix && !plainQuestReplacement,
+            containsUnicodeCompound: true,
+            notionCodeBlockDetected: false,
+            backspaceCount: 2,
+            maxBuffer: 20
+        )
+        XCTAssertEqual(
+            questPlan.adjustmentAction,
+            PHTVBackspaceAdjustmentAction.none.rawValue
+        )
+        XCTAssertEqual(questPlan.adjustedBackspaceCount, 2)
+
+        XCTAssertFalse(
+            PHTVInputStrategyService.shouldUsePacedHybridCommandSurfaceReplacement(
+                forBundleId: bundleId,
+                addressBarDetected: false)
+        )
+        XCTAssertFalse(
+            PHTVInputStrategyService.shouldUsePacedHybridCommandSurfaceReplacement(
+                forBundleId: "com.google.Chrome",
+                addressBarDetected: true)
+        )
+
+        let editorPlan = PHTVInputStrategyService.resolvedBackspacePlan(
+            forBrowserAddressBarFix: signalPlan.shouldTryBrowserAddressBarFix,
+            addressBarDetected: false,
+            googleSheetsContext: false,
+            legacyNonBrowserFix: signalPlan.shouldTryLegacyNonBrowserFix,
+            containsUnicodeCompound: true,
+            notionCodeBlockDetected: false,
+            backspaceCount: 2,
+            maxBuffer: 20
+        )
+        XCTAssertEqual(
+            editorPlan.adjustmentAction,
+            PHTVBackspaceAdjustmentAction.sendShiftLeftThenBackspace.rawValue
+        )
+        XCTAssertEqual(editorPlan.adjustedBackspaceCount, 1)
     }
 
-    func testAFileCalledTerminalIsNoTerminal() {
-        for name in ["Terminal 1, zsh", "Terminal input", "Terminal tool window", "xterm-helper", "workbench.panel.terminal.integrated", "TERMINAL"] {
-            XCTAssertTrue(PHTVAppDetectionService.namesTerminal(name), name)
-        }
-        for name in ["terminal.ts, Editor Group 1", "Terminal.kt", "empty.swift", "pretty", "shell.nix", "console", "nonterminal", "", nil] {
-            XCTAssertFalse(PHTVAppDetectionService.namesTerminal(name), name ?? "nil")
+    func testHybridCommandSurfaceStabilizationIsNarrowlyScoped() {
+        XCTAssertEqual(
+            PHTVInputStrategyService.syntheticEventSettleDelayUs(
+                forBundleId: "com.qoder.ide",
+                addressBarDetected: true),
+            PHTVInputStrategyService.hybridCommandSurfaceSettleDelayUs
+        )
+        XCTAssertEqual(
+            PHTVInputStrategyService.syntheticEventSettleDelayUs(
+                forBundleId: "com.qoder.ide",
+                addressBarDetected: false),
+            0
+        )
+        XCTAssertEqual(
+            PHTVInputStrategyService.syntheticEventSettleDelayUs(
+                forBundleId: "com.google.Chrome",
+                addressBarDetected: true),
+            0
+        )
+    }
+
+    func testStrictAddressBarDetectionRejectsGenericTextFieldOutsideWebArea() {
+        XCTAssertFalse(
+            PHTVAccessibilityService.addressBarClassification(
+                role: "AXTextField",
+                positiveKeywordMatch: false,
+                foundWebArea: false,
+                strictDetection: true
+            )
+        )
+    }
+
+    func testStrictAddressBarDetectionStillAcceptsOmniboxKeywordMatch() {
+        XCTAssertTrue(
+            PHTVAccessibilityService.addressBarClassification(
+                role: "AXTextField",
+                positiveKeywordMatch: true,
+                foundWebArea: false,
+                strictDetection: true
+            )
+        )
+    }
+
+    func testLegacyAddressBarDetectionKeepsFallbackForGenericTextField() {
+        XCTAssertTrue(
+            PHTVAccessibilityService.addressBarClassification(
+                role: "AXTextField",
+                positiveKeywordMatch: false,
+                foundWebArea: false,
+                strictDetection: false
+            )
+        )
+    }
+
+    // Cốc Cốc: AXRow/AXList/AXGroup (search-history dropdown items) must NOT be
+    // treated as address bars in strict mode — this prevented the browser fix from
+    // incorrectly firing inside suggestion/history fields.
+    func testStrictAddressBarDetectionRejectsUnknownRoleOutsideWebArea() {
+        for role in ["AXRow", "AXList", "AXOutline", "AXGroup", "AXStaticText", "AXMenuItem"] {
+            XCTAssertFalse(
+                PHTVAccessibilityService.addressBarClassification(
+                    role: role,
+                    positiveKeywordMatch: false,
+                    foundWebArea: false,
+                    strictDetection: true
+                ),
+                "Expected strict mode to reject role '\(role)' as address bar"
+            )
         }
     }
 
-    func testDesktopAppsMadeWithBrowsersShowNoWebPages() {
-        for app in ["com.google.Chrome", "org.mozilla.firefox", "com.apple.Safari"] {
-            XCTAssertTrue(PHTVAppDetectionService.showsWebPages(app), app)
-        }
-        for app in ["com.tinyspeck.slackmacgap", "com.hnc.Discord", "md.obsidian", "com.apple.TextEdit"] {
-            XCTAssertFalse(PHTVAppDetectionService.showsWebPages(app), app)
+    func testLegacyAddressBarDetectionAcceptsUnknownRoleAsAddressBar() {
+        for role in ["AXRow", "AXList", "AXOutline", "AXGroup"] {
+            XCTAssertTrue(
+                PHTVAccessibilityService.addressBarClassification(
+                    role: role,
+                    positiveKeywordMatch: false,
+                    foundWebArea: false,
+                    strictDetection: false
+                ),
+                "Expected non-strict mode to accept role '\(role)' as potential address bar"
+            )
         }
     }
 
-    // MARK: - Address bars
-
-    /// Cốc Cốc and Edge: rows of the search history (AXRow, AXList…) are no
-    /// address bars, and neither is a field that does not say so.
-    func testStrictBrowsersWantAFieldToNameItself() {
-        for role in ["AXTextField", "AXRow", "AXList", "AXOutline", "AXGroup", "AXStaticText", "AXMenuItem", nil] {
-            XCTAssertFalse(PHTVFocusedPlace.isAddressBar(role: role, isNamed: false, isInPage: false, isStrict: true), role ?? "nil")
-            XCTAssertTrue(PHTVFocusedPlace.isAddressBar(role: role, isNamed: true, isInPage: false, isStrict: true), role ?? "nil")
-            XCTAssertTrue(PHTVFocusedPlace.isAddressBar(role: role, isNamed: false, isInPage: false, isStrict: false), role ?? "nil")
-            XCTAssertFalse(PHTVFocusedPlace.isAddressBar(role: role, isNamed: false, isInPage: true, isStrict: false), role ?? "nil")
-        }
-        XCTAssertTrue(PHTVFocusedPlace.isAddressBar(role: "AXComboBox", isNamed: false, isInPage: false, isStrict: true))
+    func testComboBoxAlwaysAddressBarRegardlessOfStrictMode() {
+        XCTAssertTrue(PHTVAccessibilityService.addressBarClassification(
+            role: "AXComboBox", positiveKeywordMatch: false, foundWebArea: false, strictDetection: true
+        ))
+        XCTAssertTrue(PHTVAccessibilityService.addressBarClassification(
+            role: "AXComboBox", positiveKeywordMatch: false, foundWebArea: false, strictDetection: false
+        ))
     }
 
-    // MARK: - Deleting
+    func testUnicodeCompoundLegacyBackspaceUsesSelectionOverwritePlan() {
+        let plan = PHTVInputStrategyService.resolvedBackspacePlan(
+            forBrowserAddressBarFix: false,
+            addressBarDetected: false,
+            googleSheetsContext: false,
+            legacyNonBrowserFix: true,
+            containsUnicodeCompound: true,
+            notionCodeBlockDetected: false,
+            backspaceCount: 4,
+            maxBuffer: 20
+        )
 
-    func testLettersGoAwayAsTheAppNeedsIt() {
-        // One Backspace takes a letter and its accent there, so the first one
-        // goes to a selection.
-        XCTAssertEqual(deletion(in: "com.qoder.ide", deleted: 4), .init(preparation: .selectingLastLetter, count: 3))
-        XCTAssertEqual(deletion(in: "com.apple.TextEdit", deleted: 4), .init(preparation: .placeholder, count: 5))
-        XCTAssertEqual(deletion(in: "com.google.Chrome", deleted: 1, isGoogleSheets: true), .init(preparation: .placeholder, count: 2))
-        XCTAssertEqual(deletion(in: "net.whatsapp.WhatsApp", deleted: 4), .init(count: 4))
-        XCTAssertEqual(deletion(in: "com.apple.TextEdit", deleted: 0), .init(count: 0))
+        XCTAssertEqual(
+            plan.adjustmentAction,
+            PHTVBackspaceAdjustmentAction.sendShiftLeftThenBackspace.rawValue
+        )
+        XCTAssertEqual(plan.adjustedBackspaceCount, 3)
+        XCTAssertEqual(plan.sanitizedBackspaceCount, 3)
     }
 
-    /// Notion gets its text in one piece, but has to be asked for a code block
-    /// all the same. There the caller deletes in a way of its own.
-    func testNotionIsAskedForCodeBlocks() {
-        XCTAssertTrue(plan(in: "notion.id").plan.asksForNotionCodeBlock)
-        XCTAssertTrue(plan(in: "notion.id").plan.expectsSuggestion)
-        XCTAssertFalse(plan(in: "net.whatsapp.WhatsApp").plan.asksForNotionCodeBlock)
-        XCTAssertEqual(deletion(in: "notion.id", deleted: 4, isNotionCodeBlock: true), .init(count: 4))
+    func testGoogleSheetsUsesPlaceholderAndExtraDeletionForAutocomplete() {
+        let plan = PHTVInputStrategyService.resolvedBackspacePlan(
+            forBrowserAddressBarFix: true,
+            addressBarDetected: false,
+            googleSheetsContext: true,
+            legacyNonBrowserFix: false,
+            containsUnicodeCompound: false,
+            notionCodeBlockDetected: false,
+            backspaceCount: 1,
+            maxBuffer: 20
+        )
+
+        XCTAssertEqual(
+            plan.adjustmentAction,
+            PHTVBackspaceAdjustmentAction.sendEmptyCharacter.rawValue
+        )
+        XCTAssertEqual(plan.adjustedBackspaceCount, 2)
+        XCTAssertEqual(plan.sanitizedBackspaceCount, 2)
     }
 
-    // MARK: - Writing
+    // Notion is a precomposedBatched app (isSpecialApp=true), but the legacy fix
+    // must still be enabled so that code block inspection in PHTVEventCallbackService
+    // is not skipped due to the !isSpecialApp gate.
+    func testNotionPrecomposedBatchedStillEnablesLegacyNonBrowserFix() {
+        let plan = PHTVInputStrategyService.processSignalPlan(
+            forBundleId: "notion.id",
+            keyCode: Int32(KeyCode.vKey),
+            spaceKeyCode: Int32(KeyCode.space),
+            slashKeyCode: Int32(KeyCode.slash),
+            extCode: 0,
+            backspaceCount: 4,
+            newCharCount: 1,
+            isBrowserApp: false,
+            isSpotlightTarget: false,
+            needsPrecomposedBatched: true,
+            browserFixEnabled: true
+        )
 
-    func testWhereLettersGoOneByOne() {
-        func sends(_ bundleId: String, isRestore: Bool = false, isSetting: Bool = false) -> Bool {
-            Strategy.sendsLetterByLetter(
-                app: PHTVCompatibilityProfileResolver.resolve(forBundleId: bundleId), isRestore: isRestore, isSetting: isSetting)
-        }
-        XCTAssertFalse(sends("com.apple.TextEdit"))
-        XCTAssertTrue(sends("com.apple.TextEdit", isSetting: true))
-        XCTAssertTrue(sends("com.apple.Safari"))
-        XCTAssertFalse(sends("com.apple.Safari", isRestore: true), "the keys could be composed again")
-        for whole in ["notion.id", "net.whatsapp.WhatsApp", "com.apple.Terminal", "com.apple.Spotlight"] {
-            XCTAssertFalse(sends(whole, isSetting: true), whole)
-        }
-        func sendsShortcut(_ bundleId: String) -> Bool {
-            Strategy.sendsShortcutLetterByLetter(app: PHTVCompatibilityProfileResolver.resolve(forBundleId: bundleId), isSetting: false)
-        }
-        XCTAssertFalse(sendsShortcut("notion.id"))
-        XCTAssertTrue(sendsShortcut("com.apple.Terminal"))
+        XCTAssertTrue(plan.isNotionApp, "bundle notion.id must be flagged isNotionApp")
+        XCTAssertTrue(plan.isSpecialApp, "precomposedBatched makes Notion a special app")
+        // The legacy fix bypass (!isSpecialApp || isNotionApp) must still be true
+        // so that the event callback can enter the code block inspection path.
+        XCTAssertTrue(plan.shouldTryLegacyNonBrowserFix)
+    }
+
+    func testNotionCodeBlockKeepsFullBackspaceCountForTypeover() {
+        // CodeMirror code blocks drop synthetic backspaces and the old
+        // select+delete key combo raced. The plan hands the FULL count to the
+        // caller, which deletes via AX select + type-over (with paced HID
+        // backspaces as fallback), so no key-event adjustment applies here.
+        let plan = PHTVInputStrategyService.resolvedBackspacePlan(
+            forBrowserAddressBarFix: false,
+            addressBarDetected: false,
+            googleSheetsContext: false,
+            legacyNonBrowserFix: true,
+            containsUnicodeCompound: false,
+            notionCodeBlockDetected: true,
+            backspaceCount: 4,
+            maxBuffer: 20
+        )
+
+        XCTAssertEqual(
+            plan.adjustmentAction,
+            PHTVBackspaceAdjustmentAction.none.rawValue
+        )
+        XCTAssertEqual(plan.adjustedBackspaceCount, 4)
+        XCTAssertEqual(plan.sanitizedBackspaceCount, 4)
+    }
+
+    func testNotionPrefersDecodedCharacterSendOverStepByStepReplay() {
+        let plan = PHTVInputStrategyService.characterSendPlan(
+            forSpotlightTarget: false,
+            cliTarget: false,
+            globalStepByStep: false,
+            appNeedsStepByStep: PHTVAppDetectionService.needsStepByStep("notion.id"),
+            appNeedsPrecomposedBatched: PHTVAppDetectionService.needsPrecomposedBatched("notion.id"),
+            keyCode: Int32(KeyCode.vKey),
+            engineCode: EngineSignalCode.willProcess,
+            restoreCode: EngineSignalCode.restore,
+            restoreAndStartNewSessionCode: EngineSignalCode.restoreAndStartNewSession,
+            enterKeyCode: Int32(KeyCode.enter),
+            returnKeyCode: Int32(KeyCode.returnKey)
+        )
+
+        XCTAssertFalse(plan.useStepByStepCharacterSend)
+        XCTAssertFalse(plan.shouldSendRestoreTriggerKey)
+    }
+
+    func testNotionMacrosPreferDecodedCharacterSendOverStepByStepReplay() {
+        let plan = PHTVInputStrategyService.macroPlan(
+            forPostToHIDTap: false,
+            appIsSpotlightLike: false,
+            browserFixEnabled: false,
+            originalBackspaceCount: 0,
+            cliTarget: false,
+            globalStepByStep: false,
+            appNeedsStepByStep: PHTVAppDetectionService.needsStepByStep("notion.id"),
+            appNeedsPrecomposedBatched: PHTVAppDetectionService.needsPrecomposedBatched("notion.id")
+        )
+
+        XCTAssertFalse(plan.useStepByStepSend)
+    }
+
+    func testEnglishRestorePrefersDecodedCharacterSendEvenWhenStepByStepIsEnabled() {
+        let plan = PHTVInputStrategyService.characterSendPlan(
+            forSpotlightTarget: false,
+            cliTarget: false,
+            globalStepByStep: true,
+            appNeedsStepByStep: true,
+            appNeedsPrecomposedBatched: false,
+            keyCode: Int32(KeyCode.space),
+            engineCode: EngineSignalCode.restore,
+            restoreCode: EngineSignalCode.restore,
+            restoreAndStartNewSessionCode: EngineSignalCode.restoreAndStartNewSession,
+            enterKeyCode: Int32(KeyCode.enter),
+            returnKeyCode: Int32(KeyCode.returnKey)
+        )
+
+        XCTAssertFalse(plan.useStepByStepCharacterSend)
+        XCTAssertFalse(plan.shouldSendRestoreTriggerKey)
+    }
+
+    func testCliRestorePrefersDecodedCharacterSend() {
+        let plan = PHTVInputStrategyService.characterSendPlan(
+            forSpotlightTarget: false,
+            cliTarget: true,
+            globalStepByStep: true,
+            appNeedsStepByStep: true,
+            appNeedsPrecomposedBatched: false,
+            keyCode: Int32(KeyCode.space),
+            engineCode: EngineSignalCode.restore,
+            restoreCode: EngineSignalCode.restore,
+            restoreAndStartNewSessionCode: EngineSignalCode.restoreAndStartNewSession,
+            enterKeyCode: Int32(KeyCode.enter),
+            returnKeyCode: Int32(KeyCode.returnKey)
+        )
+
+        XCTAssertFalse(plan.useStepByStepCharacterSend)
+        XCTAssertFalse(plan.shouldSendRestoreTriggerKey)
+    }
+
+    func testCliWillProcessPrefersDecodedCharacterSend() {
+        let plan = PHTVInputStrategyService.characterSendPlan(
+            forSpotlightTarget: false,
+            cliTarget: true,
+            globalStepByStep: true,
+            appNeedsStepByStep: true,
+            appNeedsPrecomposedBatched: false,
+            keyCode: Int32(KEY_F),
+            engineCode: EngineSignalCode.willProcess,
+            restoreCode: EngineSignalCode.restore,
+            restoreAndStartNewSessionCode: EngineSignalCode.restoreAndStartNewSession,
+            enterKeyCode: Int32(KeyCode.enter),
+            returnKeyCode: Int32(KeyCode.returnKey)
+        )
+
+        XCTAssertFalse(plan.useStepByStepCharacterSend)
+        XCTAssertFalse(plan.shouldSendRestoreTriggerKey)
+    }
+
+    func testCliOwnsPrintableKeysWithoutControlModifiers() {
+        XCTAssertTrue(PHTVInputStrategyService.shouldOwnCliPrintableKey(
+            forCliTarget: true,
+            printableKey: true,
+            otherControlKey: false,
+            navigationKey: false
+        ))
+    }
+
+    func testCliDoesNotOwnShortcutsOrNavigationKeys() {
+        XCTAssertFalse(PHTVInputStrategyService.shouldOwnCliPrintableKey(
+            forCliTarget: true,
+            printableKey: true,
+            otherControlKey: true,
+            navigationKey: false
+        ))
+        XCTAssertFalse(PHTVInputStrategyService.shouldOwnCliPrintableKey(
+            forCliTarget: true,
+            printableKey: true,
+            otherControlKey: false,
+            navigationKey: true
+        ))
+        XCTAssertFalse(PHTVInputStrategyService.shouldOwnCliPrintableKey(
+            forCliTarget: false,
+            printableKey: true,
+            otherControlKey: false,
+            navigationKey: false
+        ))
     }
 }

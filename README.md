@@ -94,7 +94,8 @@ Engine xử lý dữ liệu gõ **offline trên máy** và không gửi nội du
 - **Gõ tắt nhanh (Quick Telex)** - cc→ch, gg→gi, kk→kh, nn→ng, qq→qu, pp→ph, tt→th
 - **Phụ âm đầu/cuối nhanh** - f→ph, j→gi, w→qu (đầu) và g→ng, h→nh, k→ch (cuối)
 - **Tự động viết hoa** - Viết hoa chữ cái đầu câu sau dấu chấm
-- **Tự động khôi phục từ** - Gõ từ tiếng Anh mà không cần tắt tiếng Việt: "yesterday", "window" hiện đúng như bạn gõ ngay khi các chữ không còn ghép được thành tiếng Việt. Chọn “Không phải tiếng Việt” nếu muốn giữ cả tên riêng và thuật ngữ. [Cách hoạt động](docs/ENGINE.md#từ-nước-ngoài).
+- **Tự động khôi phục từ** - Gõ từ tiếng Anh mà không cần tắt tiếng Việt: "yesterday", "window" hiện đúng như bạn gõ ngay khi các chữ không còn ghép được thành tiếng Việt. Chọn “Không phải tiếng Việt” nếu muốn giữ cả tên riêng và thuật ngữ.
+- **Vietnamese consonant detection** - Logic thông minh phân biệt từ tiếng Việt có dấu và từ tiếng Anh (VD: "đi" vs "did", "fix" vs "fi")
 
 ### Macro & Text Snippets
 - **Gõ tắt thông minh** - Định nghĩa từ viết tắt tùy ý (VD: "btw" → "by the way")
@@ -327,9 +328,9 @@ Bấm chữ **V** (đang gõ tiếng Việt) hoặc **E** (tiếng Anh) trên th
 ### Nhà phát triển
 - **[GitHub Actions Workflows](.github/workflows/README.md)** - CI/CD, auto-update, và release automation
 - **[Scripts](scripts/README.md)** - Local build/test, dictionary và release metadata tools
-- **[Kiến trúc](docs/ARCHITECTURE.md)** - Thiết kế hệ thống, đường đi của một phím và cấu trúc mã nguồn
-- **[Engine gõ tiếng Việt](docs/ENGINE.md)** - Nguồn gốc từ OpenKey, trạng thái, chính tả, từ nước ngoài, từ điển và cách sửa
-- **[Kiểm thử](docs/TESTING.md)** - Full suite, gõ thử tự động, sanitizer và Definition of Done
+- **Engine Regression Tests** - Chạy `scripts/dev.swift engine-test`; cấu hình `Testing` cô lập dữ liệu kiểm thử khỏi ứng dụng thật
+- **[Kiến trúc](docs/ARCHITECTURE.md)** - Thiết kế hệ thống và cấu trúc mã nguồn
+- **[Kiểm thử](docs/TESTING.md)** - Full suite, sanitizer và Definition of Done
 - **[Phát hành](docs/RELEASING.md)** - Changelog, signing, Sparkle và rollback
 - **[Ma trận tương thích](docs/COMPATIBILITY.md)** - Ứng dụng, cấu hình và bằng chứng kiểm thử
 - **[Bảo trì kỹ thuật](docs/ENGINEERING.md)** - Quality gates và ngân sách nợ kỹ thuật
@@ -360,7 +361,7 @@ Mọi đóng góp đều được chào đón! Xem [CONTRIBUTING.md](CONTRIBUTIN
 
 PHTV được phát hành dưới giấy phép **[GNU AGPL v3.0](LICENSE)**.
 
-**Engine gõ tiếng Việt của PHTV được làm từ [OpenKey](https://github.com/tuyenvm/OpenKey)** của Mai Vũ Tuyên (GNU GPL v3), viết lại bằng Swift rồi phát triển tiếp. Phần nào là của OpenKey, phần nào là mới: [docs/ENGINE.md](docs/ENGINE.md#nguồn-gốc). Thành phần và dữ liệu khác: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+**Engine gõ tiếng Việt của PHTV được làm từ [OpenKey](https://github.com/tuyenvm/OpenKey)** của Mai Vũ Tuyên (GNU GPL v3), viết lại bằng Swift rồi phát triển tiếp. Danh sách phần lấy từ dự án khác: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ### Cảm ơn đặc biệt
 

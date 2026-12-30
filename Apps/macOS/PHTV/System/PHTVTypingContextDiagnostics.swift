@@ -82,33 +82,55 @@ final class PHTVTypingContextDiagnostics: Sendable {
     }
 
     /// Name of the correction path, as shown in reports.
-    static func fixDescription(
-        isSpotlight: Bool, preparation: PHTVInputStrategyService.Preparation, isAddressBar: Bool, isGoogleSheets: Bool,
-        pacedDelayMs: Int = 0
-    ) -> String {
-        if isSpotlight { return "Accessibility" }
-        let fix = switch preparation {
-        case .placeholder: isAddressBar ? "placeholder (address bar)" : isGoogleSheets ? "placeholder (Google Sheets)" : "placeholder (app)"
-        case .selectingLastLetter: "select + Backspace"
-        case .none: "Backspace"
+    static func fixDescription(spotlightTarget: Bool,
+                               adjustmentAction: Int32,
+                               addressBar: Bool,
+                               googleSheets: Bool,
+                               pacedDelayMs: Int = 0) -> String {
+        if spotlightTarget {
+            return "Accessibility"
         }
-        return pacedDelayMs > 0 ? "\(fix), \(pacedDelayMs) ms apart" : fix
+        let base = fixDescription(adjustmentAction: adjustmentAction,
+                                  addressBar: addressBar,
+                                  googleSheets: googleSheets)
+        return pacedDelayMs > 0 ? "\(base), \(pacedDelayMs) ms apart" : base
     }
 
-    static func noteCorrection(
-        in target: PHTVKeyTarget, preparation: PHTVInputStrategyService.Preparation, isAddressBar: Bool, isGoogleSheets: Bool
-    ) {
+    private static func fixDescription(adjustmentAction: Int32,
+                                       addressBar: Bool,
+                                       googleSheets: Bool) -> String {
+        switch adjustmentAction {
+        case PHTVBackspaceAdjustmentAction.sendEmptyCharacter.rawValue:
+            if addressBar { return "placeholder (address bar)" }
+            if googleSheets { return "placeholder (Google Sheets)" }
+            return "placeholder (app)"
+        case PHTVBackspaceAdjustmentAction.sendShiftLeftThenBackspace.rawValue:
+            return "select + Backspace"
+        default:
+            return "Backspace"
+        }
+    }
+
+    static func noteCorrection(targetContext: PHTVEventTargetContextBox,
+                               spotlightTarget: Bool,
+                               addressBar: Bool,
+                               googleSheets: Bool,
+                               adjustmentAction: Int32) {
         let sample = PHTVTypingContextSample(
-            effectiveBundleId: target.bundleId,
-            eventTargetBundleId: target.eventBundleId,
-            focusedBundleId: target.focusedBundleId,
+            effectiveBundleId: targetContext.effectiveBundleId,
+            eventTargetBundleId: targetContext.eventTargetBundleId,
+            focusedBundleId: targetContext.focusedBundleId,
             frontmostBundleId: PHTVAppContextService.currentFrontmostBundleId(),
-            isBrowser: target.isBrowser,
-            spotlightActive: target.spotlightActive,
-            addressBar: isAddressBar,
-            fix: fixDescription(
-                isSpotlight: target.app.shouldPostToHIDTap, preparation: preparation, isAddressBar: isAddressBar,
-                isGoogleSheets: isGoogleSheets, pacedDelayMs: PHTVAppDetectionService.pacedReplacementDelayMs(target.bundleId)))
+            isBrowser: targetContext.isBrowser,
+            spotlightActive: targetContext.spotlightActive,
+            addressBar: addressBar,
+            fix: fixDescription(spotlightTarget: spotlightTarget,
+                                adjustmentAction: adjustmentAction,
+                                addressBar: addressBar,
+                                googleSheets: googleSheets,
+                                pacedDelayMs: spotlightTarget ? 0 :
+                                    PHTVAppDetectionService.pacedReplacementDelayMs(
+                                        targetContext.effectiveBundleId)))
         if let text = shared.note(sample) {
             PHTVPublicLog.runtime.notice("[Typing] \(text, privacy: .public)")
         }

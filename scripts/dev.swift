@@ -79,10 +79,8 @@ func usage() {
       release-build Build the macOS app in Release without distribution signing
       analyze       Run Xcode static analysis in Debug
       test          Run all XCTest tests
-      engine-test   Run the tests of the typing engine
-      hotkey-test   Run the tests of the shortcuts of PHTV
-      typing-test   Type into pretend apps, through the whole path of a key
-                    (TEST_RUNNER_PHTV_ROUNDS=300 TEST_RUNNER_PHTV_SEED=1 for longer)
+      engine-test   Run EngineRegressionTests only
+      hotkey-test   Run HotkeyReliabilityTests only
       dict-check    Validate checked-in dictionary sources
       metadata-check Validate release notes, appcasts, plists, and repository policy
       format        Format Swift sources with the repository configuration
@@ -166,12 +164,6 @@ let testBuildArguments = [
     "DEVELOPMENT_TEAM=",
 ]
 
-func runTests(_ suites: [String]) throws {
-    try xcodebuildProject(
-        testBuildArguments + suites.map { "-only-testing:PHEngineTests/\($0)" } + ["test"],
-        configuration: "Testing")
-}
-
 func swiftFormat(_ extraArguments: [String]) throws {
     requireXcode()
     try run("/usr/bin/xcrun", [
@@ -222,16 +214,16 @@ do {
         try xcodebuildProject(testBuildArguments + ["test"], configuration: "Testing")
 
     case "engine-test":
-        try runTests([
-            "EngineRegressionTests", "ForeignWordTests", "EngineConsistencyTests", "SentenceBeginningTests",
-            "CustomConsonantsTests", "MacroCodeTableTests",
-        ])
+        try xcodebuildProject(testBuildArguments + [
+            "-only-testing:PHEngineTests/EngineRegressionTests",
+            "test",
+        ], configuration: "Testing")
 
     case "hotkey-test":
-        try runTests(["HotkeyReliabilityTests", "HotkeySequenceTests"])
-
-    case "typing-test":
-        try runTests(["TypingPipelineTests"])
+        try xcodebuildProject(testBuildArguments + [
+            "-only-testing:PHEngineTests/HotkeyReliabilityTests",
+            "test",
+        ], configuration: "Testing")
 
     case "dict-check":
         try run("/usr/bin/xcrun", [

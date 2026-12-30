@@ -2,9 +2,6 @@
 
 Ngày: 2026-10-04.
 
-> Ghi chép của lần rà soát đó. Tên tệp và số test là của lúc ấy; mã hiện tại xem
-> [ARCHITECTURE.md](ARCHITECTURE.md).
-
 ## Kết quả
 
 Đã xác nhận bằng kiểm thử hai vấn đề trong đường xử lý phiên gõ. Chưa có Final Cut Pro trên máy kiểm thử, nên quan hệ với báo cáo thực tế là giả thuyết có bằng chứng từ mã và mô phỏng engine, chưa phải tái hiện giao diện Final Cut.

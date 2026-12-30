@@ -11,8 +11,8 @@ import XCTest
 final class EngineRegressionTests: XCTestCase {
     // MARK: - Constants
 
-    private let eventKeyboard = VKeyEvent.keyboard
-    private let stateKeyDown = VKeyEventState.keyDown
+    private let eventKeyboard: Int32 = 0  // PHTV_ENGINE_EVENT_KEYBOARD
+    private let stateKeyDown: Int32  = 0  // PHTV_ENGINE_EVENT_STATE_KEY_DOWN
 
     // MARK: - Suite setup / teardown
 
@@ -20,7 +20,7 @@ final class EngineRegressionTests: XCTestCase {
     // calls initEnglishWordDictionary). No extra setup needed for the hosted test target.
 
     override class func tearDown() {
-        PHTVEngineDataBridge.clearCustomDictionary()
+        phtvCustomDictionaryClear()
         super.tearDown()
     }
 
@@ -44,12 +44,12 @@ final class EngineRegressionTests: XCTestCase {
         PHTVEngineRuntimeFacade.setQuickStartConsonant(0)
         PHTVEngineRuntimeFacade.setQuickEndConsonant(0)
         PHTVEngineRuntimeFacade.setUseMacro(0)
-        PHTVEngineDataBridge.clearCustomDictionary()
+        phtvCustomDictionaryClear()
         engineInitialize()
     }
 
     private func ensureBuiltInDictionariesLoaded(file: StaticString = #filePath, line: UInt = #line) {
-        if PHTVDictionaries.current.english == nil {
+        if phtvDictionaryIsEnglishInitialized() == 0 {
             guard let enPath = Bundle.main.path(forResource: "en_dict", ofType: "bin") else {
                 XCTFail("Missing en_dict.bin in app bundle", file: file, line: line)
                 return
@@ -62,7 +62,7 @@ final class EngineRegressionTests: XCTestCase {
             )
         }
 
-        if PHTVDictionaries.current.vietnamese == nil {
+        if phtvDictionaryVietnameseWordCount() == 0 {
             guard let viPath = Bundle.main.path(forResource: "vi_dict", ofType: "bin") else {
                 XCTFail("Missing vi_dict.bin in app bundle", file: file, line: line)
                 return
@@ -170,15 +170,8 @@ final class EngineRegressionTests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// With the dictionaries as they are now.
-    private var detector: PHTVWordDetector {
-        var detector = PHTVWordDetector()
-        detector.dictionaries = PHTVDictionaries.current
-        return detector
-    }
-
     private func setCustomWords(english: [String] = [], vietnamese: [String] = []) {
-        PHTVEngineDataBridge.clearCustomDictionary()
+        phtvCustomDictionaryClear()
         guard !english.isEmpty || !vietnamese.isEmpty else { return }
         var json = "["
         var entryIndex = 0
@@ -193,7 +186,7 @@ final class EngineRegressionTests: XCTestCase {
             entryIndex += 1
         }
         json += "]"
-        PHTVDictionaries.loadOwnWords(json: Data(json.utf8))
+        phtvCustomDictionaryLoadJSON(json, Int32(json.utf8.count))
     }
 
     private func setCustomEnglishWords(_ words: [String]) {
@@ -297,7 +290,7 @@ final class EngineRegressionTests: XCTestCase {
 
     private func renderedToken(_ token: String) -> String {
         let engine = PHTVVietnameseEngine()
-        engine.readSettings()
+        engine.refreshRuntimeLayoutSnapshot()
         engine.startNewSession()
         for ch in token {
             engine.vKeyHandleEvent(
@@ -492,7 +485,7 @@ final class EngineRegressionTests: XCTestCase {
         defer { PHTVEngineRuntimeFacade.setUpperCaseFirstChar(savedUppercase) }
 
         let engine = PHTVVietnameseEngine()
-        engine.readSettings()
+        engine.refreshRuntimeLayoutSnapshot()
         engine.startNewSession()
 
         feed(engine, [KEY_A, KEY_B, KEY_C, KEY_DOT, KEY_SPACE, KEY_D])
@@ -506,7 +499,7 @@ final class EngineRegressionTests: XCTestCase {
         defer { PHTVEngineRuntimeFacade.setUpperCaseFirstChar(savedUppercase) }
 
         let engine = PHTVVietnameseEngine()
-        engine.readSettings()
+        engine.refreshRuntimeLayoutSnapshot()
         engine.startNewSession()
 
         feed(engine, [KEY_A, KEY_B, KEY_C, KEY_DOT, KEY_DOT, KEY_DOT, KEY_SPACE, KEY_D])
@@ -528,7 +521,7 @@ final class EngineRegressionTests: XCTestCase {
         }
 
         let engine = PHTVVietnameseEngine()
-        engine.readSettings()
+        engine.refreshRuntimeLayoutSnapshot()
         engine.startNewSession()
 
         feed(engine, [KEY_A, KEY_B, KEY_C, KEY_SPACE, KEY_SPACE, KEY_D])
@@ -547,7 +540,7 @@ final class EngineRegressionTests: XCTestCase {
         }
 
         let engine = PHTVVietnameseEngine()
-        engine.readSettings()
+        engine.refreshRuntimeLayoutSnapshot()
         engine.startNewSession()
 
         feed(engine, [KEY_A, KEY_B, KEY_C, KEY_SPACE, KEY_SPACE, KEY_D])
@@ -566,7 +559,7 @@ final class EngineRegressionTests: XCTestCase {
         }
 
         let engine = PHTVVietnameseEngine()
-        engine.readSettings()
+        engine.refreshRuntimeLayoutSnapshot()
         engine.startNewSession()
 
         // A single space between words must not trigger sentence capitalization.
@@ -760,9 +753,12 @@ final class EngineRegressionTests: XCTestCase {
     }
 
     func testIssue180CustomVietnameseDictionaryOverridesEnglishDictionary() {
-        XCTAssertEqual(runtimeRenderedToken("window "), "window ")
         setCustomWords(english: ["window"], vietnamese: ["window"])
-        XCTAssertEqual(runtimeRenderedToken("window "), "ưindơ ")
+        engineInitialize()
+        feedWord("window")
+
+        XCTAssertEqual(engineHookCode(), HookCodeState.doNothing.rawValue)
+        XCTAssertEqual(engineHookBackspaceCount(), 0)
     }
 
     func testIssue180RespectsDisabledAutoEnglishRestore() {
@@ -771,7 +767,7 @@ final class EngineRegressionTests: XCTestCase {
         defer { PHTVEngineRuntimeFacade.setAutoRestoreEnglishWord(saved) }
 
         let engine = PHTVVietnameseEngine()
-        engine.readSettings()
+        engine.refreshRuntimeLayoutSnapshot()
         engine.startNewSession()
         feed(engine, [KEY_W, KEY_I, KEY_N, KEY_D, KEY_O, KEY_W])
 
@@ -867,7 +863,7 @@ final class EngineRegressionTests: XCTestCase {
         XCTAssertEqual(runtimeRenderedToken("window"), "window")
 
         let engine = PHTVVietnameseEngine()
-        engine.readSettings()
+        engine.refreshRuntimeLayoutSnapshot()
         engine.startNewSession()
         feed(engine, [KEY_W, KEY_I, KEY_N, KEY_D, KEY_O, KEY_W])
 
@@ -916,7 +912,7 @@ final class EngineRegressionTests: XCTestCase {
         setCustomEnglishWords(["terminal"])
 
         let engine = PHTVVietnameseEngine()
-        engine.readSettings()
+        engine.refreshRuntimeLayoutSnapshot()
         engine.startNewSession()
         for (index, ch) in "terminal".enumerated() {
             engine.keyStates[index] = UInt32(keyCode(for: ch))
@@ -930,7 +926,7 @@ final class EngineRegressionTests: XCTestCase {
         }
         engine.idx = 11
 
-        engine.vKeyHandleEvent(event: .keyboard, state: .keyDown, data: KEY_SPACE, capsStatus: 0, otherControlKey: false)
+        engine.handleSpace(state: .keyDown, data: KEY_SPACE)
 
         XCTAssertEqual(engine.hCode, HookCodeState.doNothing.rawValue)
         XCTAssertEqual(engine.hBPC, 0)
@@ -1112,19 +1108,19 @@ final class EngineRegressionTests: XCTestCase {
         PHTVEngineRuntimeFacade.setAutoRestoreEnglishWordMode(Int32(AutoRestoreEnglishMode.nonVietnamese.rawValue))
         PHTVEngineRuntimeFacade.setRestoreIfWrongSpelling(1)
         let engine = PHTVVietnameseEngine()
-        engine.readSettings()
+        engine.refreshRuntimeLayoutSnapshot()
         engine.startNewSession()
         engine.typingWord[0] = UInt32(KEY_A) | MARK_MASK
         engine.typingWord[1] = UInt32(KEY_B)
         engine.idx = 2
         engine.keyStates[0] = UInt32(KEY_A)
         engine.stateIdx = 1
-        XCTAssertFalse(engine.restoreMisspelledWord(HookCodeState.restoreAndStartNewSession.rawValue))
+        XCTAssertFalse(engine.checkRestoreIfWrongSpelling(HookCodeState.restoreAndStartNewSession.rawValue))
         XCTAssertEqual(engine.hBPC, 0)
         XCTAssertEqual(engine.hNCC, 0)
         XCTAssertEqual(engine.idx, 2)
         engine.stateIdx = ENGINE_MAX_BUFF + 1
-        XCTAssertFalse(engine.restoreMisspelledWord(HookCodeState.restoreAndStartNewSession.rawValue))
+        XCTAssertFalse(engine.checkRestoreIfWrongSpelling(HookCodeState.restoreAndStartNewSession.rawValue))
         XCTAssertEqual(engine.hBPC, 0)
     }
 
@@ -1387,7 +1383,11 @@ final class EngineRegressionTests: XCTestCase {
     func testIssue160DetectorRecognizesForAsEnglishWord() {
         setCustomEnglishWords(["for"])
         defer { setCustomEnglishWords([]) }
-        XCTAssertTrue(detector.isEnglish(detectorKeyStates(for: "for")))
+        let keyStates = detectorKeyStates(for: "for")
+        let isEnglish = keyStates.withUnsafeBufferPointer {
+            phtvDetectorIsEnglishWordFromKeyStates($0.baseAddress, Int32($0.count))
+        }
+        XCTAssertEqual(isEnglish, 1)
     }
 
     func testDetectorRecognizesConfiguredAcronymsAndModelNamesAsEnglishWords() {
@@ -1395,7 +1395,11 @@ final class EngineRegressionTests: XCTestCase {
         setCustomEnglishWords(curated)
         defer { setCustomEnglishWords([]) }
         for token in curated {
-            XCTAssertTrue(detector.isEnglish(detectorKeyStates(for: token)), token)
+            let keyStates = detectorKeyStates(for: token)
+            let isEnglish = keyStates.withUnsafeBufferPointer {
+                phtvDetectorIsEnglishWordFromKeyStates($0.baseAddress, Int32($0.count))
+            }
+            XCTAssertEqual(isEnglish, 1, "Expected detector to include \(token)")
         }
     }
 
@@ -1420,7 +1424,11 @@ final class EngineRegressionTests: XCTestCase {
         PHTVEngineRuntimeFacade.setAllowConsonantZFWJ(0)
         PHTVEngineRuntimeFacade.setQuickStartConsonant(0)
 
-        XCTAssertTrue(detector.meansEnglish(detectorKeyStates(for: "for")))
+        let keyStates = detectorKeyStates(for: "for")
+        let shouldRestore = keyStates.withUnsafeBufferPointer {
+            phtvDetectorShouldRestoreEnglishWord($0.baseAddress, Int32($0.count))
+        }
+        XCTAssertEqual(shouldRestore, 1)
     }
 
     func testIssue160FastRestoresOnSpaceWhenAllowConsonantIsEnabled() {

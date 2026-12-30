@@ -285,10 +285,6 @@ enum KeyCode {
     static let rightControl: UInt16 = 62
     static let leftOption: UInt16 = 58
     static let rightOption: UInt16 = 61
-    static let leftShift: UInt16 = 56
-    static let rightShift: UInt16 = 60
-    static let fn: UInt16 = 63
-    static let globe: UInt16 = 179
     static let space: UInt16 = 49
     static let slash: UInt16 = 44
     static let vKey: UInt16 = 9

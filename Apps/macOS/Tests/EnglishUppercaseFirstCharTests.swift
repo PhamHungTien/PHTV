@@ -19,7 +19,7 @@ final class EnglishUppercaseFirstCharTests: XCTestCase {
         excluded: Bool = false,
         doubleSpacePeriod: Bool = false
     ) -> (state: PHTVEnglishUppercaseState, forceUppercase: Bool) {
-        let result = PHTVEnglishCapitals.transition(
+        let result = PHTVEventCallbackService.englishUppercaseTransition(
             state: state,
             keyCode: keyCode,
             flags: flags,

@@ -12,8 +12,18 @@ final class TeXstudioUnicodeEventTests: XCTestCase {
         for units: [UInt16],
         bundleId: String?
     ) throws -> [EventPair] {
-        PHTVKeyEventSenderService.textEvents(
-            units, source: try XCTUnwrap(CGEventSource(stateID: .privateState)), bundleId: bundleId)
+        let source = try XCTUnwrap(CGEventSource(stateID: .privateState))
+        var pairs: [EventPair] = []
+        units.withUnsafeBufferPointer { chars in
+            PHTVKeyEventSenderService.forEachUnicodeEventPair(
+                chars: chars,
+                source: source,
+                bundleId: bundleId
+            ) { down, up in
+                pairs.append((down, up))
+            }
+        }
+        return pairs
     }
 
     private func payload(of event: CGEvent) -> [UInt16] {

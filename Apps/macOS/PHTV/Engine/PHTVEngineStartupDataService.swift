@@ -22,7 +22,8 @@ final class PHTVEngineStartupDataService: NSObject {
             userMacros: userMacros,
             defaults: defaults
         )
-        PHTVEngineDataBridge.loadMacros(macroSnapshot.macros)
+        let macroData = MacroStorage.engineBinaryData(from: macroSnapshot.macros)
+        PHTVEngineDataBridge.initializeMacroMap(with: macroData)
 
         PHTVSmartSwitchRuntimeService.loadFromPersistedData()
     }

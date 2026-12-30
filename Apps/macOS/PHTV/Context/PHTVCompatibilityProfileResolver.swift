@@ -2,137 +2,178 @@
 //  PHTVCompatibilityProfileResolver.swift
 //  PHTV
 //
-//  Created by Phạm Hùng Tiến on 2026.
-//  Copyright © 2026 Phạm Hùng Tiến. All rights reserved.
+//  Data-driven compatibility profile resolution for app-specific typing behavior.
 //
 
-import AppKit
-import os
+import Foundation
 
-/// What PHTV has to know about an app to type into it. Most of it follows from
-/// the bundle id alone, the rest from what has the focus there.
+private struct PHTVBundlePatternMatcher {
+    let exact: Set<String>
+    let wildcardPrefixes: [String]
+
+    init(_ patterns: [String]) {
+        var exact = Set<String>()
+        var wildcardPrefixes: [String] = []
+
+        for pattern in patterns {
+            let normalized = pattern.lowercased()
+            if normalized.hasSuffix("*") {
+                wildcardPrefixes.append(String(normalized.dropLast()))
+            } else {
+                exact.insert(normalized)
+            }
+        }
+
+        self.exact = exact
+        self.wildcardPrefixes = wildcardPrefixes
+    }
+
+    func contains(_ bundleId: String?) -> Bool {
+        guard let bundleId = PHTVBundleIdMatching.canonical(bundleId) else {
+            return false
+        }
+
+        if exact.contains(bundleId) {
+            return true
+        }
+
+        for prefix in wildcardPrefixes where bundleId.hasPrefix(prefix) {
+            return true
+        }
+        return false
+    }
+}
+
 struct PHTVCompatibilityProfile: Equatable, Sendable {
+    let kind: PHTVActiveAppProfile
     let bundleId: String?
-    fileprivate(set) var kind: PHTVActiveAppProfile
-
     let isBrowser: Bool
     let isTerminalApp: Bool
     let isIDEApp: Bool
     let isChatApp: Bool
     let isOfficeApp: Bool
-    let isNotionApp: Bool
-    let isVirtualMachineApp: Bool
-    let isSafari: Bool
-
-    /// Spotlight and what works like it, or a search field.
-    fileprivate(set) var isSpotlightLike: Bool
-    fileprivate(set) var isTerminalPanel = false
-    /// What is typed goes to a program in a terminal.
-    fileprivate(set) var isCliTarget: Bool
-    fileprivate(set) var cliProfileCode: Int32?
-    /// Its text is changed through Accessibility, and keys go in at the lowest
-    /// level: the field drops those that a program sends.
-    fileprivate(set) var shouldPostToHIDTap: Bool
-
+    let isSpotlightLike: Bool
+    let isTerminalPanel: Bool
+    let isCliTarget: Bool
     let needsPrecomposedBatched: Bool
     let needsStepByStep: Bool
-    /// One Backspace deletes a letter together with its combining mark.
     let containsUnicodeCompound: Bool
+    let isSafari: Bool
     let needsLegacySpaceCommitFix: Bool
     let needsStrictAddressBarDetection: Bool
-    let usesHybridBrowserEditorFix: Bool
     let supportsNativeSystemTextReplacements: Bool
-    /// Never wait for this app's Accessibility while a key is on its way.
-    let prefersLowLatencyEventContext: Bool
-
-    fileprivate init(bundleId: String?) {
-        typealias App = PHTVAppDetectionService
-        self.bundleId = bundleId
-        isBrowser = App.isBrowserApp(bundleId)
-        isTerminalApp = App.isTerminalApp(bundleId)
-        isIDEApp = App.isIDEApp(bundleId) || PHTVEditorForks.contain(bundleId)
-        isChatApp = App.isChatApp(bundleId)
-        isOfficeApp = App.isOfficeApp(bundleId)
-        isNotionApp = App.isNotionApp(bundleId)
-        isVirtualMachineApp = App.isVirtualMachineApp(bundleId)
-        isSafari = App.isSafariApp(bundleId)
-
-        isSpotlightLike = App.isSpotlightLikeApp(bundleId)
-        isCliTarget = isTerminalApp
-        shouldPostToHIDTap = isSpotlightLike
-        needsPrecomposedBatched = App.needsPrecomposedBatched(bundleId)
-        needsStepByStep = App.needsStepByStep(bundleId)
-        containsUnicodeCompound = App.containsUnicodeCompound(bundleId)
-        needsLegacySpaceCommitFix = App.needsLegacySpaceCommitFix(bundleId)
-        needsStrictAddressBarDetection = App.needsStrictAddressBarDetection(bundleId)
-        usesHybridBrowserEditorFix = App.usesHybridBrowserEditorFix(bundleId)
-        supportsNativeSystemTextReplacements = !isIDEApp && App.supportsNativeSystemTextReplacements(bundleId)
-        prefersLowLatencyEventContext = App.prefersLowLatencyEventContext(bundleId)
-
-        kind = .generic
-        kind = resolvedKind
-        cliProfileCode = resolvedCliProfileCode(isClaudeCodeSession: false)
-    }
-
-    private var resolvedKind: PHTVActiveAppProfile {
-        if isSpotlightLike { return .spotlightLike }
-        if isCliTarget { return .terminal }
-        if isIDEApp { return .editorIDE }
-        if isChatApp { return .chat }
-        if isOfficeApp { return .office }
-        if isBrowser { return .browser }
-        return PHTVAppDetectionService.isSystemUIApp(bundleId) ? .systemUI : .generic
-    }
-
-    private func resolvedCliProfileCode(isClaudeCodeSession: Bool) -> Int32? {
-        guard isCliTarget else { return nil }
-        let code = PHTVCliProfileService.profileCode(forBundleId: bundleId, isClaudeCodeSession: isClaudeCodeSession)
-        return code == 0 && isIDEApp ? PHTVCliProfileService.editorProfileCode : code
-    }
-
-    fileprivate func focused(onSearchField: Bool, onTerminal: Bool, isClaudeCodeSession: Bool) -> Self {
-        var profile = self
-        profile.isSpotlightLike = isSpotlightLike || onSearchField
-        profile.isTerminalPanel = onTerminal
-        // An editor is not a terminal: as one it would show Backspaces as its
-        // own Insert and Delete. Only its terminal panel is.
-        profile.isCliTarget = isTerminalApp || onTerminal
-        profile.shouldPostToHIDTap = shouldPostToHIDTap || onSearchField && !isBrowser
-        profile.kind = profile.resolvedKind
-        profile.cliProfileCode = profile.resolvedCliProfileCode(isClaudeCodeSession: isClaudeCodeSession)
-        return profile
-    }
+    let cliProfileCode: Int32?
+    let shouldPostToHIDTap: Bool
 }
 
-/// Looks an app up once and remembers it: every key asks.
-enum PHTVCompatibilityProfileResolver {
-    private static let known = OSAllocatedUnfairLock(initialState: [String: PHTVCompatibilityProfile]())
+final class PHTVCompatibilityProfileResolver: NSObject {
+    private static let chatApps = PHTVBundlePatternMatcher([
+        "com.tinyspeck.slackmacgap",
+        "ru.keepcoder.Telegram",
+        "net.whatsapp.WhatsApp",
+        "com.hnc.Discord",
+        "com.electron.discord",
+        "us.zoom.xos",
+        "com.microsoft.teams2",
+        "com.microsoft.teams",
+        "com.facebook.archon",
+        "com.vng.zalo"
+    ])
 
-    static func resolve(forBundleId bundleId: String?) -> PHTVCompatibilityProfile {
-        let name = bundleId ?? ""
-        if let profile = known.withLock({ $0[name] }) { return profile }
-        let profile = PHTVCompatibilityProfile(bundleId: bundleId)
-        known.withLock { known in
-            if known.count >= 200 { known.removeAll() }
-            known[name] = profile
-        }
-        return profile
-    }
+    private static let officeApps = PHTVBundlePatternMatcher([
+        "com.microsoft.Outlook",
+        "com.microsoft.Word",
+        "com.microsoft.Excel",
+        "com.microsoft.Powerpoint",
+        "com.apple.mail",
+        "com.apple.iWork.Pages",
+        "com.apple.iWork.Numbers",
+        "com.apple.iWork.Keynote"
+    ])
 
-    static func resolve(
-        forBundleId bundleId: String?, spotlightActive: Bool, isTerminalPanel: Bool, isClaudeCodeSession: Bool
+    private static let systemUIApps = PHTVBundlePatternMatcher([
+        "com.apple.systemuiserver",
+        "com.apple.loginwindow",
+        "com.apple.SecurityAgent",
+        "com.apple.NotificationCenter",
+        "com.apple.controlcenter"
+    ])
+
+    class func resolve(
+        forBundleId bundleId: String?,
+        spotlightActive: Bool,
+        isTerminalPanel: Bool,
+        isClaudeCodeSession: Bool
     ) -> PHTVCompatibilityProfile {
-        let profile = resolve(forBundleId: bundleId)
-        guard spotlightActive || isTerminalPanel || isClaudeCodeSession else { return profile }
-        return profile.focused(onSearchField: spotlightActive, onTerminal: isTerminalPanel, isClaudeCodeSession: isClaudeCodeSession)
-    }
-}
+        let isBrowser = PHTVAppDetectionService.isBrowserApp(bundleId)
+        let isTerminalApp = PHTVAppDetectionService.isTerminalApp(bundleId)
+        let isIDEApp = PHTVAppDetectionService.isIDEApp(bundleId)
+        let isChatApp = chatApps.contains(bundleId)
+        let isOfficeApp = officeApps.contains(bundleId)
+        let isSpotlightLike = PHTVAppDetectionService.isSpotlightLikeApp(bundleId) || spotlightActive
+        // An IDE is not inherently a terminal. Treating every JetBrains editor
+        // as CLI routes synthetic Backspace/Unicode events through the session
+        // tap, where the IDE can expose them as Insert/Delete actions. The
+        // dedicated CLI path is needed only for an actually focused terminal.
+        let isCliTarget = isTerminalApp || isTerminalPanel
+        let cliProfileCode: Int32? = isCliTarget
+            ? PHTVCliProfileService.profileCode(forBundleId: bundleId, isClaudeCodeSession: isClaudeCodeSession)
+            : nil
 
-/// New editors made from VS Code appear all the time. Each has its workbench
-/// inside, with an editor and a terminal.
-private enum PHTVEditorForks {
-    static func contain(_ bundleId: String?) -> Bool {
-        guard let bundleId, let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId) else { return false }
-        return FileManager.default.fileExists(atPath: app.appendingPathComponent("Contents/Resources/app/out/vs/workbench").path)
+        let kind: PHTVActiveAppProfile = {
+            if isSpotlightLike {
+                return .spotlightLike
+            }
+            if isTerminalApp || isTerminalPanel {
+                return .terminal
+            }
+            if isIDEApp {
+                return .editorIDE
+            }
+            if isChatApp {
+                return .chat
+            }
+            if isOfficeApp {
+                return .office
+            }
+            if isBrowser {
+                return .browser
+            }
+            if systemUIApps.contains(bundleId) {
+                return .systemUI
+            }
+            return .generic
+        }()
+
+        return PHTVCompatibilityProfile(
+            kind: kind,
+            bundleId: bundleId,
+            isBrowser: isBrowser,
+            isTerminalApp: isTerminalApp,
+            isIDEApp: isIDEApp,
+            isChatApp: isChatApp,
+            isOfficeApp: isOfficeApp,
+            isSpotlightLike: isSpotlightLike,
+            isTerminalPanel: isTerminalPanel,
+            isCliTarget: isCliTarget,
+            needsPrecomposedBatched: PHTVAppDetectionService.needsPrecomposedBatched(bundleId),
+            needsStepByStep: PHTVAppDetectionService.needsStepByStep(bundleId),
+            containsUnicodeCompound: PHTVAppDetectionService.containsUnicodeCompound(bundleId),
+            isSafari: PHTVAppDetectionService.isSafariApp(bundleId),
+            needsLegacySpaceCommitFix: PHTVAppDetectionService.needsLegacySpaceCommitFix(bundleId),
+            needsStrictAddressBarDetection: PHTVAppDetectionService.needsStrictAddressBarDetection(bundleId),
+            supportsNativeSystemTextReplacements: PHTVAppDetectionService.supportsNativeSystemTextReplacements(bundleId),
+            cliProfileCode: cliProfileCode,
+            shouldPostToHIDTap: (!isBrowser && spotlightActive) || PHTVAppDetectionService.isSpotlightLikeApp(bundleId)
+        )
+    }
+
+    class func resolve(forBundleId bundleId: String?) -> PHTVCompatibilityProfile {
+        resolve(
+            forBundleId: bundleId,
+            spotlightActive: false,
+            isTerminalPanel: false,
+            isClaudeCodeSession: false
+        )
     }
 }

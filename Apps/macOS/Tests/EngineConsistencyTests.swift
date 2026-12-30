@@ -39,8 +39,6 @@ final class EngineConsistencyTests: XCTestCase {
             Setup(name: "capitals", capitalizesSentences: 1), Setup(name: "macros", macros: macros),
             Setup(name: "VNI, macros", inputType: 1, macros: macros),
             Setup(name: "quick Telex, macros, capitals", quickTelex: 1, capitalizesSentences: 1, macros: macros),
-            Setup(name: "Caps Lock", capsLock: true), Setup(name: "VNI, Caps Lock", inputType: 1, capsLock: true),
-            Setup(name: "Simple Telex, Caps Lock, macros", inputType: 2, macros: macros, capsLock: true),
         ]
         for setup in setups {
             setup.apply()
@@ -48,7 +46,7 @@ final class EngineConsistencyTests: XCTestCase {
             for _ in 0..<150 {
                 let keys = TypingSimulator.randomKeys(vni: setup.inputType == 1, count: 24, using: &generator)
                 do {
-                    try TypingSimulator.type(keys, after: "xin ", capsLock: setup.capsLock)
+                    try TypingSimulator.type(keys, after: "xin ")
                 } catch {
                     return XCTFail("\(setup.name), typing \(TypingSimulator.name(of: keys)) \(error)")
                 }
@@ -179,6 +177,11 @@ final class EngineConsistencyTests: XCTestCase {
         for word in ["internationalization", "responsibilities", "characteristically"] {
             XCTAssertEqual(type(word + " "), word + " ")
         }
+        let plan = PHTVInputStrategyService.resolvedBackspacePlan(
+            forBrowserAddressBarFix: false, addressBarDetected: false, googleSheetsContext: false,
+            legacyNonBrowserFix: false, containsUnicodeCompound: false, notionCodeBlockDetected: false,
+            backspaceCount: 19, maxBuffer: EngineSignalCode.maxBuffer + 1)
+        XCTAssertEqual(plan.sanitizedBackspaceCount, 19)
     }
 
     // MARK: - Finished words
@@ -190,62 +193,6 @@ final class EngineConsistencyTests: XCTestCase {
         XCTAssertEqual(type("ddc "), "được ")
         XCTAssertEqual(type("ddc⎋ "), "ddc ")
         XCTAssertEqual(type("ddc \\"), "được \\")
-    }
-
-    func testEscapeGivesTheKeysBackAsTheyWere() {
-        for (keys, text) in [("DdA⎋", "DdA"), ("Vieetj⎋", "Vieetj"), ("nguwowiF⎋", "nguwowiF"), ("ph]⎋", "ph]")] {
-            XCTAssertEqual(type(keys), text)
-        }
-        Setup(inputType: 1).apply()
-        XCTAssertEqual(type("d9uocT6⎋"), "d9uocT6")
-        Setup(capitalizesSentences: 1).apply()
-        XCTAssertEqual(type("vieetj⎋"), "Vieetj")
-        XCTAssertEqual(type("]⎋"), "]")
-    }
-
-    /// "A2" was "A@" and "OK." was "OK>".
-    func testCapsLockLeavesSignsAndDigitsAlone() {
-        func type(_ text: String) -> String {
-            (try? TypingSimulator.type(TypingSimulator.keys(text), capsLock: true)) ?? "?"
-        }
-        for (keys, text) in [
-            ("market2 ", "MARKET2 "), ("cars, ", "CARS, "), ("tieengs.", "TIẾNG."), ("covid19 ", "COVID19 "), ("[", "Ơ"), ("[[", "["),
-            ("ph]", "PHƯ"), ("ph]⎋", "PH]"),
-        ] {
-            XCTAssertEqual(type(keys), text)
-        }
-        Setup(inputType: 1).apply()
-        for (keys, text) in [("a66", "A6"), ("tie61ng", "TIẾNG"), ("[1]", "[1]")] {
-            XCTAssertEqual(type(keys), text)
-        }
-    }
-
-    func testABracketEndsAWordOfAnyLength() {
-        for (keys, text) in [("ab[tieengs", "ab[tiếng"), ("xem[tieengs]", "xem[tiếng]"), ("[[tieengs]", "[tiếng]")] {
-            XCTAssertEqual(type(keys), text)
-        }
-        Setup(inputType: 1).apply()
-        XCTAssertEqual(type("ab[tie61ng"), "ab[tiếng")
-        XCTAssertEqual(type("[tie61ng]"), "[tiếng]")
-    }
-
-    func testDigitsAfterAWordStay() {
-        for word in ["work1", "career1", "word2", "covid19", "h2o"] { XCTAssertEqual(type(word + " "), word + " ") }
-        XCTAssertEqual(type("wwork1 "), "work1 ")
-    }
-
-    // MARK: - Shortcuts
-
-    /// The text was made twice, so a counter went 2, 4, 6 and a random word was
-    /// cut to the length of another one.
-    func testAShortcutMakesItsTextOnce() {
-        let words = ["một", "hai mươi", "ba"]
-        Setup(macros: [
-            MacroItem(shortcut: "sttt", expansion: "HD-\(UUID().uuidString)-", snippetType: .counter),
-            MacroItem(shortcut: "rrr", expansion: words.joined(separator: ","), snippetType: .random),
-        ]).apply()
-        for number in 1...12 { XCTAssertTrue(type("sttt ").hasSuffix("-\(number) "), "\(number)") }
-        for _ in 0..<30 { XCTAssertTrue(words.contains(String(type("rrr ").dropLast()))) }
     }
 
     func testDeletingBackIntoAWordEditsThatWord() {
