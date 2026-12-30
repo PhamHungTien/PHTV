@@ -31,6 +31,21 @@ final class InterfaceLanguageTests: XCTestCase {
         XCTAssertGreaterThan(Self.compiledEnglishTable().count, 700)
     }
 
+    /// "Cài đặt › Thông tin" in a text names a page there is, in both languages.
+    func testTextsNameTheRightPage() {
+        let table = Self.compiledEnglishTable()
+        var found = 0
+        for (text, english) in table {
+            guard let place = text.range(of: "trong Cài đặt › ") else { continue }
+            let page = SettingsTab.allCases.first { text[place.upperBound...].hasPrefix($0.rawValue) }
+            let englishPage = page.flatMap { table[$0.rawValue] as? String }
+            XCTAssertNotNil(page, text)
+            XCTAssertTrue((english as? String)?.contains("Settings › \(englishPage ?? "?")") ?? false, text)
+            found += 1
+        }
+        XCTAssertGreaterThan(found, 0)
+    }
+
     func testNamesShownFromStoredValuesAreTranslated() {
         let shown = SettingsTab.allCases.map(\.rawValue)
             + SettingsTabSection.allCases.map(\.rawValue)

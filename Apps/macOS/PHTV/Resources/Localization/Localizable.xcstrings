@@ -1892,16 +1892,6 @@
         }
       }
     },
-    "Dùng cài đặt sẵn. Mở lại hướng dẫn này trong Cài đặt › Hệ thống." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use the default settings. You can open this guide again in Settings › System."
-          }
-        }
-      }
-    },
     "Dùng dấu ngoặc kép và gạch ngang thông minh" : {
       "localizations" : {
         "en" : {
@@ -5231,16 +5221,6 @@
         }
       }
     },
-    "Xem lại hướng dẫn này trong Cài đặt › Hệ thống." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open this guide again in Settings › System."
-          }
-        }
-      }
-    },
     "Xoá" : {
       "localizations" : {
         "en" : {
@@ -8010,6 +7990,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All non-Vietnamese words"
+          }
+        }
+      }
+    },
+    "Dùng cài đặt sẵn. Mở lại hướng dẫn này trong Cài đặt › Thông tin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the default settings. You can open this guide again in Settings › About."
+          }
+        }
+      }
+    },
+    "Xem lại hướng dẫn này trong Cài đặt › Thông tin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open this guide again in Settings › About."
           }
         }
       }
