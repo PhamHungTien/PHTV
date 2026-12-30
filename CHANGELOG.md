@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [3.7.27] - 2026-12-31
 
 Bản này giữ nguyên cách nhận phím của 3.7.25 và chỉ sửa phần từ tiếng Anh. Nếu
-bạn đã lên 3.7.26, hãy cập nhật.
+bạn đã lên 3.7.26, hãy cập nhật: bản đó có lúc mất chữ khi gõ nhanh.
 
 - Từ tiếng Anh hiện đúng như bạn gõ ngay từ lúc gõ (#249). Trước đây "yesterday"
   hiện "yếtrday" cho tới khi bấm dấu cách.
@@ -23,8 +23,8 @@ bạn đã lên 3.7.26, hãy cập nhật.
 
 ## [3.7.26] - 2026-12-31
 
-Bản này đã được thu hồi ít phút sau khi phát hành: gõ chậm hơn, và gõ sai sau khi
-đóng Spotlight. Hãy dùng 3.7.27.
+Bản này đã được thu hồi ít phút sau khi phát hành: gõ nhanh thì có lúc mất chữ,
+như "bản" thành "ản". Hãy dùng 3.7.27.
 
 ## [3.7.25] - 2026-12-28
 
