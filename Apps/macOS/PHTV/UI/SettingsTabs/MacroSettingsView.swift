@@ -283,17 +283,12 @@ struct MacroSettingsView: View {
 
     @ViewBuilder
     private func editorView(_ editor: Editor) -> some View {
-        let isPresented = Binding(get: { self.editor != nil }, set: { if !$0 { self.editor = nil } })
         switch editor {
         case .newMacro:
-            MacroEditorView(
-                isPresented: isPresented,
-                categories: appState.macroCategories,
-                defaultCategoryId: selectedCategory
-            )
-            .environment(appState)
+            MacroEditorView(categories: appState.macroCategories, defaultCategory: selectedCategory)
+                .environment(appState)
         case .macro(let macro):
-            MacroEditorView(isPresented: isPresented, editingMacro: macro, categories: appState.macroCategories)
+            MacroEditorView(editingMacro: macro, categories: appState.macroCategories)
                 .environment(appState)
         case .newCategory:
             MacroCategoryEditorView(editingCategory: nil, existingCategories: appState.macroCategories) { category in

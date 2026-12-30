@@ -472,34 +472,11 @@
         }
       }
     },
-    "'%@' là tiền tố của gõ tắt này" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "'%@' is the beginning of this shortcut"
-          }
-        }
-      }
-    },
     "'%@' → '%@'" : {
       "shouldTranslate" : false
     },
     "(%lld)" : {
       "shouldTranslate" : false
-    },
-    "(0)" : {
-      "shouldTranslate" : false
-    },
-    "(Sẽ dán nội dung từ clipboard)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "(Pastes the clipboard content)"
-          }
-        }
-      }
     },
     "1 tháng" : {
       "localizations" : {
@@ -602,16 +579,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The PHTV icon in the menu bar shows whether you're typing Vietnamese or English. Click it to open the menu."
-          }
-        }
-      }
-    },
-    "Bundle ID của ứng dụng" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The app's bundle ID"
           }
         }
       }
@@ -1476,26 +1443,6 @@
         }
       }
     },
-    "Chỉnh sửa danh mục" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit category"
-          }
-        }
-      }
-    },
-    "Chỉnh sửa gõ tắt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit text shortcut"
-          }
-        }
-      }
-    },
     "Chọn %@ rồi bấm “%@”" : {
       "localizations" : {
         "en" : {
@@ -1565,16 +1512,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose an Input Method and Try It"
-          }
-        }
-      }
-    },
-    "Chọn ngẫu nhiên từ danh sách, phân cách bằng dấu phẩy" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Picks one item at random from a comma-separated list"
           }
         }
       }
@@ -1792,16 +1729,6 @@
         }
       }
     },
-    "Cảnh báo xung đột" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conflict warning"
-          }
-        }
-      }
-    },
     "Cấp lại quyền…" : {
       "localizations" : {
         "en" : {
@@ -1900,17 +1827,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Categories"
-          }
-        }
-      }
-    },
-    "Danh mục '%@' đã tồn tại" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The category '%@' already exists"
+            "value" : "Category"
           }
         }
       }
@@ -1951,16 +1868,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paste"
-          }
-        }
-      }
-    },
-    "Dán nội dung hiện tại từ clipboard" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pastes what is on the clipboard now"
           }
         }
       }
@@ -2118,16 +2025,6 @@
     },
     "GIFs" : {
       "shouldTranslate" : false
-    },
-    "Ghi chú" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Note"
-          }
-        }
-      }
     },
     "Ghi chú phát hành" : {
       "localizations" : {
@@ -2300,26 +2197,6 @@
         }
       }
     },
-    "Gõ tắt '%@' đã tồn tại" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The text shortcut '%@' already exists"
-          }
-        }
-      }
-    },
-    "Gõ tắt này là tiền tố của '%@'" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This shortcut is the beginning of '%@'"
-          }
-        }
-      }
-    },
     "Gõ tắt trong chế độ tiếng Anh" : {
       "localizations" : {
         "en" : {
@@ -2376,16 +2253,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove shortcut"
-          }
-        }
-      }
-    },
-    "Gợi ý: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hint: %@"
           }
         }
       }
@@ -3015,16 +2882,6 @@
         }
       }
     },
-    "Không tìm thấy gõ tắt để chỉnh sửa" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not find the text shortcut to edit"
-          }
-        }
-      }
-    },
     "Không tìm thấy kết quả" : {
       "localizations" : {
         "en" : {
@@ -3196,16 +3053,6 @@
         }
       }
     },
-    "Kết hợp ngày và giờ. VD: dd/MM/yyyy HH:mm" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Date and time together. E.g. dd/MM/yyyy HH:mm"
-          }
-        }
-      }
-    },
     "Kết quả" : {
       "localizations" : {
         "en" : {
@@ -3272,26 +3119,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clean keyboard..."
-          }
-        }
-      }
-    },
-    "Loại" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Type"
-          }
-        }
-      }
-    },
-    "Loại nội dung" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Content type"
           }
         }
       }
@@ -3436,16 +3263,6 @@
         }
       }
     },
-    "Màu sắc" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Color"
-          }
-        }
-      }
-    },
     "Mã VietQR ủng hộ PHTV qua TPBank" : {
       "localizations" : {
         "en" : {
@@ -3472,16 +3289,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Default"
-          }
-        }
-      }
-    },
-    "Mẹo: Mở Terminal và chạy lệnh sau để tìm Bundle ID:" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tip: open Terminal and run this command to find the bundle ID:"
           }
         }
       }
@@ -3817,16 +3624,6 @@
         }
       }
     },
-    "Nhập Bundle ID" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter a bundle ID"
-          }
-        }
-      }
-    },
     "Nhập Bundle ID…" : {
       "localizations" : {
         "en" : {
@@ -3927,16 +3724,6 @@
         }
       }
     },
-    "Nội dung gõ tắt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Expanded text"
-          }
-        }
-      }
-    },
     "Nội dung không được dài quá 50.000 ký tự." : {
       "localizations" : {
         "en" : {
@@ -3947,42 +3734,12 @@
         }
       }
     },
-    "Nội dung mở rộng..." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Expanded text..."
-          }
-        }
-      }
-    },
     "Nội dung này không còn khả dụng. Clipboard hiện tại được giữ nguyên." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "This item is no longer available. The current clipboard is unchanged."
-          }
-        }
-      }
-    },
-    "Nội dung từ clipboard sẽ được dán tự động" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The clipboard content will be pasted automatically"
-          }
-        }
-      }
-    },
-    "Nội dung từ Thay thế văn bản của macOS" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Text from macOS Text Replacements"
           }
         }
       }
@@ -4549,16 +4306,6 @@
         }
       }
     },
-    "Số tự động tăng. VD: prefix → prefix1, prefix2..." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A number that goes up each time. E.g. prefix → prefix1, prefix2..."
-          }
-        }
-      }
-    },
     "Sửa" : {
       "localizations" : {
         "en" : {
@@ -4699,16 +4446,6 @@
         }
       }
     },
-    "Thêm danh mục mới" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add a new category"
-          }
-        }
-      }
-    },
     "Thêm dấu chấm khi gõ 2 lần phím cách" : {
       "localizations" : {
         "en" : {
@@ -4735,16 +4472,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add text shortcut"
-          }
-        }
-      }
-    },
-    "Thêm gõ tắt mới" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add a new text shortcut"
           }
         }
       }
@@ -4929,16 +4656,6 @@
         }
       }
     },
-    "Trùng lặp hoàn toàn" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exact duplicate"
-          }
-        }
-      }
-    },
     "Tuỳ chỉnh cách gõ" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4976,16 +4693,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Category name"
-          }
-        }
-      }
-    },
-    "Tên gõ tắt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shortcut"
           }
         }
       }
@@ -5383,52 +5090,12 @@
         }
       }
     },
-    "VD: Công việc, Email..." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "E.g. Work, Email..."
-          }
-        }
-      }
-    },
     "Viết hoa đầu câu" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Capitalize sentences"
-          }
-        }
-      }
-    },
-    "Vui lòng nhập nội dung" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Please enter the content"
-          }
-        }
-      }
-    },
-    "Vui lòng nhập tên danh mục" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Please enter a category name"
-          }
-        }
-      }
-    },
-    "Vui lòng nhập tên gõ tắt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Please enter a shortcut"
           }
         }
       }
@@ -5473,16 +5140,6 @@
         }
       }
     },
-    "Ví dụ: tvn (Việt Nam)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "E.g. tvn (Việt Nam)"
-          }
-        }
-      }
-    },
     "Ví dụ: Địa chỉ công ty" : {
       "localizations" : {
         "en" : {
@@ -5519,16 +5176,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The text did not change or has no Vietnamese characters."
-          }
-        }
-      }
-    },
-    "Văn bản tĩnh" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Static text"
           }
         }
       }
@@ -5590,16 +5237,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open this guide again in Settings › System."
-          }
-        }
-      }
-    },
-    "Xem trước" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preview"
           }
         }
       }
@@ -6122,16 +5759,6 @@
         }
       }
     },
-    "osascript -e 'id of app \"Tên App\"'" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "osascript -e 'id of app \"App Name\"'"
-          }
-        }
-      }
-    },
     "phiên bản %@" : {
       "localizations" : {
         "en" : {
@@ -6609,36 +6236,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format"
-          }
-        }
-      }
-    },
-    "Định dạng gõ tắt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shortcut format"
-          }
-        }
-      }
-    },
-    "Định dạng: H=giờ, m=phút, s=giây. VD: HH:mm:ss" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Format: H=hour, m=minute, s=second. E.g. HH:mm:ss"
-          }
-        }
-      }
-    },
-    "Định dạng: d=ngày, M=tháng, y=năm. VD: dd/MM/yyyy" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Format: d=day, M=month, y=year. E.g. dd/MM/yyyy"
           }
         }
       }
@@ -7389,16 +6986,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Every key is ignored until the time is up. The mouse and trackpad keep working."
-          }
-        }
-      }
-    },
-    "Mọi từ không phải tiếng Việt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Every word that isn’t Vietnamese"
           }
         }
       }
@@ -8193,6 +7780,236 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Always"
+          }
+        }
+      }
+    },
+    "Chữ viết tắt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Short form"
+          }
+        }
+      }
+    },
+    "Chữ viết tắt không có dấu cách" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A short form has no spaces"
+          }
+        }
+      }
+    },
+    "Chữ đứng trước số" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text before the number"
+          }
+        }
+      }
+    },
+    "Các giá trị" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Values"
+          }
+        }
+      }
+    },
+    "Cách nhau bằng dấu phẩy. Mỗi lần gõ ra một giá trị bất kỳ." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separated by commas. Each time you type it, one of them is picked at random."
+          }
+        }
+      }
+    },
+    "Dán nội dung đang có trong Clipboard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pastes what is on the clipboard"
+          }
+        }
+      }
+    },
+    "H là giờ, m là phút, s là giây" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "H is the hour, m the minute, s the second"
+          }
+        }
+      }
+    },
+    "Không thấy ứng dụng này trên máy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app isn’t on this Mac"
+          }
+        }
+      }
+    },
+    "Màu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color"
+          }
+        }
+      }
+    },
+    "Nội dung quá dài" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The text is too long"
+          }
+        }
+      }
+    },
+    "Ra “HD1”, lần sau “HD2”… Mở lại PHTV thì đếm lại từ 1." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writes “HD1”, then “HD2”… Counting starts again at 1 when PHTV is reopened."
+          }
+        }
+      }
+    },
+    "Sửa danh mục" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Category"
+          }
+        }
+      }
+    },
+    "Thay bằng" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace with"
+          }
+        }
+      }
+    },
+    "Thêm danh mục" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Category"
+          }
+        }
+      }
+    },
+    "Thêm ứng dụng bằng Bundle ID" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add an App by Bundle ID"
+          }
+        }
+      }
+    },
+    "Tìm Bundle ID bằng lệnh này trong Terminal:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To find it, run this in Terminal:"
+          }
+        }
+      }
+    },
+    "Văn bản" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text"
+          }
+        }
+      }
+    },
+    "d là ngày, M là tháng, y là năm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d is the day, M the month, y the year"
+          }
+        }
+      }
+    },
+    "d là ngày, M là tháng, y là năm, H là giờ, m là phút" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d is the day, M the month, y the year, H the hour, m the minute"
+          }
+        }
+      }
+    },
+    "Đã có danh mục “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is already a category “%@”"
+          }
+        }
+      }
+    },
+    "Gõ lúc này sẽ ra “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typed now, it writes “%@”"
+          }
+        }
+      }
+    },
+    "Đã có gõ tắt “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is already a shortcut “%@”"
+          }
+        }
+      }
+    },
+    "Từ không phải tiếng Việt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All non-Vietnamese words"
           }
         }
       }

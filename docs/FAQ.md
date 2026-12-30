@@ -161,7 +161,7 @@ Trong **Cài đặt > Bộ gõ**, bật **Tự khôi phục từ tiếng Anh** r
   chữ không còn ghép được thành tiếng Việt: `yesterday` là "yesterday" từ đầu
   đến cuối, `window` là "win…" từ chữ thứ ba. Từ nào vẫn ghép được ("cars" ra
   "cá") thì đợi đến dấu cách hay dấu câu mới trả lại.
-- **Mọi từ không phải tiếng Việt** hợp khi hay gõ tên riêng, thuật ngữ không có trong từ
+- **Từ không phải tiếng Việt** hợp khi hay gõ tên riêng, thuật ngữ không có trong từ
   điển tiếng Anh: gõ xong từ nào không phải tiếng Việt thì từ đó được trả lại.
 
 Từ trùng phím với một từ tiếng Việt ("there" và "thể") vẫn ra tiếng Việt; nhấn

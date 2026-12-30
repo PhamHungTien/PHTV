@@ -128,7 +128,7 @@ private struct ResetCard: View {
                 title: L("Khôi phục mặc định"),
                 caption: L("Đưa toàn bộ cài đặt về mặc định"),
                 button: L("Khôi phục…"),
-                role: .destructive,
+                isDestructive: true,
                 action: { isConfirmingReset = true }
             )
             .alert(L("Khôi phục mặc định?"), isPresented: $isConfirmingReset) {
@@ -142,7 +142,7 @@ private struct ResetCard: View {
                 title: L("Gỡ cài đặt PHTV"),
                 caption: L("Xoá ứng dụng, cài đặt, cache, log và dữ liệu cục bộ"),
                 button: L("Gỡ cài đặt…"),
-                role: .destructive,
+                isDestructive: true,
                 isBusy: isUninstalling,
                 action: { isConfirmingUninstall = true }
             )

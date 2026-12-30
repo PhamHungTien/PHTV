@@ -193,85 +193,67 @@ enum AppSelectionResolver {
 struct RunningAppsPickerView<App: AppSelectionEntry>: View {
     let onSelect: ([App]) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var runningApps: [App] = []
+    @State private var apps: [App] = []
     @State private var selection: Set<String> = []
     @State private var searchText = ""
 
-    private var filteredApps: [App] {
-        guard !searchText.isEmpty else { return runningApps }
-        return runningApps.filter {
-            $0.name.localizedCaseInsensitiveContains(searchText)
-                || $0.bundleIdentifier.localizedCaseInsensitiveContains(searchText)
+    private var shownApps: [App] {
+        guard !searchText.isEmpty else { return apps }
+        return apps.filter {
+            $0.name.localizedStandardContains(searchText) || $0.bundleIdentifier.localizedStandardContains(searchText)
         }
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text(L("Chọn ứng dụng"))
-                    .font(.headline)
-                Spacer()
-                Button(L("Huỷ")) { dismiss() }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
+        SettingsSheet(
+            title: L("Ứng dụng đang chạy"),
+            confirm: L("Thêm"),
+            canConfirm: !selection.isEmpty,
+            note: L("\(selection.count) ứng dụng được chọn"),
+            onConfirm: {
+                onSelect(apps.filter { selection.contains($0.bundleIdentifier) })
+                dismiss()
             }
-            .padding()
-
-            HStack {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
-                TextField(L("Tìm kiếm..."), text: $searchText)
-                    .settingsTextField()
-                    .textFieldStyle(.roundedBorder)
-            }
-            .padding(.horizontal)
-
+        ) {
+            TextField(L("Tìm kiếm..."), text: $searchText)
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(filteredApps) { app in
+                    ForEach(shownApps) { app in
                         RunningAppRow(app: app, isSelected: selection.contains(app.bundleIdentifier)) {
                             selection.formSymmetricDifference([app.bundleIdentifier])
                         }
-                        if app.id != filteredApps.last?.id {
-                            Divider()
-                                .padding(.leading, 52)
-                        }
                     }
                 }
-                .padding(.vertical, 8)
+                .padding(4)
             }
-            .frame(maxHeight: 300)
-
-            Divider()
-
-            HStack {
-                Text(L("\(selection.count) ứng dụng được chọn"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button(L("Thêm")) {
-                    onSelect(runningApps.filter { selection.contains($0.bundleIdentifier) })
-                    dismiss()
-                }
-                .adaptiveProminentButtonStyle()
-                .disabled(selection.isEmpty)
-            }
-            .padding()
+            .frame(height: 300)
+            .background(.primary.opacity(0.04), in: .rect(cornerRadius: 10))
         }
-        .frame(width: 400, height: 500)
-        .task { runningApps = Self.loadRunningApps() }
+        .task { apps = Self.runningApps() }
     }
 
-    private static func loadRunningApps() -> [App] {
+    /// The apps one types into, and those that live in the menu bar. The parts
+    /// macOS and other apps run in the background are left out.
+    private static func runningApps() -> [App] {
         var seen = Set<String>()
         return NSWorkspace.shared.runningApplications
-            .filter { $0.activationPolicy != .prohibited }
             .compactMap { app in
-                guard let identifier = app.bundleIdentifier, let name = app.localizedName, let url = app.bundleURL,
-                      seen.insert(identifier).inserted else { return nil }
+                guard let identifier = app.bundleIdentifier, let url = app.bundleURL,
+                      let name = app.localizedName, !name.isEmpty,
+                      isWorthListing(app, path: url.path), seen.insert(identifier).inserted else { return nil }
                 return App(bundleIdentifier: identifier, name: name, path: url.path)
             }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    private static func isWorthListing(_ app: NSRunningApplication, path: String) -> Bool {
+        switch app.activationPolicy {
+        case .regular: true
+        case .accessory:
+            app.bundleIdentifier == "com.apple.Spotlight"
+                || !["/System/", "/Library/Apple/"].contains(where: path.hasPrefix) && !path.contains(".app/")
+        default: false
+        }
     }
 }
 
@@ -283,25 +265,20 @@ private struct RunningAppRow<App: AppSelectionEntry>: View {
 
     var body: some View {
         Button(action: onToggle) {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Color.accentColor : .secondary)
+                    .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
                     .imageScale(.large)
-                AppSelectionIconView(path: app.path, size: 28)
-                    .frame(width: 28, height: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(app.name)
-                        .fontWeight(.medium)
-                    Text(app.bundleIdentifier)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .lineLimit(1)
+                AppSelectionIconView(path: app.path, size: 24)
+                    .frame(width: 24, height: 24)
+                Text(app.name)
+                    .lineLimit(1)
+                    .help(app.bundleIdentifier)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(isHovered ? Color.primary.opacity(0.05) : Color.clear)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(.primary.opacity(isHovered ? 0.06 : 0), in: .rect(cornerRadius: 7))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -311,68 +288,52 @@ private struct RunningAppRow<App: AppSelectionEntry>: View {
 }
 
 struct ManualBundleIdInputView: View {
-    @Environment(\.dismiss) private var dismiss
     let onSubmit: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @FocusState private var isFocused: Bool
 
-    @State private var bundleId = ""
+    private var identifier: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var foundApp: (name: String, path: String)? {
+        let app = AppSelectionResolver.metadata(for: identifier)
+        return app.path.isEmpty ? nil : app
+    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Header
-            HStack {
-                Text(L("Nhập Bundle ID"))
-                    .font(.headline)
-
-                Spacer()
-
-                Button(L("Huỷ")) {
-                    dismiss()
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+        SettingsSheet(
+            title: L("Thêm ứng dụng bằng Bundle ID"),
+            confirm: L("Thêm"),
+            canConfirm: !identifier.isEmpty,
+            onConfirm: {
+                onSubmit(identifier)
+                dismiss()
             }
-            .padding()
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text(L("Bundle ID của ứng dụng"))
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-
-                TextField("com.example.app", text: $bundleId)
-                    .settingsTextField()
-                    .textFieldStyle(.roundedBorder)
-
-                Text(L("Mẹo: Mở Terminal và chạy lệnh sau để tìm Bundle ID:"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-
-                Text(L("osascript -e 'id of app \"Tên App\"'"))
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .padding(6)
-                    .textSelection(.enabled)
-            }
-            .padding(.horizontal)
-
-            Spacer()
-
-            Divider()
-
-            HStack {
-                Spacer()
-
-                Button(L("Thêm")) {
-                    let trimmed = bundleId.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !trimmed.isEmpty {
-                        onSubmit(trimmed)
-                        dismiss()
+        ) {
+            TextField("com.example.app", text: $text)
+                .focused($isFocused)
+                .accessibilityLabel("Bundle ID")
+            Group {
+                if identifier.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(L("Tìm Bundle ID bằng lệnh này trong Terminal:"))
+                        Text(verbatim: "osascript -e 'id of app \"TextEdit\"'")
+                            .monospaced()
+                            .textSelection(.enabled)
                     }
+                } else if let foundApp {
+                    HStack(spacing: 8) {
+                        AppSelectionIconView(path: foundApp.path, size: 20)
+                            .frame(width: 20, height: 20)
+                        Text(foundApp.name)
+                    }
+                } else {
+                    Text(L("Không thấy ứng dụng này trên máy"))
                 }
-                .adaptiveProminentButtonStyle()
-                .disabled(bundleId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            .padding()
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .frame(minHeight: 34, alignment: .topLeading)
         }
-        .frame(width: 400, height: 280)
+        .onAppear { isFocused = true }
     }
 }

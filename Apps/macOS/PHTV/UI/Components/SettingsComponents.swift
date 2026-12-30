@@ -230,7 +230,9 @@ struct SettingsActionRow: View {
     let title: String
     var caption: String?
     let button: String
-    var role: ButtonRole?
+    /// Red, for what cannot be taken back. The question that follows has the
+    /// destructive button, this one only leads to it.
+    var isDestructive = false
     var isBusy = false
     let action: () -> Void
 
@@ -239,9 +241,9 @@ struct SettingsActionRow: View {
             if isBusy {
                 ProgressView().controlSize(.small)
             }
-            Button(role: role, action: action) {
+            Button(action: action) {
                 Text(button)
-                    .foregroundStyle(role == .destructive ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                    .foregroundStyle(isDestructive ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
             }
             .buttonStyle(.bordered)
             .disabled(isBusy)

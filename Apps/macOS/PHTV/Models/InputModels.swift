@@ -86,7 +86,7 @@ enum AutoRestoreEnglishMode: Int, CaseIterable, Identifiable, Sendable {
     nonisolated var title: String {
         switch self {
         case .nonVietnamese:
-            return L("Mọi từ không phải tiếng Việt")
+            return L("Từ không phải tiếng Việt")
         case .englishOnly:
             return L("Chỉ từ tiếng Anh")
         }

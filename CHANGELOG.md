@@ -16,13 +16,16 @@ Cửa sổ Cài đặt được sắp xếp lại cho gọn và dễ tìm. Khôn
 - **Chuyển đổi bảng mã** có trang riêng. Khi dán, PHTV tự nhận ra bảng mã của văn
   bản, trên mọi máy Mac.
 - Tìm cài đặt thì trang cuộn tới đúng mục và tô sáng mục đó.
-- Xoá nhầm một gõ tắt thì bấm **Hoàn tác**.
+- Khung thêm gõ tắt gọn hơn, báo ngay khi chữ viết tắt đã có, và cho xem trước
+  gõ tắt ngày giờ. Xoá nhầm thì bấm **Hoàn tác**.
 - Cửa sổ Ủng hộ có thêm chỗ tặng sao cho PHTV trên GitHub.
 
 **Sửa lỗi**
 
 - Gỡ phím tắt của PHTV Picker hoặc Clipboard là gỡ hẳn. Trước đây chỉ bấm ⌘ hoặc
   ⌃ vẫn mở bảng.
+- Gõ tắt ngày giờ viết được cả câu như "Hà Nội, ngày dd tháng MM năm yyyy".
+  Trước đây chữ H trong "Hà" bị thay bằng giờ.
 - Chuyển từ TCVN3 không còn ra chữ hoa lẫn lộn như "CỘng hÒa".
 - **Hoa đầu câu** và **Hoa mỗi từ** giữ đúng chữ hoa có dấu ở đầu từ. **Xoá hết
   dấu** không đổi chữ hoa thành chữ thường, và dùng được cả khi hai bảng mã giống

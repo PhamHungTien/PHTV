@@ -154,16 +154,13 @@ struct BugReportView: View {
     private var problemCard: some View {
         SettingsCard {
             VStack(alignment: .leading, spacing: 12) {
-                field(L("Tiêu đề")) {
+                SettingsField(L("Tiêu đề")) {
                     TextField(L("Không gõ được tiếng Việt trong Safari"), text: $bugTitle)
                 }
-                field(L("Mô tả")) {
-                    textEditor(
-                        $bugDescription, name: L("Mô tả"),
-                        placeholder: L("Chuyện gì xảy ra, vào lúc nào?"), minHeight: 70
-                    )
+                SettingsField(L("Mô tả")) {
+                    SettingsTextEditor(text: $bugDescription, placeholder: L("Chuyện gì xảy ra, vào lúc nào?"))
                 }
-                field(L("Ứng dụng hoặc trang web gặp lỗi")) {
+                SettingsField(L("Ứng dụng hoặc trang web gặp lỗi")) {
                     TextField("Firefox, notion.so", text: $affectedApp)
                 }
                 Button { showsDetails.toggle() } label: {
@@ -189,77 +186,37 @@ struct BugReportView: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 12) {
-            field(L("Các bước tái hiện")) {
-                textEditor(
-                    $reproductionSteps, name: L("Các bước tái hiện"),
-                    placeholder: L("1. Mở… 2. Gõ… 3. Nhấn…"), minHeight: 70
-                )
+            SettingsField(L("Các bước tái hiện")) {
+                SettingsTextEditor(text: $reproductionSteps, placeholder: L("1. Mở… 2. Gõ… 3. Nhấn…"))
             }
             HStack(alignment: .top, spacing: 10) {
-                field(L("Kết quả thực tế")) {
-                    textEditor(
-                        $actualResult, name: L("Kết quả thực tế"),
-                        placeholder: L("Nội dung đang xảy ra"), minHeight: 56
-                    )
+                SettingsField(L("Kết quả thực tế")) {
+                    SettingsTextEditor(text: $actualResult, placeholder: L("Nội dung đang xảy ra"), minHeight: 56)
                 }
-                field(L("Kết quả mong đợi")) {
-                    textEditor(
-                        $expectedResult, name: L("Kết quả mong đợi"),
-                        placeholder: L("Nội dung đúng mong muốn"), minHeight: 56
-                    )
+                SettingsField(L("Kết quả mong đợi")) {
+                    SettingsTextEditor(text: $expectedResult, placeholder: L("Nội dung đúng mong muốn"), minHeight: 56)
                 }
             }
             HStack(alignment: .top, spacing: 10) {
-                field(L("Mức độ")) {
+                SettingsField(L("Mức độ")) {
                     Picker(L("Mức độ"), selection: $bugSeverity) {
                         ForEach(BugSeverity.allCases) { Text($0.displayName).tag($0) }
                     }
                     .labelsHidden()
                 }
-                field(L("Khu vực")) {
+                SettingsField(L("Khu vực")) {
                     Picker(L("Khu vực"), selection: $bugArea) {
                         ForEach(BugArea.allCases) { Text($0.displayName).tag($0) }
                     }
                     .labelsHidden()
                 }
-                field(L("Email liên hệ")) {
+                SettingsField(L("Email liên hệ")) {
                     // As it is: read as Markdown the address would be drawn as a link.
                     TextField(text: $contactEmail, prompt: Text(verbatim: "ten@example.com")) { Text(L("Email liên hệ")) }
                         .settingsTextField()
                 }
             }
         }
-    }
-
-    /// The name stays above the field while something is typed into it.
-    private func field(_ name: String, @ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(name)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            content()
-                .accessibilityLabel(name)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func textEditor(
-        _ text: Binding<String>, name: String, placeholder: String, minHeight: CGFloat
-    ) -> some View {
-        TextEditor(text: text)
-            .font(.body)
-            .frame(minHeight: minHeight)
-            .settingsTextAreaSurface()
-            .overlay(alignment: .topLeading) {
-                if text.wrappedValue.isEmpty {
-                    Text(placeholder)
-                        .foregroundStyle(.tertiary)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 5)
-                        .allowsHitTesting(false)
-                }
-            }
     }
 
     // MARK: - Attachments
@@ -987,30 +944,4 @@ struct BugReportView: View {
     BugReportView()
         .environment(AppState.shared)
         .frame(width: 600, height: 800)
-}
-
-private extension View {
-    @ViewBuilder
-    func settingsTextAreaSurface() -> some View {
-        if #available(macOS 13.0, *) {
-            self
-                .scrollContentBackground(.hidden)
-                .padding(4)
-                .background {
-                    PHTVRoundedRect(cornerRadius: 8)
-                        .fill(Color(NSColor.textBackgroundColor).opacity(0.72))
-                }
-                .overlay {
-                    PHTVRoundedRect(cornerRadius: 8)
-                        .stroke(Color.primary.opacity(0.08), lineWidth: 1)
-                }
-        } else {
-            self
-                .padding(4)
-                .background {
-                    PHTVRoundedRect(cornerRadius: 8)
-                        .fill(Color(NSColor.textBackgroundColor))
-                }
-        }
-    }
 }

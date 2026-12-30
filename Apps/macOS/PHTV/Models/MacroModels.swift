@@ -62,7 +62,7 @@ enum SnippetType: String, Codable, CaseIterable {
 
     var displayName: String {
         switch self {
-        case .static: return L("Văn bản tĩnh")
+        case .static: return L("Văn bản")
         case .date: return L("Ngày hiện tại")
         case .time: return L("Giờ hiện tại")
         case .datetime: return L("Ngày và giờ")
@@ -73,29 +73,26 @@ enum SnippetType: String, Codable, CaseIterable {
         }
     }
 
-    var placeholder: String {
+    /// What the dates are written with until something else is chosen.
+    var defaultFormat: String? {
         switch self {
-        case .static: return L("Nội dung mở rộng...")
-        case .date: return "dd/MM/yyyy"
-        case .time: return "HH:mm:ss"
-        case .datetime: return "dd/MM/yyyy HH:mm"
-        case .clipboard: return L("(Sẽ dán nội dung từ clipboard)")
-        case .random: return L("giá trị 1, giá trị 2, giá trị 3")
-        case .counter: return "prefix"
-        case .systemTextReplacement: return L("Nội dung từ Thay thế văn bản của macOS")
+        case .date: "dd/MM/yyyy"
+        case .time: "HH:mm:ss"
+        case .datetime: "dd/MM/yyyy HH:mm"
+        case .static, .clipboard, .random, .counter, .systemTextReplacement: nil
         }
     }
 
     var helpText: String {
         switch self {
-        case .static: return L("Văn bản cố định sẽ được thay thế")
-        case .date: return L("Định dạng: d=ngày, M=tháng, y=năm. VD: dd/MM/yyyy")
-        case .time: return L("Định dạng: H=giờ, m=phút, s=giây. VD: HH:mm:ss")
-        case .datetime: return L("Kết hợp ngày và giờ. VD: dd/MM/yyyy HH:mm")
-        case .clipboard: return L("Dán nội dung hiện tại từ clipboard")
-        case .random: return L("Chọn ngẫu nhiên từ danh sách, phân cách bằng dấu phẩy")
-        case .counter: return L("Số tự động tăng. VD: prefix → prefix1, prefix2...")
-        case .systemTextReplacement: return L("Mục này được nhập tự động từ Thay thế văn bản của macOS")
+        case .static: L("Văn bản cố định sẽ được thay thế")
+        case .date: L("d là ngày, M là tháng, y là năm")
+        case .time: L("H là giờ, m là phút, s là giây")
+        case .datetime: L("d là ngày, M là tháng, y là năm, H là giờ, m là phút")
+        case .clipboard: L("Dán nội dung đang có trong Clipboard")
+        case .random: L("Cách nhau bằng dấu phẩy. Mỗi lần gõ ra một giá trị bất kỳ.")
+        case .counter: L("Ra “HD1”, lần sau “HD2”… Mở lại PHTV thì đếm lại từ 1.")
+        case .systemTextReplacement: L("Mục này được nhập tự động từ Thay thế văn bản của macOS")
         }
     }
 }
@@ -152,6 +149,8 @@ enum MacroStorage {
     private static let corruptedBackupSuffix = ".corruptedBackup"
 
     static func engineBinaryData(from macros: [MacroItem]) -> Data {
+        // Longer ones would not fit the lengths written below and spoil all that follow.
+        let macros = macros.filter { $0.shortcut.utf8.count <= 255 && $0.expansion.utf8.count <= 65535 }
         var binaryData = Data()
         binaryData.appendUInt16(UInt16(truncatingIfNeeded: macros.count))
 
@@ -259,77 +258,6 @@ private extension Data {
         var valueLE = value.littleEndian
         Swift.withUnsafeBytes(of: &valueLE) { rawBuffer in
             append(contentsOf: rawBuffer)
-        }
-    }
-}
-
-// MARK: - Macro Intelligence Extension
-
-extension MacroItem {
-    /// MACRO INTELLIGENCE: Find conflicts with other macros
-    /// Returns array of conflicting macro IDs and conflict type
-    func findConflicts(in macros: [MacroItem]) -> [(MacroItem, ConflictType)] {
-        var conflicts: [(MacroItem, ConflictType)] = []
-
-        for macro in macros {
-            // Skip self
-            if macro.id == self.id { continue }
-
-            let thisShortcut = self.shortcut.lowercased()
-            let otherShortcut = macro.shortcut.lowercased()
-
-            // Exact duplicate
-            if thisShortcut == otherShortcut {
-                conflicts.append((macro, .exactDuplicate))
-            }
-            // This is prefix of other (e.g., "btw" is prefix of "btwn")
-            else if otherShortcut.hasPrefix(thisShortcut) {
-                conflicts.append((macro, .thisIsPrefix))
-            }
-            // Other is prefix of this (e.g., "btw" when checking "btwn")
-            else if thisShortcut.hasPrefix(otherShortcut) {
-                conflicts.append((macro, .otherIsPrefix))
-            }
-        }
-
-        return conflicts
-    }
-
-    /// Check if this macro is rarely used (not used in last 30 days)
-    var isRarelyUsed: Bool {
-        guard let lastUsed = lastUsed else {
-            // Never used - check if created more than 30 days ago
-            return createdDate.timeIntervalSinceNow < -30 * 24 * 3600
-        }
-        return lastUsed.timeIntervalSinceNow < -30 * 24 * 3600
-    }
-
-    /// Check if this is a popular macro (used 10+ times)
-    var isPopular: Bool {
-        return usageCount >= 10
-    }
-}
-
-// MARK: - Conflict Type
-
-enum ConflictType: String {
-    case exactDuplicate = "Exact duplicate"
-    case thisIsPrefix = "This shortcut is prefix of another"
-    case otherIsPrefix = "Another shortcut is prefix of this"
-
-    var icon: String {
-        switch self {
-        case .exactDuplicate: return "exclamationmark.triangle.fill"
-        case .thisIsPrefix: return "exclamationmark.circle.fill"
-        case .otherIsPrefix: return "info.circle.fill"
-        }
-    }
-
-    var color: String {
-        switch self {
-        case .exactDuplicate: return "red"
-        case .thisIsPrefix: return "orange"
-        case .otherIsPrefix: return "yellow"
         }
     }
 }
