@@ -99,6 +99,15 @@ struct PHTVWordTrie: Sendable {
         }
     }
 
+    /// Has the whole file in memory now, so that nobody who types waits for
+    /// the disk. The system may still let go of it when memory is short.
+    @inline(never) @discardableResult
+    func readAhead() -> UInt8 {
+        data.withUnsafeBytes { bytes in
+            stride(from: 0, to: bytes.count, by: Int(getpagesize())).reduce(0) { $0 &+ bytes[$1] }
+        }
+    }
+
     /// Where the node is that these letters lead to, whether or not a word
     /// ends there.
     private static func node(of letters: some Collection<UInt8>, in bytes: UnsafeRawBufferPointer) -> Int? {
@@ -145,6 +154,7 @@ enum PHTVDictionaries {
         guard current[keyPath: dictionary] == nil else { return true }
         guard let trie = PHTVWordTrie(path: path) else { return false }
         content.withLock { $0[keyPath: dictionary] = trie }
+        trie.readAhead()
         return true
     }
 
