@@ -7,6 +7,56 @@
         <language>vi</language>
         <!-- Most recent version first -->
         <item>
+            <title>3.7.26</title>
+            <pubDate>Thu, 31 Dec 2026 01:14:13 +0700</pubDate>
+            <sparkle:version>362</sparkle:version>
+            <sparkle:shortVersionString>3.7.26</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.26</h2>
+                <p>Từ tiếng Anh không còn hiện sai dấu lúc đang gõ. Cả bộ máy gõ và đường đi của một phím cũng được viết lại cho gọn, nhanh và ít lỗi hơn. Cách gõ tiếng Việt giữ nguyên, đã so lại từng chữ với bản cũ trên toàn bộ từ điển.</p>
+                <p><strong>Từ tiếng Anh</strong></p>
+                <ul>
+                <li>Từ tiếng Anh hiện đúng như bạn gõ ngay từ lúc gõ (#249). Trước đây &quot;yesterday&quot; hiện &quot;yếtrday&quot; cho tới khi bấm dấu cách.</li>
+                <li>Lỡ tay một phím thì bấm Backspace, từ trở lại như trước phím đó: &quot;card&quot; bớt &quot;d&quot; là &quot;cả&quot;.</li>
+                <li>Từ có số ở cuối như &quot;work1&quot; không còn mất số khi được trả lại.</li>
+                <li>Lựa chọn trả lại từ sai chính tả giờ có tác dụng cả ở dấu câu, không chỉ ở dấu cách.</li>
+                </ul>
+                <p><strong>Gõ</strong></p>
+                <ul>
+                <li>Shift + Return, Shift + Tab hay Option + mũi tên ngay sau một từ vừa được sửa giờ giữ đúng tác dụng. Trước đây Shift + Return để xuống dòng có thể gửi luôn tin nhắn.</li>
+                <li>Đang giữ phím tạm tắt tiếng Việt: chữ hoa và dấu câu ra đúng, Option + mũi tên nhảy cả từ như thường. Dùng một phím cho cả việc này và việc trả lại chữ đã gõ thì tiếng Việt không còn bị tắt luôn.</li>
+                <li>Caps Lock không còn biến số và dấu câu thành ký tự của Shift.</li>
+                <li>Phím tắt có Command hay Control cùng dấu câu không còn làm bung gõ tắt hoặc đổi từ vừa gõ.</li>
+                <li>Gõ dấu được ngay sau dấu ngoặc. ESC trả lại đúng chữ hoa và số.</li>
+                <li>Viết hoa đầu câu nhận ra câu mới cả sau khi bấm chuột vào cuối đoạn, và sau dấu ngoặc kép đóng.</li>
+                <li>Bàn phím không phải US (Pháp, Đức…): dấu câu ra đúng ký tự.</li>
+                <li>Bảng mã TCVN3, VNI Windows và Unicode tổ hợp: xoá đúng số chữ sau khi một từ được trả lại, kể cả trong Terminal.</li>
+                </ul>
+                <p><strong>Gõ tắt</strong></p>
+                <ul>
+                <li>Gõ tắt lấy nội dung clipboard dán ra được trở lại. Bộ đếm không còn nhảy hai số một lần, nội dung ngẫu nhiên không còn bị cắt.</li>
+                <li>Ứng dụng tắt gõ tắt có hiệu lực ngay từ phím đầu tiên.</li>
+                </ul>
+                <p><strong>Phím tắt của PHTV</strong></p>
+                <ul>
+                <li>Phím tắt chỉ gồm một phím (như Option) chỉ chạy khi bạn bấm riêng phím đó, không còn chạy khi nó là một phần của phím tắt khác.</li>
+                <li>Chọn &quot;Command phải&quot; để mở PHTV Picker thì chỉ phím bên phải mở, kể cả sau khi khởi động lại.</li>
+                </ul>
+                <p><strong>Nhanh hơn</strong></p>
+                <ul>
+                <li>Phím thường không còn phải chờ ứng dụng đang mở. Trước đây ở nhiều ứng dụng, mỗi phím PHTV hỏi ứng dụng tới vài chục lần, nên ứng dụng bận là chữ ra chậm.</li>
+                <li>Từ điển được đọc sẵn khi mở PHTV, không còn đọc dần lúc bạn đang gõ.</li>
+                </ul>
+                <p><strong>Mã nguồn và tài liệu</strong></p>
+                <ul>
+                <li>Ghi rõ bộ máy gõ của PHTV được làm từ OpenKey của Mai Vũ Tuyên, trong mã nguồn, tài liệu và trang <strong>Thông tin</strong> của ứng dụng.</li>
+                <li>Tài liệu mới về bộ máy gõ (<code>docs/ENGINE.md</code>), tài liệu kiến trúc và kiểm thử được viết lại theo mã hiện tại.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.26/PHTV-3.7.26-arm64.dmg" length="11195421" type="application/octet-stream" sparkle:edSignature="y5cwzIDrxe1a+d65uIJtnYLCKWvMPOKfO7kWqCLxUhpjsVXAGhjUxdvRvtReykt3Y488G/ilRle8kLh63ZT9Dg=="/>
+        </item>
+        <item>
             <title>3.7.25</title>
             <pubDate>Mon, 28 Dec 2026 22:30:01 +0700</pubDate>
             <sparkle:version>361</sparkle:version>
@@ -546,33 +596,6 @@
                 </ul>
             ]]></description>
             <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.6.6/PHTV-3.6.6-arm64.dmg" length="9989128" type="application/octet-stream" sparkle:edSignature="3S5i6WBibyyNYYUPznX2kuVfamjmCElnr+jVyjyrmWeQ1mqMsLd/balR2jQN1elv9zys/2Ki8q+lWHKIPVr8Ag=="/>
-        </item>
-        <item>
-            <title>3.6.5</title>
-            <pubDate>Sun, 11 Oct 2026 20:15:07 +0700</pubDate>
-            <sparkle:version>332</sparkle:version>
-            <sparkle:shortVersionString>3.6.5</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>PHTV 3.6.5</h2>
-                <h3>Fixed</h3>
-                <ul>
-                <li>Khôi phục nhận diện ô nhập Spotlight và thay thế ký tự qua Accessibility khi cài đặt Safe Mode từ phiên bản cũ còn bật; tránh áp dụng cách gửi phím của ứng dụng phía sau Spotlight, gây dư chữ như <code>dđi</code>, <code>choơi</code>, <code>voới</code>.</li>
-                <li>Sửa cảnh báo Homebrew về tham số <code>url verified:</code> đã lỗi thời. Script cập nhật cask tự loại bỏ tham số này ở cả URL hiện tại và nhánh phiên bản cũ, giữ nguyên việc kiểm tra SHA-256.</li>
-                </ul>
-                <h3>Removed</h3>
-                <ul>
-                <li>Gỡ Safe Mode khỏi cài đặt, tìm kiếm, báo cáo lỗi và trạng thái runtime. Loại bỏ cơ chế tự bật chế độ này khi khởi động; dọn các khóa <code>SafeMode</code> và <code>AXTestInProgress</code> cũ khi nạp cấu hình. Bản sao lưu cũ vẫn nhập được, bỏ qua tùy chọn Safe Mode đã gỡ.</li>
-                <li>Giữ chính sách hạn chế truy vấn Accessibility riêng cho ứng dụng cần độ trễ thấp, độc lập với tùy chọn Safe Mode đã gỡ.</li>
-                </ul>
-                <h3>Chất lượng</h3>
-                <ul>
-                <li>Toàn bộ 600 kiểm thử: 598 đạt, 2 bỏ qua, 0 lỗi; bổ sung kiểm thử dọn cấu hình cũ và giữ nguyên các tùy chọn gõ khác.</li>
-                <li>Kiểm tra script cask với URL một dòng/nhiều dòng, cask hai kiến trúc và cask cũ; xác nhận cú pháp Ruby và kết quả không đổi khi chạy lại.</li>
-                <li>Chưa xác nhận lại trên giao diện Spotlight ở máy của người báo lỗi.</li>
-                </ul>
-            ]]></description>
-            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.6.5/PHTV-3.6.5-arm64.dmg" length="10004789" type="application/octet-stream" sparkle:edSignature="EMEjF2sITg+TdMMuDGuJQjMIqP7oHR4iQG9fENRRZyZ/cSvcT9OVNisZOfoWQTWmone7mu0ol1cUG3e8BylrDQ=="/>
         </item>
         <item>
             <title>2.8.9</title>
