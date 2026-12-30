@@ -355,8 +355,8 @@ final class EngineRegressionTests: XCTestCase {
             engineHandleEvent(eventKeyboard, stateKeyDown, code, event.capsStatus, 0)
 
             if engineHookCode() == HookCodeState.doNothing.rawValue {
-                let rawKey = UInt32(code) | (event.capsStatus != 0 ? EngineBitMask.caps : 0)
-                if let scalar = UnicodeScalar(Int(EngineMacroKeyMap.character(for: rawKey))) {
+                let character = EngineMacroKeyMap.character(for: UInt32(code) | (event.capsStatus != 0 ? EngineBitMask.caps : 0))
+                if character != 0, let scalar = UnicodeScalar(Int(character)) {
                     output.unicodeScalars.append(scalar)
                 }
                 continue
@@ -426,13 +426,18 @@ final class EngineRegressionTests: XCTestCase {
             PHTVEngineRuntimeFacade.setRestoreIfWrongSpelling(savedWrongSpelling)
             PHTVEngineRuntimeFacade.setAllowConsonantZFWJ(savedAllowConsonantZFWJ)
         }
-        engineInitialize()
-        feedWord(token)
-        engineHandleEvent(eventKeyboard, stateKeyDown, KEY_SPACE, 0, 0)
-        let restored = isRestore(engineHookCode())
-        XCTAssertEqual(restored, expectRestore,
-            "SPACE: token='\(token)' expectRestore=\(expectRestore) got code=\(engineHookCode())",
-            file: file, line: line)
+        checkEnd(of: token, with: KEY_SPACE, 0, expectRestore: expectRestore, file: file, line: line)
+    }
+
+    /// The word is there as typed after `breakKey`, or the key changed nothing.
+    private func checkEnd(of token: String, with breakKey: UInt16, _ breakCaps: UInt8, expectRestore: Bool,
+                          file: StaticString, line: UInt) {
+        let events = token.map { (keyCode: keyCode(for: $0), capsStatus: UInt8(0)) }
+        let character = EngineMacroKeyMap.character(for: UInt32(breakKey) | (breakCaps != 0 ? EngineBitMask.caps : 0))
+        let ending = String(decoding: character == 0 ? [] : [character], as: UTF16.self)
+        let expected = expectRestore ? token : runtimeRenderedKeySequence(events)
+        XCTAssertEqual(runtimeRenderedKeySequence(events + [(breakKey, breakCaps)]), expected + ending,
+                       "\(token), key \(breakKey), expectRestore=\(expectRestore)", file: file, line: line)
     }
 
     private func runWordBreakCase(
@@ -464,13 +469,7 @@ final class EngineRegressionTests: XCTestCase {
             PHTVEngineRuntimeFacade.setRestoreIfWrongSpelling(savedWrongSpelling)
             PHTVEngineRuntimeFacade.setAllowConsonantZFWJ(savedAllowConsonantZFWJ)
         }
-        engineInitialize()
-        feedWord(token)
-        engineHandleEvent(eventKeyboard, stateKeyDown, breakKey, breakCaps, 0)
-        let restored = isRestore(engineHookCode())
-        XCTAssertEqual(restored, expectRestore,
-            "BREAK(key=\(breakKey),caps=\(breakCaps)): token='\(token)' expectRestore=\(expectRestore) got code=\(engineHookCode())",
-            file: file, line: line)
+        checkEnd(of: token, with: breakKey, breakCaps, expectRestore: expectRestore, file: file, line: line)
     }
 
     private func withInputType<T>(_ inputType: Int32, perform body: () throws -> T) rethrows -> T {
@@ -722,16 +721,6 @@ final class EngineRegressionTests: XCTestCase {
         XCTAssertEqual(runtimeRenderedToken("window"), "window")
     }
 
-    func testIssue180ImmediateRestoreUsesOneCompleteReplacementSignal() {
-        engineInitialize()
-        feedWord("window")
-
-        XCTAssertEqual(engineHookCode(), HookCodeState.willProcess.rawValue)
-        XCTAssertEqual(engineHookBackspaceCount(), 5)
-        XCTAssertEqual(engineHookNewCharCount(), 6)
-        XCTAssertEqual(hookOutputWord(), "window")
-    }
-
     func testIssue180RestoresEnglishWordsAcrossTelexConflictPositions() {
         let words = [
             "window", "windows", "willow", "allow", "follow", "yellow",
@@ -871,12 +860,7 @@ final class EngineRegressionTests: XCTestCase {
             PHTVEngineRuntimeFacade.setQuickTelex(savedQuickTelex)
         }
 
-        engineInitialize()
-        engineStartNewSession()
-        feedWord("window")
-        XCTAssertEqual(engineHookCode(), HookCodeState.willProcess.rawValue)
-        XCTAssertEqual(engineHookNewCharCount(), 6)
-        XCTAssertEqual(hookOutputWord(), "window")
+        XCTAssertEqual(runtimeRenderedToken("window"), "window")
 
         let engine = PHTVVietnameseEngine()
         engine.refreshRuntimeLayoutSnapshot()
@@ -1890,8 +1874,8 @@ final class EngineRegressionTests: XCTestCase {
         XCTAssertEqual(renderedToken("waf"), "ừa")
     }
 
-    func testQwenProducesTelexTransformedTypingBeforeRestore() {
-        XCTAssertEqual(renderedToken("qwen"), "qưen")
+    func testQwenIsShownAsTyped() {
+        XCTAssertEqual(renderedToken("qwen"), "qwen")
     }
 
     func testWuProducesUu() {

@@ -94,7 +94,7 @@ Engine xử lý dữ liệu gõ **offline trên máy** và không gửi nội du
 - **Gõ tắt nhanh (Quick Telex)** - cc→ch, gg→gi, kk→kh, nn→ng, qq→qu, pp→ph, tt→th
 - **Phụ âm đầu/cuối nhanh** - f→ph, j→gi, w→qu (đầu) và g→ng, h→nh, k→ch (cuối)
 - **Tự động viết hoa** - Viết hoa chữ cái đầu câu sau dấu chấm
-- **Tự động khôi phục từ** - Mặc định chỉ tiếng Anh; tùy chọn “Không phải tiếng Việt” khôi phục tên riêng/thuật ngữ tại ranh giới từ. Picker và công tắc ở cùng dòng trong Bộ gõ, không khôi phục từ Việt đang gõ dở.
+- **Tự động khôi phục từ** - Gõ từ tiếng Anh mà không cần tắt tiếng Việt: "yesterday", "window" hiện đúng như bạn gõ ngay khi các chữ không còn ghép được thành tiếng Việt. Chọn “Không phải tiếng Việt” nếu muốn giữ cả tên riêng và thuật ngữ.
 - **Vietnamese consonant detection** - Logic thông minh phân biệt từ tiếng Việt có dấu và từ tiếng Anh (VD: "đi" vs "did", "fix" vs "fi")
 
 ### Macro & Text Snippets

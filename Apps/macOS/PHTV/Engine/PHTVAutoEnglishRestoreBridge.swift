@@ -717,6 +717,27 @@ func detectorIsCustomVietnameseWord(_ keys: [UInt32]) -> Bool {
     return detectorContainsCustomVietnamese(word.cString)
 }
 
+/// A common English word, or one the user added, begins with (or is) these keys.
+func detectorBeginsEnglishWord(_ keys: [UInt32]) -> Bool {
+    guard let word = keys.withUnsafeBufferPointer({ buffer in
+        buffer.baseAddress.flatMap { decodeDetectorWord(keyStates: $0, length: buffer.count) }
+    }) else { return false }
+    return phtvDictionaryBeginsCommonEnglishWord(word.indices)
+        || phtvCustomDictionaryHasWord(beginningWith: letters(of: word), vietnamese: false)
+}
+
+/// A word in the user's own Vietnamese dictionary begins with (or is) these keys.
+func detectorBeginsCustomVietnameseWord(_ keys: [UInt32]) -> Bool {
+    guard let word = keys.withUnsafeBufferPointer({ buffer in
+        buffer.baseAddress.flatMap { decodeDetectorWord(keyStates: $0, length: buffer.count) }
+    }) else { return false }
+    return phtvCustomDictionaryHasWord(beginningWith: letters(of: word), vietnamese: true)
+}
+
+private func letters(of word: DetectorDecodedWord) -> String {
+    String(decoding: word.indices.map { $0 + 97 }, as: UTF8.self)
+}
+
 @_cdecl("phtvDetectorIsVietnameseWordFromKeyStates")
 func phtvDetectorIsVietnameseWordFromKeyStates(
     _ keyStates: UnsafePointer<UInt32>?,

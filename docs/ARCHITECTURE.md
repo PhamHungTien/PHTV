@@ -151,8 +151,19 @@ mỗi lần ứng dụng khởi động, trừ lúc đăng nhập máy, nên sce
 
 `InputMethodState` lưu công tắc và `AutoRestoreEnglishMode`; manager đồng bộ
 sang runtime. Mặc định là `englishOnly`. Chế độ `nonVietnamese` dùng từ điển
-Việt để quyết định ở Space/dấu ngắt từ và không dùng nhánh khôi phục sớm khi
-nhấn `w`, vì âm tiết chưa hoàn thành không đủ để kết luận là từ nước ngoài.
+Việt để quyết định ở Space/dấu ngắt từ.
+
+Từ nước ngoài cũng hiện đúng như đã gõ ngay trong lúc gõ, khi cả hai điều sau
+đúng (`chooseReading`):
+
+1. Không phím nào gõ thêm biến được từ đó thành một âm tiết tiếng Việt nữa
+   (`PHTVVietnameseSyllable.canBegin`): "yếtr", "ưin", "cảd".
+2. Có từ tiếng Anh thông dụng, hoặc từ người dùng tự thêm, bắt đầu bằng các phím
+   đã gõ (`phtvDictionaryBeginsCommonEnglishWord`).
+
+Từ lúc đó một engine thứ hai (`composedReading`) vẫn ghép cùng các phím ở phía
+sau. Nếu cách đọc tiếng Việt đúng trở lại ("nexts" là "nét") thì từ đổi lại.
+Backspace bỏ phím cuối cùng với những gì phím đó đã đổi.
 
 Backup `3.0` lấy registry từ defaults khởi tạo và bổ sung các cài đặt di động;
 macro, quy tắc ứng dụng, Clipboard và dữ liệu ghi nhớ dùng các phần typed.

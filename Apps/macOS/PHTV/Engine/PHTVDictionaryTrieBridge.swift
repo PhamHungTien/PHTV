@@ -243,6 +243,18 @@ private func pht5Commonness(
     indices: UnsafePointer<UInt8>,
     length: Int
 ) -> Int32? {
+    guard let node = pht5Node(state: state, baseAddress: baseAddress, indices: indices, length: length),
+          node.header & trieIsEndBit != 0 else { return nil }
+    return Int32((node.header >> trieCommonnessShift) & 3)
+}
+
+/// The node these letters lead to, whether or not a word ends there.
+private func pht5Node(
+    state: BinaryTrieRuntimeState,
+    baseAddress: UnsafePointer<UInt8>,
+    indices: UnsafePointer<UInt8>,
+    length: Int
+) -> (offset: Int, header: UInt32)? {
     let sectionSize = state.data.count - trieHeaderSize
     var nodeOffset = 0
     var header: UInt32 = 0
@@ -275,8 +287,36 @@ private func pht5Commonness(
         nodeOffset = Int(readUInt32LittleEndian(baseAddress, offset: trieHeaderSize + childFieldOffset))
     }
 
-    guard header & trieIsEndBit != 0 else { return nil }
-    return Int32((header >> trieCommonnessShift) & 3)
+    return (nodeOffset, header)
+}
+
+/// Whether a word that is not rare begins with these letters.
+private func pht5BeginsCommonWord(
+    state: BinaryTrieRuntimeState,
+    baseAddress: UnsafePointer<UInt8>,
+    indices: UnsafePointer<UInt8>,
+    length: Int
+) -> Bool {
+    guard let start = pht5Node(state: state, baseAddress: baseAddress, indices: indices, length: length) else {
+        return false
+    }
+    let sectionSize = state.data.count - trieHeaderSize
+    // Common words are close to any node that leads to one; a damaged file
+    // must not keep this going.
+    var remainingNodes = state.nodeCount
+    var pending = [start.offset]
+    while let nodeOffset = pending.popLast(), remainingNodes > 0 {
+        remainingNodes -= 1
+        guard nodeOffset >= 0, nodeOffset + 4 <= sectionSize else { return false }
+        let header = readUInt32LittleEndian(baseAddress, offset: trieHeaderSize + nodeOffset)
+        if header & trieIsEndBit != 0, (header >> trieCommonnessShift) & 3 != 0 { return true }
+        let childCount = (header & (trieIsEndBit - 1)).nonzeroBitCount
+        guard nodeOffset + 4 + childCount * 4 <= sectionSize else { return false }
+        for slot in (0..<childCount).reversed() {
+            pending.append(Int(readUInt32LittleEndian(baseAddress, offset: trieHeaderSize + nodeOffset + 4 + slot * 4)))
+        }
+    }
+    return false
 }
 
 @_cdecl("phtvDictionaryInitEnglish")
@@ -373,6 +413,20 @@ func phtvDictionaryEnglishCommonness(_ indices: [UInt8]) -> Int {
     dictionaryTrieLock.unlock()
     return indices.withUnsafeBufferPointer {
         Int(trieWordCommonness(state, indices: $0.baseAddress, length: Int32($0.count)) ?? 0)
+    }
+}
+
+/// Whether a common English word begins with these letters, or is these letters.
+func phtvDictionaryBeginsCommonEnglishWord(_ indices: [UInt8]) -> Bool {
+    dictionaryTrieLock.lock()
+    let state = dictionaryTrieState.englishTrieState
+    dictionaryTrieLock.unlock()
+    guard let state, state.format == .pht5, !indices.isEmpty else { return false }
+    return state.data.withUnsafeBytes { rawBuffer in
+        guard let baseAddress = rawBuffer.baseAddress?.assumingMemoryBound(to: UInt8.self) else { return false }
+        return indices.withUnsafeBufferPointer {
+            pht5BeginsCommonWord(state: state, baseAddress: baseAddress, indices: $0.baseAddress!, length: $0.count)
+        }
     }
 }
 

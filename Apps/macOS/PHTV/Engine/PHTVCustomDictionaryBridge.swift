@@ -132,3 +132,11 @@ func phtvCustomDictionaryContainsVietnameseWord(_ wordCString: UnsafePointer<CCh
     customDictionaryLock.unlock()
     return contains ? 1 : 0
 }
+
+/// Whether a word the user added begins with these lower-case letters.
+func phtvCustomDictionaryHasWord(beginningWith letters: String, vietnamese: Bool) -> Bool {
+    customDictionaryLock.lock()
+    defer { customDictionaryLock.unlock() }
+    let words = vietnamese ? customDictionaryState.customVietnameseWordsSwift : customDictionaryState.customEnglishWordsSwift
+    return words.contains { $0.hasPrefix(letters) }
+}

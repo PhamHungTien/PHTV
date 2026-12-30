@@ -127,8 +127,10 @@ Dùng [COMPATIBILITY.md](COMPATIBILITY.md) và ghi lại:
 
 `EngineRegressionTests` kiểm tra từng tiền tố khi gõ `dudowjc`, `truowfng` và
 các thứ tự đặt dấu trên Telex/Simple Telex, ranh giới từ, tên riêng viết hoa và
-chuỗi nhiều từ. `AutoRestoreSettingsPersistenceTests` kiểm tra lưu/nạp lựa chọn,
-đóng cửa sổ, migration và tắt/bật tính năng.
+chuỗi nhiều từ. `ForeignWordTests` gõ từng phím các từ tiếng Anh rồi so với chữ
+trên màn hình, và gõ mọi âm tiết tiếng Việt theo nhiều thứ tự phím để chắc không
+âm tiết nào bị coi là từ nước ngoài. `AutoRestoreSettingsPersistenceTests` kiểm
+tra lưu/nạp lựa chọn, đóng cửa sổ, migration và tắt/bật tính năng.
 
 `SettingsBackupValueTests` kiểm tra codec giá trị và danh sách loại trừ macro.
 `SettingsBackupServiceTests` kiểm tra round-trip sang kho trống cho registry

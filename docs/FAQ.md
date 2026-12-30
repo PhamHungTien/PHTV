@@ -156,13 +156,20 @@ mặt trong file. Xem [Nhập/xuất và sao lưu](BACKUP.md).
 ### 16. Chọn chế độ tự động khôi phục từ thế nào?
 
 Trong **Cài đặt > Bộ gõ**, chọn ngay cạnh công tắc **Tự động khôi phục từ**.
-**Chỉ tiếng Anh** là mặc định: từ gõ ra không thể là tiếng Việt, hoặc là từ tiếng
-Anh thông dụng, thì được trả lại khi gõ dấu cách hay dấu câu. Từ trùng phím với
-một từ tiếng Việt ("there" và "thể") vẫn ra tiếng Việt; nhấn **ESC** trước khi
-gõ dấu cách để lấy lại chữ đã gõ. **Không phải tiếng Việt** phù hợp khi cần giữ dạng
-gõ gốc của tên riêng/thuật ngữ không có trong từ điển tiếng Anh; chỉ xét khôi phục
-khi kết thúc từ. Từ Việt hiếm chưa được nhận diện vẫn có thể bị khôi phục: chuyển
-về chế độ mặc định hoặc tắt tính năng nếu không phù hợp với nội dung đang viết.
+
+- **Chỉ tiếng Anh** là mặc định. Từ tiếng Anh hiện đúng như bạn gõ ngay khi các
+  chữ không còn ghép được thành tiếng Việt: `yesterday` là "yesterday" từ đầu
+  đến cuối, `window` là "win…" từ chữ thứ ba. Từ nào vẫn ghép được ("cars" ra
+  "cá") thì đợi đến dấu cách hay dấu câu mới trả lại.
+- **Không phải tiếng Việt** hợp khi hay gõ tên riêng, thuật ngữ không có trong từ
+  điển tiếng Anh: gõ xong từ nào không phải tiếng Việt thì từ đó được trả lại.
+
+Từ trùng phím với một từ tiếng Việt ("there" và "thể") vẫn ra tiếng Việt; nhấn
+**ESC** trước khi gõ dấu cách để lấy lại chữ đã gõ. Lỡ tay một phím thì bấm
+**Backspace**, từ trở lại như trước phím đó: "card" bớt "d" lại là "cả".
+
+Từ Việt hiếm chưa được nhận diện vẫn có thể bị khôi phục: chuyển về chế độ mặc
+định hoặc tắt tính năng nếu không phù hợp với nội dung đang viết.
 
 ---
 

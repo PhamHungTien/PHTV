@@ -151,7 +151,8 @@ enum TypingSimulator {
     }
 
     static let telexWords = ["tieengs", "vieetj", "nguwowif", "dduwowngf", "khoong", "hocj", "quyeenr", "giuwax", "huese",
-                             "quown", "terminal", "address", "sorry", "btw", "ddc", "tt", "internationalization"]
+                             "quown", "swowng", "yeste", "carf", "terminal", "address", "sorry", "yesterday", "window", "next",
+                             "office", "worrd", "preferr", "forward", "btw", "ddc", "tt", "internationalization"]
     static let vniWords = ["tie61ng", "vie65t", "nguoi72", "d9u7o7ng2", "kho6ng", "hoc5", "quye6n3", "giu7a4", "20k", "a1b2",
                            "terminal", "btw", "d9c", "tt", "responsibilities"]
 

@@ -35,7 +35,7 @@ Mỗi bản release cần lấy mẫu các tổ hợp sau:
 - US, Dvorak hoặc Colemak nếu thay đổi layout mapping.
 - Khôi phục từ: tắt, Chỉ tiếng Anh và Không phải tiếng Việt. Thử `dudowjc` →
   `được`, `truowfng`/`truowngf` → `trường`, `Erling Haaland`, Space/dấu câu;
-  chế độ Không phải tiếng Việt phải giữ xử lý tiếng Việt trong lúc từ còn dở.
+  `yesterday`, `window` hiện đúng từng phím, `card` rồi Backspace là `cả`.
 
 ## Bộ gõ tiếng Việt của macOS
 
