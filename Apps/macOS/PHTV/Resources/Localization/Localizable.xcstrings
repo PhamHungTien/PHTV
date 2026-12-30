@@ -4774,6 +4774,16 @@
         }
       }
     },
+    "Mở mã nguồn của PHTV trên GitHub rồi bấm Star ở góc trên" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open PHTV's source code on GitHub, then click Star at the top"
+          }
+        }
+      }
+    },
     "Mở trang PayPal của Phạm Hùng Tiến trong trình duyệt" : {
       "localizations" : {
         "en" : {
@@ -6888,6 +6898,26 @@
         }
       }
     },
+    "Tặng 1 sao" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give a star"
+          }
+        }
+      }
+    },
+    "Tặng 1 sao cho mã nguồn của PHTV trên GitHub" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give PHTV's source code a star on GitHub"
+          }
+        }
+      }
+    },
     "Tăng tốc và cải thiện trải nghiệm" : {
       "localizations" : {
         "en" : {
@@ -8816,6 +8846,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dismiss the paste error"
+          }
+        }
+      }
+    },
+    "Đăng ký kênh" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscribe"
           }
         }
       }

@@ -102,7 +102,7 @@ struct AboutView: View {
                         AboutContactRow(
                             title: L("Mã nguồn"),
                             label: "GitHub",
-                            destination: URL(string: "https://github.com/PhamHungTien/PHTV")!
+                            destination: PHTVCommunityLinks.sourceCode
                         )
                     }
                 }
