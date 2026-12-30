@@ -7,6 +7,25 @@
         <language>vi</language>
         <!-- Most recent version first -->
         <item>
+            <title>3.7.27</title>
+            <pubDate>Thu, 31 Dec 2026 02:39:09 +0700</pubDate>
+            <sparkle:version>363</sparkle:version>
+            <sparkle:shortVersionString>3.7.27</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.27</h2>
+                <p>Bản này giữ nguyên cách nhận phím của 3.7.25 và chỉ sửa phần từ tiếng Anh. Nếu bạn đã lên 3.7.26, hãy cập nhật: bản đó có lúc mất chữ khi gõ nhanh.</p>
+                <ul>
+                <li>Từ tiếng Anh hiện đúng như bạn gõ ngay từ lúc gõ (#249). Trước đây &quot;yesterday&quot; hiện &quot;yếtrday&quot; cho tới khi bấm dấu cách.</li>
+                <li>Lỡ tay một phím thì bấm Backspace, từ trở lại như trước phím đó: &quot;card&quot; bớt &quot;d&quot; là &quot;cả&quot;.</li>
+                <li>&quot;sương&quot;, &quot;sườn&quot;, &quot;sưởi&quot; gõ được cả khi bấm &quot;w&quot; trước.</li>
+                <li>Đang bật gõ tắt mà gõ liền hơn 32 chữ không còn làm PHTV tắt đột ngột.</li>
+                <li>Trang <strong>Thông tin</strong> ghi rõ bộ máy gõ của PHTV được làm từ OpenKey của Mai Vũ Tuyên, theo cách gõ của UniKey.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.27/PHTV-3.7.27-arm64.dmg" length="11290331" type="application/octet-stream" sparkle:edSignature="wDpRx6ieS21kzawEKBGjUu36kEG3FNgy0UxJFTy5Y3CBKbf+MAaZJ0LD5HudznYlC41CiBaRr6Z9V2RkvXxzCQ=="/>
+        </item>
+        <item>
             <title>3.7.25</title>
             <pubDate>Mon, 28 Dec 2026 22:30:01 +0700</pubDate>
             <sparkle:version>361</sparkle:version>
