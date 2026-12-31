@@ -7,6 +7,34 @@
         <language>vi</language>
         <!-- Most recent version first -->
         <item>
+            <title>3.7.28</title>
+            <pubDate>Thu, 31 Dec 2026 09:17:22 +0700</pubDate>
+            <sparkle:version>364</sparkle:version>
+            <sparkle:shortVersionString>3.7.28</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.28</h2>
+                <p>Cửa sổ Cài đặt được sắp xếp lại cho gọn và dễ tìm. Không bỏ tính năng nào.</p>
+                <p><strong>Cài đặt</strong></p>
+                <ul>
+                <li>Các trang chia làm ba nhóm: <strong>Gõ tiếng Việt</strong>, <strong>Tiện ích</strong> và <strong>PHTV</strong>. Trang Hệ thống cũ giờ là <strong>Cài đặt chung</strong>, trang PHTV Picker là <strong>Emoji &amp; GIF</strong>.</li>
+                <li><strong>Chuyển đổi bảng mã</strong> có trang riêng. Khi dán, PHTV tự nhận ra bảng mã của văn bản, trên mọi máy Mac.</li>
+                <li>Tìm cài đặt thì trang cuộn tới đúng mục và tô sáng mục đó.</li>
+                <li>Khung thêm gõ tắt gọn hơn, báo ngay khi chữ viết tắt đã có, và cho xem trước gõ tắt ngày giờ. Xoá nhầm thì bấm <strong>Hoàn tác</strong>.</li>
+                <li>Cửa sổ Ủng hộ có thêm chỗ tặng sao cho PHTV trên GitHub.</li>
+                </ul>
+                <p><strong>Sửa lỗi</strong></p>
+                <ul>
+                <li>Gỡ phím tắt của PHTV Picker hoặc Clipboard là gỡ hẳn. Trước đây chỉ bấm ⌘ hoặc ⌃ vẫn mở bảng.</li>
+                <li>Gõ tắt ngày giờ viết được cả câu như &quot;Hà Nội, ngày dd tháng MM năm yyyy&quot;. Trước đây chữ H trong &quot;Hà&quot; bị thay bằng giờ.</li>
+                <li>Chuyển từ TCVN3 không còn ra chữ hoa lẫn lộn như &quot;CỘng hÒa&quot;.</li>
+                <li><strong>Hoa đầu câu</strong> và <strong>Hoa mỗi từ</strong> giữ đúng chữ hoa có dấu ở đầu từ. <strong>Xoá hết dấu</strong> không đổi chữ hoa thành chữ thường, và dùng được cả khi hai bảng mã giống nhau.</li>
+                <li>Chuyển mã Clipboard giữ nguyên định dạng của văn bản và thay luôn phông chữ cũ như .VnTime, VNI-Times.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.28/PHTV-3.7.28-arm64.dmg" length="10855644" type="application/octet-stream" sparkle:edSignature="+Brpgs58sKH3VJrSFtsYXXAJ+T8oneaLanMgWB67EUx2Hibg0JJvrEfavkPdQIqknZKA3jh33QvKdI26VixLBA=="/>
+        </item>
+        <item>
             <title>3.7.27</title>
             <pubDate>Thu, 31 Dec 2026 02:39:09 +0700</pubDate>
             <sparkle:version>363</sparkle:version>
@@ -525,46 +553,6 @@
                 </ul>
             ]]></description>
             <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.6.7/PHTV-3.6.7-arm64.dmg" length="9975706" type="application/octet-stream" sparkle:edSignature="NCDdHbXntQOtZbhzQeh7GjYKwl2s82SOiOaHYlM3ZidnRfayw4lbhFn5rKJMTZj2UvCgEheNSbKLEh9QI9xqCQ=="/>
-        </item>
-        <item>
-            <title>3.6.6</title>
-            <pubDate>Mon, 12 Oct 2026 07:52:39 +0700</pubDate>
-            <sparkle:version>333</sparkle:version>
-            <sparkle:shortVersionString>3.6.6</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>PHTV 3.6.6</h2>
-                <h3>Added</h3>
-                <ul>
-                <li>PHTV đã có trên Homebrew chính thức: cài bằng <code>brew install --cask phtv</code>. Người dùng tap cũ được chuyển sang <code>homebrew/cask</code> khi cập nhật Homebrew.</li>
-                <li>Thêm tùy chọn <strong>Bỏ qua nội dung nhạy cảm</strong> trong Clipboard, mặc định bật. Khi tắt, lịch sử lưu cả nội dung nhạy cảm/tạm thời có định dạng được hỗ trợ.</li>
-                </ul>
-                <h3>Changed</h3>
-                <ul>
-                <li>Tinh gọn Cài đặt theo giao diện macOS: onboarding dạng sheet, nút hệ thống, nền Liquid Glass phù hợp và hỗ trợ Reduce Transparency.</li>
-                <li>Giảm lớp nền và công việc dựng giao diện khi ẩn/hiện sidebar; nạp lười các phần thiết lập bộ gõ.</li>
-                <li>Thu gọn phụ âm tùy chỉnh và mô tả Clipboard; giữ đầy đủ thêm, xoá, khôi phục mặc định và kiểm tra dữ liệu đầu vào.</li>
-                <li>Đồng bộ cửa sổ Clipboard, PHTV Picker và chuyển đổi bảng mã; dùng biểu tượng hệ thống, segmented control native và nút đóng tròn.</li>
-                <li>Bổ sung menu ứng dụng và tinh gọn menu icon; truy cập đầy đủ cài đặt, công cụ, gõ tắt, hướng dẫn và báo lỗi. Giữ yêu cầu điều hướng khi Cài đặt chưa mở.</li>
-                <li>Lau bàn phím chỉ hiển thị hướng dẫn cấp quyền khi chưa đủ quyền nhập liệu.</li>
-                </ul>
-                <h3>Fixed</h3>
-                <ul>
-                <li>Khôi phục từ trước <code>@</code>, <code>#</code>, <code>$</code>, <code>%</code>, <code>^</code>, <code>&amp;</code>, <code>*</code>, tránh biến đổi tên trong địa chỉ email ở chế độ <strong>Không phải tiếng Việt</strong>.</li>
-                <li>Khôi phục chuỗi chữ–số không phải tiếng Việt khi tắt kiểm tra chính tả; giữ từ VNI hợp lệ có phím dấu đặt giữa từ.</li>
-                <li>Chặn khôi phục sai chính tả khi lịch sử phím không đủ để dựng lại nội dung, tránh xoá vượt phần chữ đang gõ.</li>
-                <li>Nhập JSON gõ tắt có BOM UTF-8, gồm cả định dạng danh sách cũ; xuất/nhập cấu hình giữ đúng lựa chọn lọc nội dung Clipboard.</li>
-                <li>Căn đều chiều rộng và hai mép của menu phương pháp gõ/bảng mã.</li>
-                <li>Sửa script kiểm tra khởi chạy ứng dụng.</li>
-                </ul>
-                <h3>Chất lượng</h3>
-                <ul>
-                <li>Kiểm tra 5.120 tổ hợp kiểu gõ, bảng mã, chính tả, phụ âm tùy chỉnh và dấu kết thúc; bổ sung ca xoá/gõ lại, Tab/Enter, gõ tắt và phụ âm nhanh.</li>
-                <li>Toàn bộ 618 kiểm thử: 616 đạt, 2 bỏ qua, không có lỗi.</li>
-                <li>Workflow phát hành giữ DMG riêng cho Apple Silicon/Intel, ký Developer ID, notarize/staple và appcast Sparkle; không còn cập nhật tap Homebrew cũ.</li>
-                </ul>
-            ]]></description>
-            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.6.6/PHTV-3.6.6-arm64.dmg" length="9989128" type="application/octet-stream" sparkle:edSignature="3S5i6WBibyyNYYUPznX2kuVfamjmCElnr+jVyjyrmWeQ1mqMsLd/balR2jQN1elv9zys/2Ki8q+lWHKIPVr8Ag=="/>
         </item>
         <item>
             <title>2.8.9</title>
