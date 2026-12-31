@@ -155,7 +155,9 @@ struct AddAppMenu<App: AppSelectionEntry>: View {
             allowsMultipleSelection: true
         ) { result in
             guard case .success(let urls) = result else { return }
-            urls.compactMap(App.init(from:)).forEach(onAdd)
+            for url in urls {
+                if let app = App(from: url) { onAdd(app) }
+            }
         }
         .sheet(item: $sheet) { sheet in
             switch sheet {

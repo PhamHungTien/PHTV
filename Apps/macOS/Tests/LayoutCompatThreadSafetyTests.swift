@@ -11,7 +11,7 @@
 //
 
 import XCTest
-import CoreGraphics
+@preconcurrency import CoreGraphics
 @testable import PHTV
 
 final class LayoutCompatThreadSafetyTests: XCTestCase {
@@ -37,7 +37,8 @@ final class LayoutCompatThreadSafetyTests: XCTestCase {
         // return KEY_A instead of this sentinel.
         let sentinel: UInt16 = 4096
 
-        var result: UInt16 = 0
+        // Read again only after the other thread is done with it.
+        nonisolated(unsafe) var result: UInt16 = 0
         let done = expectation(description: "off-main conversion returns")
         DispatchQueue.global(qos: .userInteractive).async {
             // Invalidate here so no main-queue prewarm can refill the cache
@@ -81,7 +82,8 @@ final class LayoutCompatThreadSafetyTests: XCTestCase {
         try XCTSkipIf(cached == noValue, "Layout did not resolve on this machine")
 
         let event = try XCTUnwrap(makeKeyEvent(KEY_S))
-        var result: UInt16 = 0
+        // Read again only after the other thread is done with it.
+        nonisolated(unsafe) var result: UInt16 = 0
         let done = expectation(description: "off-main conversion returns cached value")
         DispatchQueue.global(qos: .userInteractive).async {
             result = PHTVHotkeyService.convertEventToKeyboardLayoutCompatKeyCode(
