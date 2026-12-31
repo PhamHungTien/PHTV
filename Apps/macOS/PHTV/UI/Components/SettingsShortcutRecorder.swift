@@ -150,6 +150,10 @@ struct SettingsShortcutRecorderButtonStyle: ButtonStyle {
 // MARK: - Unified Hotkey Capture Services
 
 final class UnifiedHotkeyCaptureView: NSView {
+    /// Caps Lock only says that it is on, and the arrow keys bring a mark of
+    /// their own. Neither is part of a shortcut.
+    private static let modifiers: NSEvent.ModifierFlags = [.command, .option, .control, .shift, .function]
+
     var onKeyPress: ((UInt16, NSEvent.ModifierFlags, UInt64) -> Void)?
     var onCancel: (() -> Void)?
     private var localMonitor: Any?
@@ -167,9 +171,20 @@ final class UnifiedHotkeyCaptureView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        let center = NotificationCenter.default
+        center.removeObserver(self, name: NSWindow.didResignKeyNotification, object: nil)
+        if let window {
+            center.addObserver(self, selector: #selector(windowDidResignKey),
+                               name: NSWindow.didResignKeyNotification, object: window)
+        }
         if isRecording {
             focusForCapture()
         }
+    }
+
+    /// Left waiting, it would take the next letter typed in this window.
+    @objc private func windowDidResignKey(_ notification: Notification) {
+        if isRecording { cancel() }
     }
 
     private func startRecording() {
@@ -179,43 +194,53 @@ final class UnifiedHotkeyCaptureView: NSView {
         maxRawFlags = 0
         keyDownHappened = false
 
-        guard let monitor = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown], handler: { [weak self] event in
-            guard let self, self.isRecording else { return event }
+        localMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [.flagsChanged, .keyDown, .leftMouseDown, .rightMouseDown]
+        ) { [weak self] event in
+            guard let self else { return event }
+            return self.handle(event)
+        }
+    }
 
-            if event.type == .flagsChanged {
-                let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-                let raw = UInt64(event.modifierFlags.rawValue)
-                let keyCode = event.keyCode
-                
-                if !flags.isEmpty {
-                    self.maxModifiers = self.maxModifiers.union(flags)
-                    self.maxRawFlags |= raw
-                } else if !self.maxModifiers.isEmpty && !self.keyDownHappened {
-                    if self.maxModifiersMatchKey(keyCode: keyCode, maxMods: self.maxModifiers) {
-                        self.capture(keyCode: keyCode, modifiers: [], rawFlags: self.maxRawFlags)
-                    } else {
-                        self.capture(keyCode: KeyCode.noKey, modifiers: self.maxModifiers, rawFlags: self.maxRawFlags)
-                    }
-                    return nil
+    /// Returns the event if someone else should get it.
+    func handle(_ event: NSEvent) -> NSEvent? {
+        guard isRecording else { return event }
+
+        switch event.type {
+        case .leftMouseDown, .rightMouseDown:
+            // Whoever clicks something else has changed their mind.
+            cancel()
+            return event
+
+        case .flagsChanged:
+            let flags = event.modifierFlags.intersection(Self.modifiers)
+            if !flags.isEmpty {
+                maxModifiers.formUnion(flags)
+                maxRawFlags |= UInt64(event.modifierFlags.rawValue)
+            } else if !maxModifiers.isEmpty && !keyDownHappened {
+                if maxModifiersMatchKey(keyCode: event.keyCode, maxMods: maxModifiers) {
+                    capture(keyCode: event.keyCode, modifiers: [], rawFlags: maxRawFlags)
+                } else {
+                    capture(keyCode: KeyCode.noKey, modifiers: maxModifiers, rawFlags: maxRawFlags)
                 }
-            } else if event.type == .keyDown {
-                self.keyDownHappened = true
-                let keyCode = event.keyCode
-                let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-                let raw = UInt64(event.modifierFlags.rawValue) | self.maxRawFlags
-                
-                if keyCode == KeyCode.escape && flags.isEmpty {
-                    self.cancel()
-                    return nil
-                }
-                
-                self.capture(keyCode: keyCode, modifiers: flags, rawFlags: raw)
                 return nil
             }
-
             return event
-        }) else { return }
-        localMonitor = monitor
+
+        case .keyDown:
+            keyDownHappened = true
+            let flags = event.modifierFlags.intersection(Self.modifiers)
+            if event.keyCode == KeyCode.escape && flags.isEmpty {
+                cancel()
+            } else {
+                capture(keyCode: event.keyCode, modifiers: flags,
+                        rawFlags: UInt64(event.modifierFlags.rawValue) | maxRawFlags)
+            }
+            return nil
+
+        default:
+            return event
+        }
     }
 
     fileprivate func stopRecording() {
