@@ -84,16 +84,15 @@ final class SettingsPagesTests: XCTestCase {
     }
 
     func testARowKeepsItsControlBesideTheName() {
+        // Against the same row with room to spare: controls differ in height from one macOS to the next.
+        func height(_ row: some View, width: CGFloat) -> CGFloat {
+            NSHostingView(rootView: row.frame(width: width)).fittingSize.height
+        }
         let long = "Một cái tên dài hơn hẳn bề ngang còn lại của hàng, nên phải xuống dòng"
-        let row = SettingsToggleRow(title: long, caption: long, isOn: .constant(true)).frame(width: 300)
-        let wrapped = NSHostingView(rootView: row).fittingSize.height
-        let single = NSHostingView(rootView: SettingsToggleRow(title: "Tên", isOn: .constant(true)).frame(width: 300))
-            .fittingSize.height
-        XCTAssertGreaterThan(wrapped, single * 2)
+        let row = SettingsToggleRow(title: long, caption: long, isOn: .constant(true))
+        XCTAssertGreaterThan(height(row, width: 300), height(row, width: 900) + 20)
         // Too narrow for both: the control goes below.
         let menu = SettingsPickerRow(title: long, selectedTitle: "Telex", selection: .constant(0)) { Text("Telex").tag(0) }
-        XCTAssertGreaterThan(
-            NSHostingView(rootView: menu.frame(width: 260)).fittingSize.height,
-            NSHostingView(rootView: menu.frame(width: 700)).fittingSize.height + 20)
+        XCTAssertGreaterThan(height(menu, width: 260), height(menu, width: 700) + 20)
     }
 }
