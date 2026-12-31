@@ -7,6 +7,33 @@
         <language>vi</language>
         <!-- Intel (x86_64) feed — Most recent version first -->
         <item>
+            <title>3.7.29</title>
+            <pubDate>Thu, 31 Dec 2026 11:48:09 +0700</pubDate>
+            <sparkle:version>365</sparkle:version>
+            <sparkle:shortVersionString>3.7.29</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.29</h2>
+                <p>Bản nhỏ: vá phần tự cập nhật và sửa vài lỗi của 3.7.28. Cách gõ không đổi.</p>
+                <p><strong>Tự cập nhật</strong></p>
+                <ul>
+                <li>Nâng Sparkle, phần lo việc tự cập nhật, từ 2.8.1 lên 2.11.2 để vá các lỗ hổng bảo mật đã công bố.</li>
+                <li>Đóng cửa sổ cập nhật là gõ tiếp được ngay ở ứng dụng đang dùng. Trước đây phải bấm chuột lại vào ứng dụng đó.</li>
+                <li>PHTV tự báo có bản mới, bạn bấm <strong>Cài đặt cập nhật</strong> mà tải bị lỗi thì nay có thông báo. Trước đây cửa sổ tự đóng, không nói gì.</li>
+                <li>Bấm <strong>Nhắc tôi sau</strong> lúc PHTV vừa mở thì cửa sổ không hiện lại vài giây sau đó.</li>
+                <li>Nếu macOS cần mật khẩu để cài bản mới, PHTV cho biết đó là bản nào trước khi hỏi.</li>
+                </ul>
+                <p><strong>Sửa lỗi</strong></p>
+                <ul>
+                <li>Gõ tắt ngày viết kiểu &quot;yyyy年M月d日&quot; hoặc &quot;yyyy년 M월 d일&quot; ra đúng ngày tháng. Bản 3.7.28 để nguyên chữ M và d.</li>
+                <li>Trong Cài đặt, đang chờ nhấn phím tắt mà bạn bấm sang chỗ khác thì PHTV thôi chờ. Trước đây chữ gõ tiếp theo bị lấy làm phím tắt.</li>
+                <li>Bật Caps Lock vẫn đặt được phím tắt, và nhấn Caps Lock không còn làm mất phím tắt đang có.</li>
+                <li>Đổi ngôn ngữ lúc cửa sổ Cài đặt đang mở không còn làm một mục bên trái in đậm mãi.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.29/PHTV-3.7.29-intel.dmg" length="11259396" type="application/octet-stream" sparkle:edSignature="b6dZgUJYoSbSSa17iirAXZX+QnAXNvomeJE6IIPCR6U/Ki7S4vJPNOutAOzMAGMxAyQ4pMDhv0etc11ENX3UDg=="/>
+        </item>
+        <item>
             <title>3.7.28</title>
             <pubDate>Thu, 31 Dec 2026 09:17:22 +0700</pubDate>
             <sparkle:version>364</sparkle:version>
@@ -533,26 +560,6 @@
                 </ul>
             ]]></description>
             <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.6.8/PHTV-3.6.8-intel.dmg" length="10273419" type="application/octet-stream" sparkle:edSignature="Q6bs5D0G9mOtEun2NitAevNYX21A84MUx5HyhEAZQxrWtVYoYf8OODSiQ+xZGBuLx5Ya8N95Mqhd6KgXcl3sCw=="/>
-        </item>
-        <item>
-            <title>3.6.7</title>
-            <pubDate>Thu, 15 Oct 2026 00:08:48 +0700</pubDate>
-            <sparkle:version>334</sparkle:version>
-            <sparkle:shortVersionString>3.6.7</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>PHTV 3.6.7</h2>
-                <ul>
-                <li>Sửa lỗi tùy chọn bộ gõ có thể bị hoàn tác khi nạp lại trạng thái.</li>
-                <li>Sửa giật khi ẩn/hiện sidebar; tối ưu bố cục Cài đặt khi thu nhỏ cửa sổ.</li>
-                <li>Thanh trượt kéo mượt hơn; tinh gọn onboarding và trang Thông tin.</li>
-                <li>Sửa nút kéo PHTV Picker và nền góc popup Picker/Clipboard.</li>
-                <li>Cải thiện tìm kiếm Cài đặt, hỗ trợ tiếng Việt không dấu và nhiều từ khóa.</li>
-                <li>Mặc định bật khởi động cùng hệ thống cho người dùng mới.</li>
-                <li>Bổ sung liên kết Facebook, Fanpage và Email trong phần giới thiệu.</li>
-                </ul>
-            ]]></description>
-            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.6.7/PHTV-3.6.7-intel.dmg" length="10275155" type="application/octet-stream" sparkle:edSignature="pf5O0EPy10l1iPhhWKX7T78A6iRwHe+l7S9kUL2OdbeSbf4TvRINvxmBiGkaZHAqFceAfujy5mAZmrAYtSMoCw=="/>
         </item>
         <item>
             <title>2.8.9</title>

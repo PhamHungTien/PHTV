@@ -7,6 +7,34 @@
         <language>vi</language>
         <!-- Most recent version first -->
         <item>
+            <title>3.7.29</title>
+            <pubDate>Thu, 31 Dec 2026 11:48:09 +0700</pubDate>
+            <sparkle:version>365</sparkle:version>
+            <sparkle:shortVersionString>3.7.29</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description><![CDATA[
+                <h2>PHTV 3.7.29</h2>
+                <p>Bản nhỏ: vá phần tự cập nhật và sửa vài lỗi của 3.7.28. Cách gõ không đổi.</p>
+                <p><strong>Tự cập nhật</strong></p>
+                <ul>
+                <li>Nâng Sparkle, phần lo việc tự cập nhật, từ 2.8.1 lên 2.11.2 để vá các lỗ hổng bảo mật đã công bố.</li>
+                <li>Đóng cửa sổ cập nhật là gõ tiếp được ngay ở ứng dụng đang dùng. Trước đây phải bấm chuột lại vào ứng dụng đó.</li>
+                <li>PHTV tự báo có bản mới, bạn bấm <strong>Cài đặt cập nhật</strong> mà tải bị lỗi thì nay có thông báo. Trước đây cửa sổ tự đóng, không nói gì.</li>
+                <li>Bấm <strong>Nhắc tôi sau</strong> lúc PHTV vừa mở thì cửa sổ không hiện lại vài giây sau đó.</li>
+                <li>Nếu macOS cần mật khẩu để cài bản mới, PHTV cho biết đó là bản nào trước khi hỏi.</li>
+                </ul>
+                <p><strong>Sửa lỗi</strong></p>
+                <ul>
+                <li>Gõ tắt ngày viết kiểu &quot;yyyy年M月d日&quot; hoặc &quot;yyyy년 M월 d일&quot; ra đúng ngày tháng. Bản 3.7.28 để nguyên chữ M và d.</li>
+                <li>Trong Cài đặt, đang chờ nhấn phím tắt mà bạn bấm sang chỗ khác thì PHTV thôi chờ. Trước đây chữ gõ tiếp theo bị lấy làm phím tắt.</li>
+                <li>Bật Caps Lock vẫn đặt được phím tắt, và nhấn Caps Lock không còn làm mất phím tắt đang có.</li>
+                <li>Đổi ngôn ngữ lúc cửa sổ Cài đặt đang mở không còn làm một mục bên trái in đậm mãi.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.29/PHTV-3.7.29-arm64.dmg" length="10892642" type="application/octet-stream" sparkle:edSignature="OEKeTd5GVbTJFpUlMYMotBn3WMzJirpo+i6sah4+jdW/uk0atcpxBsHCEogVYzlkoBPk1A0ba5KTOJt7/O/mAA=="/>
+        </item>
+        <item>
             <title>3.7.28</title>
             <pubDate>Thu, 31 Dec 2026 09:17:22 +0700</pubDate>
             <sparkle:version>364</sparkle:version>
