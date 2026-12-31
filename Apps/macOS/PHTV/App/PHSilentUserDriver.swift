@@ -143,6 +143,9 @@ final class PHSilentUserDriver: SPUStandardUserDriver {
     private func shouldInstallAutomatically(appcastItem: SUAppcastItem, state: SPUUserUpdateState) -> Bool {
         guard automaticInstallEnabled else { return false }
         guard !state.userInitiated else { return false }
+        // Downloaded but not installed: macOS wants an administrator's password
+        // for it. The person learns what it is for before being asked.
+        guard state.stage != .downloaded else { return false }
         guard !appcastItem.isInformationOnlyUpdate else { return false }
         guard !appcastItem.isMajorUpgrade else { return false }
         return true
