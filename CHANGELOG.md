@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.7.29] - 2026-12-31
+
+Bản nhỏ: vá phần tự cập nhật và sửa vài lỗi của 3.7.28. Cách gõ không đổi.
+
+**Tự cập nhật**
+
+- Nâng Sparkle, phần lo việc tự cập nhật, từ 2.8.1 lên 2.11.2 để vá các lỗ hổng
+  bảo mật đã công bố.
+- Đóng cửa sổ cập nhật là gõ tiếp được ngay ở ứng dụng đang dùng. Trước đây phải
+  bấm chuột lại vào ứng dụng đó.
+- PHTV tự báo có bản mới, bạn bấm **Cài đặt cập nhật** mà tải bị lỗi thì nay có
+  thông báo. Trước đây cửa sổ tự đóng, không nói gì.
+- Bấm **Nhắc tôi sau** lúc PHTV vừa mở thì cửa sổ không hiện lại vài giây sau đó.
+- Nếu macOS cần mật khẩu để cài bản mới, PHTV cho biết đó là bản nào trước khi hỏi.
+
+**Sửa lỗi**
+
+- Gõ tắt ngày viết kiểu "yyyy年M月d日" hoặc "yyyy년 M월 d일" ra đúng ngày tháng. Bản
+  3.7.28 để nguyên chữ M và d.
+- Trong Cài đặt, đang chờ nhấn phím tắt mà bạn bấm sang chỗ khác thì PHTV thôi chờ.
+  Trước đây chữ gõ tiếp theo bị lấy làm phím tắt.
+- Bật Caps Lock vẫn đặt được phím tắt, và nhấn Caps Lock không còn làm mất phím tắt
+  đang có.
+- Đổi ngôn ngữ lúc cửa sổ Cài đặt đang mở không còn làm một mục bên trái in đậm mãi.
+
 ## [3.7.28] - 2026-12-31
 
 Cửa sổ Cài đặt được sắp xếp lại cho gọn và dễ tìm. Không bỏ tính năng nào.
