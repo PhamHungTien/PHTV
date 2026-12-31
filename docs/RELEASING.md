@@ -77,7 +77,9 @@ phiên bản Sparkle phải cho PHTV tự cập nhật thật trước khi phát
    ký mục đăng nhập; tách kiến trúc và ký như bước Build của workflow, bằng một
    danh tính có Team ID.
 3. Cho bản public cập nhật lên bản sắp phát hành, rồi bản sắp phát hành lên bản cao
-   hơn; cả arm64 và x86_64 (qua Rosetta), trong `/Applications`.
+   hơn; cả arm64 và x86_64 (qua Rosetta), trong `/Applications`. macOS 27 thấy bản
+   Intel chạy thì hiện thông báo “Yêu cầu cập nhật ứng dụng” dưới tên PHTV: đó là nói
+   về bản thử, không phải bản đang cài.
 4. Đường tự động: không cửa sổ nào hiện, ứng dụng đang dùng vẫn ở trước, cài đặt còn
    nguyên. Đường bấm tay: cửa sổ đúng ngôn ngữ của PHTV, đóng xong thì gõ tiếp được
    ngay ở ứng dụng cũ.
