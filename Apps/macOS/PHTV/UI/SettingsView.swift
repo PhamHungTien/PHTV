@@ -43,15 +43,13 @@ struct SettingsView: View {
             sidebar
         } detail: {
             SettingsTabPage(tab: selectedTab)
+                .phtvLanguageScoped()
                 .environment(appState)
                 .environment(\.settingsSearchTarget, searchTarget)
                 // Tab selection replaces content immediately; the system owns sidebar animation.
                 .animation(nil, value: selectedTab)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        // A new language rebuilds the split view; the selected tab lives above it.
-        .phtvLanguageScoped()
-        // Set outside the rebuilt part, so a new language updates the existing title.
         .navigationTitle(selectedTab.title)
         .conditionalSearchable(text: $searchText, prompt: L("Tìm nhanh cài đặt…"))
         .settingsSearchToolbarBehavior()
@@ -65,11 +63,13 @@ struct SettingsView: View {
                 searchResults
             } else {
                 ForEach(SettingsTabSection.allCases) { section in
-                    Section(section.title) {
+                    Section {
                         ForEach(section.tabs) { tab in
                             SettingsSidebarRow(tab: tab)
                                 .tag(tab)
                         }
+                    } header: {
+                        SettingsSidebarHeader(section: section)
                     }
                 }
             }
@@ -138,10 +138,24 @@ struct SettingsTabPage: View {
 }
 
 // MARK: - Sidebar Row
+
+// A new language does not build the list anew, because the row selected then
+// would stay bold for good. Every part of it reads the language itself.
+
+struct SettingsSidebarHeader: View {
+    let section: SettingsTabSection
+
+    var body: some View {
+        let _ = PHTVLanguageModel.shared.language
+        Text(section.title)
+    }
+}
+
 struct SettingsSidebarRow: View {
     let tab: SettingsTab
 
     var body: some View {
+        let _ = PHTVLanguageModel.shared.language
         Label {
             Text(tab.title)
                 .font(.body)
@@ -161,6 +175,7 @@ struct SearchResultRow: View {
     let action: () -> Void
 
     var body: some View {
+        let _ = PHTVLanguageModel.shared.language
         Button(action: action) {
             HStack(spacing: 10) {
                 Image(systemName: item.tab.iconName)
