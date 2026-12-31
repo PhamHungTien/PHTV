@@ -11,7 +11,9 @@ import Foundation
 import Sparkle
 
 final class PHSilentUserDriver: SPUStandardUserDriver {
-    private var currentCheckWasUserInitiated = false
+    /// Someone asked for this check, or chose to install what it found. They
+    /// are told when it fails; a check PHTV makes by itself fails silently.
+    private var someoneIsWaiting = false
     private var autoInstallingCurrentSession = false
 
     override init(hostBundle: Bundle, delegate: SPUStandardUserDriverDelegate?) {
@@ -20,7 +22,7 @@ final class PHSilentUserDriver: SPUStandardUserDriver {
     }
 
     override func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) {
-        currentCheckWasUserInitiated = true
+        someoneIsWaiting = true
         autoInstallingCurrentSession = false
         super.showUserInitiatedUpdateCheck(cancellation: cancellation)
     }
@@ -29,7 +31,7 @@ final class PHSilentUserDriver: SPUStandardUserDriver {
                                   state: SPUUserUpdateState,
                                   reply: @escaping (SPUUserUpdateChoice) -> Void) {
         UserDefaults.standard.enforceStableUpdateChannel()
-        currentCheckWasUserInitiated = state.userInitiated
+        someoneIsWaiting = state.userInitiated
 
         NSLog("[PHSilentUserDriver] Update found: %@ (stage: %ld, userInitiated: %@, autoInstall: %@)",
               appcastItem.displayVersionString,
@@ -52,16 +54,19 @@ final class PHSilentUserDriver: SPUStandardUserDriver {
         }
 
         autoInstallingCurrentSession = false
-        super.showUpdateFound(with: appcastItem, state: state, reply: reply)
+        super.showUpdateFound(with: appcastItem, state: state) { [weak self] choice in
+            if choice == .install { self?.someoneIsWaiting = true }
+            reply(choice)
+        }
     }
 
     override func showUpdateNotFoundWithError(_ error: Error, acknowledgement: @escaping () -> Void) {
         let nsError = error as NSError
-        NSLog("[PHSilentUserDriver] No update found (userInitiated: %@, error: %@)",
-              currentCheckWasUserInitiated ? "YES" : "NO",
+        NSLog("[PHSilentUserDriver] No update found (someone is waiting: %@, error: %@)",
+              someoneIsWaiting ? "YES" : "NO",
               nsError.localizedDescription.isEmpty ? "none" : nsError.localizedDescription)
 
-        guard currentCheckWasUserInitiated else {
+        guard someoneIsWaiting else {
             resetSession()
             acknowledgement()
             return
@@ -75,12 +80,12 @@ final class PHSilentUserDriver: SPUStandardUserDriver {
 
     override func showUpdaterError(_ error: Error, acknowledgement: @escaping () -> Void) {
         let nsError = error as NSError
-        NSLog("[PHSilentUserDriver] Updater error: %@ (code: %ld, userInitiated: %@)",
+        NSLog("[PHSilentUserDriver] Updater error: %@ (code: %ld, someone is waiting: %@)",
               nsError.localizedDescription,
               nsError.code,
-              currentCheckWasUserInitiated ? "YES" : "NO")
+              someoneIsWaiting ? "YES" : "NO")
 
-        guard currentCheckWasUserInitiated else {
+        guard someoneIsWaiting else {
             resetSession()
             acknowledgement()
             return
@@ -131,7 +136,7 @@ final class PHSilentUserDriver: SPUStandardUserDriver {
     }
 
     private func resetSession() {
-        currentCheckWasUserInitiated = false
+        someoneIsWaiting = false
         autoInstallingCurrentSession = false
     }
 }
