@@ -25,6 +25,8 @@ final class MacroSnippetTests: XCTestCase {
             "Ngày d tháng M năm yyyy": "Ngày 5 tháng 3 năm 2026",
             "sáng mùng d": "sáng mùng 5",
             "H giờ m phút": "9 giờ 7 phút",
+            "yyyy年M月d日 H時m分": "2026年3月5日 9時7分",
+            "yyyy년 M월 d일": "2026년 3월 5일",
             "": "",
         ]
         for (format, expected) in formats {

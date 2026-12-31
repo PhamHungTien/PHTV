@@ -33,7 +33,8 @@ enum EngineMacroSnippetRuntime {
     }
 
     /// "Hà Nội, ngày dd tháng MM năm yyyy": a letter on its own in a word is
-    /// part of that word, the H of "Hà" is no hour.
+    /// part of that word, the H of "Hà" is no hour. Scripts without capitals
+    /// make no such words: "yyyy年M月d日".
     static func formatted(_ format: String, date: Date) -> String {
         let components = Calendar.current.dateComponents([.day, .month, .year, .hour, .minute, .second], from: date)
         let day = components.day ?? 0
@@ -83,9 +84,9 @@ enum EngineMacroSnippetRuntime {
         }
 
         for (index, character) in zip(format.indices, format) {
-            if !character.isLetter || !(lastCharacter?.isLetter ?? false) {
+            if !character.isCased || !(lastCharacter?.isCased ?? false) {
                 flushRepeat()
-                isInWord = format[index...].prefix(while: \.isLetter).contains {
+                isInWord = format[index...].prefix(while: \.isCased).contains {
                     !engineSnippetTokenCharacters.contains($0) && !engineSnippetUnitCharacters.contains($0)
                 }
             }
