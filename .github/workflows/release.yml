@@ -306,9 +306,9 @@ jobs:
           BUILD_NUMBER="${{ steps.set_versions.outputs.build_number }}"
 
           # Build configuration notes:
-          # - Sparkle is pinned to version 2.8.1 in project.pbxproj (exactVersion)
-          #   This prevents automatic updates that could introduce fat binaries
-          #   If updating Sparkle, update project.pbxproj requirement and test thinning
+          # - Sparkle is pinned to an exact version in project.pbxproj, so that it
+          #   only changes on purpose. After a new one, check the thinning below and
+          #   let the build update itself for real (docs/RELEASING.md).
 
           xcodebuild -project PHTV.xcodeproj -scheme PHTV \
             -configuration Release \

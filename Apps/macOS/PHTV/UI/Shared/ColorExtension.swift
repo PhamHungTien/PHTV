@@ -40,28 +40,4 @@ extension Color {
 
         self.init(red: r, green: g, blue: b, opacity: a)
     }
-
-    /// Convert Color to hex string
-    var hexString: String {
-        let nsColor = NSColor(self).usingColorSpace(.sRGB) ?? NSColor(self)
-        let r = Int(nsColor.redComponent * 255)
-        let g = Int(nsColor.greenComponent * 255)
-        let b = Int(nsColor.blueComponent * 255)
-        return String(format: "#%02X%02X%02X", r, g, b)
-    }
-}
-
-// MARK: - Color Compatibility
-
-extension Color {
-    /// Create Color from NSColor
-    static func fromNSColor(_ nsColor: NSColor) -> Color {
-        return Color(nsColor: nsColor)
-    }
-
-    static var compatTeal: Color { .teal }
-    static var compatIndigo: Color { .indigo }
-    static var compatMint: Color { .mint }
-    static var compatCyan: Color { .cyan }
-    static var compatBrown: Color { .brown }
 }

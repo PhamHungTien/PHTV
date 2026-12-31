@@ -174,7 +174,7 @@ struct OnboardingView: View {
                 if current == .welcome {
                     Button(L("Để sau"), action: skip)
                         .adaptiveBorderedButtonStyle()
-                        .help(L("Dùng cài đặt sẵn. Mở lại hướng dẫn này trong Cài đặt › Hệ thống."))
+                        .help(L("Dùng cài đặt sẵn. Mở lại hướng dẫn này trong Cài đặt › Thông tin."))
                 } else {
                     Button(L("Quay lại"), action: goToPreviousStep)
                         .keyboardShortcut("[", modifiers: .command)

@@ -21,7 +21,6 @@ final class AppState {
     var requestedSettingsTab: SettingsTab?
     var requestedSetupStep: Int?
     var donatePopoverRequested = false
-    var convertToolRequested = false
 
     // MARK: - Sub-States (ViewModels)
 

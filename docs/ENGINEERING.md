@@ -74,7 +74,8 @@ này, không vẽ tay:
 ## Dependency và dịch vụ mạng
 
 - Commit lockfile cùng thay đổi dependency.
-- Review release notes/license và chạy full suite trước khi nâng Sparkle.
+- Review release notes/license, chạy full suite và [thử tự cập nhật
+  thật](RELEASING.md#khi-nâng-sparkle) trước khi nâng Sparkle.
 - Cập nhật `THIRD_PARTY_NOTICES.md`, `docs/PRIVACY.md` và privacy manifest trước
   khi thêm endpoint, SDK hoặc data collection.
 - Public client identifier trong app không được mô tả như secret. Secret dùng để

@@ -194,13 +194,13 @@ Sau khi cấp quyền, bấm chữ **V** hoặc **E** trên thanh menu để m�
 | Mục | Gợi ý |
 | --- | --- |
 | **Ngôn ngữ** | Chọn **Tiếng Việt**. Thanh menu hiện chữ **V**. |
-| **Bộ gõ** | Chọn Telex, VNI hoặc Simple Telex trong Settings. |
-| **Phím chuyển Việt/Anh** | Mặc định là **Control + Shift**, có thể đổi trong Settings. |
+| **Kiểu gõ** | Chọn Telex, VNI hoặc Simple Telex trong Cài đặt. |
+| **Phím chuyển Việt/Anh** | Mặc định là **Control + Shift**, có thể đổi trong trang Phím tắt. |
 | **Bảng mã** | Dùng Unicode cho hầu hết ứng dụng hiện đại. |
-| **Gõ tắt** | Thêm macro cá nhân trong tab Gõ tắt. |
-| **Tự động khôi phục từ** | Picker cạnh công tắc trong Bộ gõ; mặc định Chỉ tiếng Anh. |
-| **PHTV Picker** | Mở Emoji/GIF/Sticker bằng hotkey trong tab PHTV Picker. |
-| **Clipboard** | Bật lịch sử và đặt hotkey riêng trong tab Clipboard. |
+| **Gõ tắt** | Thêm chữ viết tắt của bạn trong trang Gõ tắt. |
+| **Tự khôi phục từ tiếng Anh** | Trong trang Bộ gõ, mặc định chỉ khôi phục từ tiếng Anh. |
+| **PHTV Picker** | Mở emoji, GIF và sticker bằng phím tắt, đặt trong trang Emoji & GIF. |
+| **Clipboard** | Bật lịch sử và đặt phím tắt trong trang Clipboard. |
 
 Khi chuyển máy, xem [Nhập/xuất và sao lưu](BACKUP.md): bản 3.6.2 đã
 bao gồm Clipboard và file đã cache. Chuyển riêng file ngoài PHTV chưa cache,

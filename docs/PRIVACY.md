@@ -88,7 +88,7 @@ và notarization vẫn được bật cho bản phát hành.
 ## Xóa dữ liệu
 
 - Xóa lịch sử trong **Cài đặt > Clipboard**; kiểm tra riêng các mục đã lưu và bản khôi phục nếu muốn xóa hết.
-- Reset cấu hình trong **Cài đặt > Hệ thống**.
+- Đưa cài đặt về mặc định bằng **Khôi phục mặc định** trong **Cài đặt > Cài đặt chung**.
 - Gỡ sạch bằng `brew uninstall --zap --cask phtv` hoặc công cụ gỡ trong ứng dụng.
 - File log được đính kèm báo lỗi chỉ khi người dùng chủ động chọn gửi.
 

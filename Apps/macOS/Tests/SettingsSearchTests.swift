@@ -15,7 +15,7 @@ final class SettingsSearchTests: XCTestCase {
     }
 
     func testPreviouslyMissingFeaturesAreDiscoverable() {
-        for (query, tab) in [("2 lan phim cach", SettingsTab.typing), ("text replacements", .macro), ("tu dong tai va cai dat", .system), ("dong cai dat", .system), ("xoa muc cu", .clipboardHistory), ("lau ban phim", .keyboardCleaning)] {
+        for (query, tab) in [("2 lan phim cach", SettingsTab.typing), ("text replacements", .macro), ("tu dong tai va cai dat", .general), ("cua so luon o tren", .general), ("chuyen doi bang ma", .convertTool), ("xoa muc cu", .clipboardHistory), ("lau ban phim", .keyboardCleaning)] {
             XCTAssertTrue(SettingsItem.search(query).contains { $0.tab == tab }, query)
         }
     }

@@ -83,39 +83,12 @@ enum AutoRestoreEnglishMode: Int, CaseIterable, Identifiable, Sendable {
 
     nonisolated var id: Int { rawValue }
 
-    nonisolated var displayName: String {
+    nonisolated var title: String {
         switch self {
         case .nonVietnamese:
-            return L("Khôi phục nếu không phải là tiếng Việt")
+            return L("Từ không phải tiếng Việt")
         case .englishOnly:
-            return L("Khôi phục nếu là tiếng Anh")
-        }
-    }
-
-    nonisolated var controlTitle: String {
-        switch self {
-        case .nonVietnamese:
-            return L("Không phải tiếng Việt")
-        case .englishOnly:
-            return L("Chỉ tiếng Anh (khuyến nghị)")
-        }
-    }
-
-    nonisolated var descriptionText: String {
-        switch self {
-        case .nonVietnamese:
-            return L("Phù hợp cho tên riêng và thuật ngữ. Từ Việt có trong từ điển sẽ không bị khôi phục.")
-        case .englishOnly:
-            return L("Khôi phục từ được nhận diện là tiếng Anh (hoặc có trong từ điển).")
-        }
-    }
-
-    nonisolated var selectionSubtitle: String {
-        switch self {
-        case .nonVietnamese:
-            return L("Giữ từ Việt, khôi phục từ còn lại.")
-        case .englishOnly:
-            return L("Khôi phục từ tiếng Anh hoặc có trong từ điển.")
+            return L("Chỉ từ tiếng Anh")
         }
     }
 

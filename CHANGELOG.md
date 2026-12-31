@@ -7,8 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.7.26] - 2026-12-31
-
 Từ tiếng Anh không còn hiện sai dấu lúc đang gõ. Cả bộ máy gõ và đường đi của
 một phím cũng được viết lại cho gọn, nhanh và ít lỗi hơn. Cách gõ tiếng Việt giữ
 nguyên, đã so lại từng chữ với bản cũ trên toàn bộ từ điển.
@@ -66,6 +64,78 @@ nguyên, đã so lại từng chữ với bản cũ trên toàn bộ từ điể
   tài liệu và trang **Thông tin** của ứng dụng.
 - Tài liệu mới về bộ máy gõ (`docs/ENGINE.md`), tài liệu kiến trúc và kiểm thử được
   viết lại theo mã hiện tại.
+
+## [3.7.29] - 2026-12-31
+
+Bản nhỏ: vá phần tự cập nhật và sửa vài lỗi của 3.7.28. Cách gõ không đổi.
+
+**Tự cập nhật**
+
+- Nâng Sparkle, phần lo việc tự cập nhật, từ 2.8.1 lên 2.11.2 để vá các lỗ hổng
+  bảo mật đã công bố.
+- Đóng cửa sổ cập nhật là gõ tiếp được ngay ở ứng dụng đang dùng. Trước đây phải
+  bấm chuột lại vào ứng dụng đó.
+- PHTV tự báo có bản mới, bạn bấm **Cài đặt cập nhật** mà tải bị lỗi thì nay có
+  thông báo. Trước đây cửa sổ tự đóng, không nói gì.
+- Bấm **Nhắc tôi sau** lúc PHTV vừa mở thì cửa sổ không hiện lại vài giây sau đó.
+- Nếu macOS cần mật khẩu để cài bản mới, PHTV cho biết đó là bản nào trước khi hỏi.
+
+**Sửa lỗi**
+
+- Gõ tắt ngày viết kiểu "yyyy年M月d日" hoặc "yyyy년 M월 d일" ra đúng ngày tháng. Bản
+  3.7.28 để nguyên chữ M và d.
+- Trong Cài đặt, đang chờ nhấn phím tắt mà bạn bấm sang chỗ khác thì PHTV thôi chờ.
+  Trước đây chữ gõ tiếp theo bị lấy làm phím tắt.
+- Bật Caps Lock vẫn đặt được phím tắt, và nhấn Caps Lock không còn làm mất phím tắt
+  đang có.
+- Đổi ngôn ngữ lúc cửa sổ Cài đặt đang mở không còn làm một mục bên trái in đậm mãi.
+
+## [3.7.28] - 2026-12-31
+
+Cửa sổ Cài đặt được sắp xếp lại cho gọn và dễ tìm. Không bỏ tính năng nào.
+
+**Cài đặt**
+
+- Các trang chia làm ba nhóm: **Gõ tiếng Việt**, **Tiện ích** và **PHTV**. Trang
+  Hệ thống cũ giờ là **Cài đặt chung**, trang PHTV Picker là **Emoji & GIF**.
+- **Chuyển đổi bảng mã** có trang riêng. Khi dán, PHTV tự nhận ra bảng mã của văn
+  bản, trên mọi máy Mac.
+- Tìm cài đặt thì trang cuộn tới đúng mục và tô sáng mục đó.
+- Khung thêm gõ tắt gọn hơn, báo ngay khi chữ viết tắt đã có, và cho xem trước
+  gõ tắt ngày giờ. Xoá nhầm thì bấm **Hoàn tác**.
+- Cửa sổ Ủng hộ có thêm chỗ tặng sao cho PHTV trên GitHub.
+
+**Sửa lỗi**
+
+- Gỡ phím tắt của PHTV Picker hoặc Clipboard là gỡ hẳn. Trước đây chỉ bấm ⌘ hoặc
+  ⌃ vẫn mở bảng.
+- Gõ tắt ngày giờ viết được cả câu như "Hà Nội, ngày dd tháng MM năm yyyy".
+  Trước đây chữ H trong "Hà" bị thay bằng giờ.
+- Chuyển từ TCVN3 không còn ra chữ hoa lẫn lộn như "CỘng hÒa".
+- **Hoa đầu câu** và **Hoa mỗi từ** giữ đúng chữ hoa có dấu ở đầu từ. **Xoá hết
+  dấu** không đổi chữ hoa thành chữ thường, và dùng được cả khi hai bảng mã giống
+  nhau.
+- Chuyển mã Clipboard giữ nguyên định dạng của văn bản và thay luôn phông chữ cũ
+  như .VnTime, VNI-Times.
+
+## [3.7.27] - 2026-12-31
+
+Bản này giữ nguyên cách nhận phím của 3.7.25 và chỉ sửa phần từ tiếng Anh. Nếu
+bạn đã lên 3.7.26, hãy cập nhật: bản đó có lúc mất chữ khi gõ nhanh.
+
+- Từ tiếng Anh hiện đúng như bạn gõ ngay từ lúc gõ (#249). Trước đây "yesterday"
+  hiện "yếtrday" cho tới khi bấm dấu cách.
+- Lỡ tay một phím thì bấm Backspace, từ trở lại như trước phím đó: "card" bớt "d"
+  là "cả".
+- "sương", "sườn", "sưởi" gõ được cả khi bấm "w" trước.
+- Đang bật gõ tắt mà gõ liền hơn 32 chữ không còn làm PHTV tắt đột ngột.
+- Trang **Thông tin** ghi rõ bộ máy gõ của PHTV được làm từ OpenKey của Mai Vũ
+  Tuyên, theo cách gõ của UniKey.
+
+## [3.7.26] - 2026-12-31
+
+Bản này đã được thu hồi ít phút sau khi phát hành: gõ nhanh thì có lúc mất chữ,
+như "bản" thành "ản". Hãy dùng 3.7.27.
 
 ## [3.7.25] - 2026-12-28
 

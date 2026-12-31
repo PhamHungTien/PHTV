@@ -7,6 +7,81 @@
         <language>vi</language>
         <!-- Most recent version first -->
         <item>
+            <title>3.7.29</title>
+            <pubDate>Thu, 31 Dec 2026 11:48:09 +0700</pubDate>
+            <sparkle:version>365</sparkle:version>
+            <sparkle:shortVersionString>3.7.29</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description><![CDATA[
+                <h2>PHTV 3.7.29</h2>
+                <p>Bản nhỏ: vá phần tự cập nhật và sửa vài lỗi của 3.7.28. Cách gõ không đổi.</p>
+                <p><strong>Tự cập nhật</strong></p>
+                <ul>
+                <li>Nâng Sparkle, phần lo việc tự cập nhật, từ 2.8.1 lên 2.11.2 để vá các lỗ hổng bảo mật đã công bố.</li>
+                <li>Đóng cửa sổ cập nhật là gõ tiếp được ngay ở ứng dụng đang dùng. Trước đây phải bấm chuột lại vào ứng dụng đó.</li>
+                <li>PHTV tự báo có bản mới, bạn bấm <strong>Cài đặt cập nhật</strong> mà tải bị lỗi thì nay có thông báo. Trước đây cửa sổ tự đóng, không nói gì.</li>
+                <li>Bấm <strong>Nhắc tôi sau</strong> lúc PHTV vừa mở thì cửa sổ không hiện lại vài giây sau đó.</li>
+                <li>Nếu macOS cần mật khẩu để cài bản mới, PHTV cho biết đó là bản nào trước khi hỏi.</li>
+                </ul>
+                <p><strong>Sửa lỗi</strong></p>
+                <ul>
+                <li>Gõ tắt ngày viết kiểu &quot;yyyy年M月d日&quot; hoặc &quot;yyyy년 M월 d일&quot; ra đúng ngày tháng. Bản 3.7.28 để nguyên chữ M và d.</li>
+                <li>Trong Cài đặt, đang chờ nhấn phím tắt mà bạn bấm sang chỗ khác thì PHTV thôi chờ. Trước đây chữ gõ tiếp theo bị lấy làm phím tắt.</li>
+                <li>Bật Caps Lock vẫn đặt được phím tắt, và nhấn Caps Lock không còn làm mất phím tắt đang có.</li>
+                <li>Đổi ngôn ngữ lúc cửa sổ Cài đặt đang mở không còn làm một mục bên trái in đậm mãi.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.29/PHTV-3.7.29-arm64.dmg" length="10892642" type="application/octet-stream" sparkle:edSignature="OEKeTd5GVbTJFpUlMYMotBn3WMzJirpo+i6sah4+jdW/uk0atcpxBsHCEogVYzlkoBPk1A0ba5KTOJt7/O/mAA=="/>
+        </item>
+        <item>
+            <title>3.7.28</title>
+            <pubDate>Thu, 31 Dec 2026 09:17:22 +0700</pubDate>
+            <sparkle:version>364</sparkle:version>
+            <sparkle:shortVersionString>3.7.28</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.28</h2>
+                <p>Cửa sổ Cài đặt được sắp xếp lại cho gọn và dễ tìm. Không bỏ tính năng nào.</p>
+                <p><strong>Cài đặt</strong></p>
+                <ul>
+                <li>Các trang chia làm ba nhóm: <strong>Gõ tiếng Việt</strong>, <strong>Tiện ích</strong> và <strong>PHTV</strong>. Trang Hệ thống cũ giờ là <strong>Cài đặt chung</strong>, trang PHTV Picker là <strong>Emoji &amp; GIF</strong>.</li>
+                <li><strong>Chuyển đổi bảng mã</strong> có trang riêng. Khi dán, PHTV tự nhận ra bảng mã của văn bản, trên mọi máy Mac.</li>
+                <li>Tìm cài đặt thì trang cuộn tới đúng mục và tô sáng mục đó.</li>
+                <li>Khung thêm gõ tắt gọn hơn, báo ngay khi chữ viết tắt đã có, và cho xem trước gõ tắt ngày giờ. Xoá nhầm thì bấm <strong>Hoàn tác</strong>.</li>
+                <li>Cửa sổ Ủng hộ có thêm chỗ tặng sao cho PHTV trên GitHub.</li>
+                </ul>
+                <p><strong>Sửa lỗi</strong></p>
+                <ul>
+                <li>Gỡ phím tắt của PHTV Picker hoặc Clipboard là gỡ hẳn. Trước đây chỉ bấm ⌘ hoặc ⌃ vẫn mở bảng.</li>
+                <li>Gõ tắt ngày giờ viết được cả câu như &quot;Hà Nội, ngày dd tháng MM năm yyyy&quot;. Trước đây chữ H trong &quot;Hà&quot; bị thay bằng giờ.</li>
+                <li>Chuyển từ TCVN3 không còn ra chữ hoa lẫn lộn như &quot;CỘng hÒa&quot;.</li>
+                <li><strong>Hoa đầu câu</strong> và <strong>Hoa mỗi từ</strong> giữ đúng chữ hoa có dấu ở đầu từ. <strong>Xoá hết dấu</strong> không đổi chữ hoa thành chữ thường, và dùng được cả khi hai bảng mã giống nhau.</li>
+                <li>Chuyển mã Clipboard giữ nguyên định dạng của văn bản và thay luôn phông chữ cũ như .VnTime, VNI-Times.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.28/PHTV-3.7.28-arm64.dmg" length="10855644" type="application/octet-stream" sparkle:edSignature="+Brpgs58sKH3VJrSFtsYXXAJ+T8oneaLanMgWB67EUx2Hibg0JJvrEfavkPdQIqknZKA3jh33QvKdI26VixLBA=="/>
+        </item>
+        <item>
+            <title>3.7.27</title>
+            <pubDate>Thu, 31 Dec 2026 02:39:09 +0700</pubDate>
+            <sparkle:version>363</sparkle:version>
+            <sparkle:shortVersionString>3.7.27</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>PHTV 3.7.27</h2>
+                <p>Bản này giữ nguyên cách nhận phím của 3.7.25 và chỉ sửa phần từ tiếng Anh. Nếu bạn đã lên 3.7.26, hãy cập nhật: bản đó có lúc mất chữ khi gõ nhanh.</p>
+                <ul>
+                <li>Từ tiếng Anh hiện đúng như bạn gõ ngay từ lúc gõ (#249). Trước đây &quot;yesterday&quot; hiện &quot;yếtrday&quot; cho tới khi bấm dấu cách.</li>
+                <li>Lỡ tay một phím thì bấm Backspace, từ trở lại như trước phím đó: &quot;card&quot; bớt &quot;d&quot; là &quot;cả&quot;.</li>
+                <li>&quot;sương&quot;, &quot;sườn&quot;, &quot;sưởi&quot; gõ được cả khi bấm &quot;w&quot; trước.</li>
+                <li>Đang bật gõ tắt mà gõ liền hơn 32 chữ không còn làm PHTV tắt đột ngột.</li>
+                <li>Trang <strong>Thông tin</strong> ghi rõ bộ máy gõ của PHTV được làm từ OpenKey của Mai Vũ Tuyên, theo cách gõ của UniKey.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.27/PHTV-3.7.27-arm64.dmg" length="11290331" type="application/octet-stream" sparkle:edSignature="wDpRx6ieS21kzawEKBGjUu36kEG3FNgy0UxJFTy5Y3CBKbf+MAaZJ0LD5HudznYlC41CiBaRr6Z9V2RkvXxzCQ=="/>
+        </item>
+        <item>
             <title>3.7.25</title>
             <pubDate>Mon, 28 Dec 2026 22:30:01 +0700</pubDate>
             <sparkle:version>361</sparkle:version>
@@ -506,73 +581,6 @@
                 </ul>
             ]]></description>
             <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.6.7/PHTV-3.6.7-arm64.dmg" length="9975706" type="application/octet-stream" sparkle:edSignature="NCDdHbXntQOtZbhzQeh7GjYKwl2s82SOiOaHYlM3ZidnRfayw4lbhFn5rKJMTZj2UvCgEheNSbKLEh9QI9xqCQ=="/>
-        </item>
-        <item>
-            <title>3.6.6</title>
-            <pubDate>Mon, 12 Oct 2026 07:52:39 +0700</pubDate>
-            <sparkle:version>333</sparkle:version>
-            <sparkle:shortVersionString>3.6.6</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>PHTV 3.6.6</h2>
-                <h3>Added</h3>
-                <ul>
-                <li>PHTV đã có trên Homebrew chính thức: cài bằng <code>brew install --cask phtv</code>. Người dùng tap cũ được chuyển sang <code>homebrew/cask</code> khi cập nhật Homebrew.</li>
-                <li>Thêm tùy chọn <strong>Bỏ qua nội dung nhạy cảm</strong> trong Clipboard, mặc định bật. Khi tắt, lịch sử lưu cả nội dung nhạy cảm/tạm thời có định dạng được hỗ trợ.</li>
-                </ul>
-                <h3>Changed</h3>
-                <ul>
-                <li>Tinh gọn Cài đặt theo giao diện macOS: onboarding dạng sheet, nút hệ thống, nền Liquid Glass phù hợp và hỗ trợ Reduce Transparency.</li>
-                <li>Giảm lớp nền và công việc dựng giao diện khi ẩn/hiện sidebar; nạp lười các phần thiết lập bộ gõ.</li>
-                <li>Thu gọn phụ âm tùy chỉnh và mô tả Clipboard; giữ đầy đủ thêm, xoá, khôi phục mặc định và kiểm tra dữ liệu đầu vào.</li>
-                <li>Đồng bộ cửa sổ Clipboard, PHTV Picker và chuyển đổi bảng mã; dùng biểu tượng hệ thống, segmented control native và nút đóng tròn.</li>
-                <li>Bổ sung menu ứng dụng và tinh gọn menu icon; truy cập đầy đủ cài đặt, công cụ, gõ tắt, hướng dẫn và báo lỗi. Giữ yêu cầu điều hướng khi Cài đặt chưa mở.</li>
-                <li>Lau bàn phím chỉ hiển thị hướng dẫn cấp quyền khi chưa đủ quyền nhập liệu.</li>
-                </ul>
-                <h3>Fixed</h3>
-                <ul>
-                <li>Khôi phục từ trước <code>@</code>, <code>#</code>, <code>$</code>, <code>%</code>, <code>^</code>, <code>&amp;</code>, <code>*</code>, tránh biến đổi tên trong địa chỉ email ở chế độ <strong>Không phải tiếng Việt</strong>.</li>
-                <li>Khôi phục chuỗi chữ–số không phải tiếng Việt khi tắt kiểm tra chính tả; giữ từ VNI hợp lệ có phím dấu đặt giữa từ.</li>
-                <li>Chặn khôi phục sai chính tả khi lịch sử phím không đủ để dựng lại nội dung, tránh xoá vượt phần chữ đang gõ.</li>
-                <li>Nhập JSON gõ tắt có BOM UTF-8, gồm cả định dạng danh sách cũ; xuất/nhập cấu hình giữ đúng lựa chọn lọc nội dung Clipboard.</li>
-                <li>Căn đều chiều rộng và hai mép của menu phương pháp gõ/bảng mã.</li>
-                <li>Sửa script kiểm tra khởi chạy ứng dụng.</li>
-                </ul>
-                <h3>Chất lượng</h3>
-                <ul>
-                <li>Kiểm tra 5.120 tổ hợp kiểu gõ, bảng mã, chính tả, phụ âm tùy chỉnh và dấu kết thúc; bổ sung ca xoá/gõ lại, Tab/Enter, gõ tắt và phụ âm nhanh.</li>
-                <li>Toàn bộ 618 kiểm thử: 616 đạt, 2 bỏ qua, không có lỗi.</li>
-                <li>Workflow phát hành giữ DMG riêng cho Apple Silicon/Intel, ký Developer ID, notarize/staple và appcast Sparkle; không còn cập nhật tap Homebrew cũ.</li>
-                </ul>
-            ]]></description>
-            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.6.6/PHTV-3.6.6-arm64.dmg" length="9989128" type="application/octet-stream" sparkle:edSignature="3S5i6WBibyyNYYUPznX2kuVfamjmCElnr+jVyjyrmWeQ1mqMsLd/balR2jQN1elv9zys/2Ki8q+lWHKIPVr8Ag=="/>
-        </item>
-        <item>
-            <title>3.6.5</title>
-            <pubDate>Sun, 11 Oct 2026 20:15:07 +0700</pubDate>
-            <sparkle:version>332</sparkle:version>
-            <sparkle:shortVersionString>3.6.5</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>PHTV 3.6.5</h2>
-                <h3>Fixed</h3>
-                <ul>
-                <li>Khôi phục nhận diện ô nhập Spotlight và thay thế ký tự qua Accessibility khi cài đặt Safe Mode từ phiên bản cũ còn bật; tránh áp dụng cách gửi phím của ứng dụng phía sau Spotlight, gây dư chữ như <code>dđi</code>, <code>choơi</code>, <code>voới</code>.</li>
-                <li>Sửa cảnh báo Homebrew về tham số <code>url verified:</code> đã lỗi thời. Script cập nhật cask tự loại bỏ tham số này ở cả URL hiện tại và nhánh phiên bản cũ, giữ nguyên việc kiểm tra SHA-256.</li>
-                </ul>
-                <h3>Removed</h3>
-                <ul>
-                <li>Gỡ Safe Mode khỏi cài đặt, tìm kiếm, báo cáo lỗi và trạng thái runtime. Loại bỏ cơ chế tự bật chế độ này khi khởi động; dọn các khóa <code>SafeMode</code> và <code>AXTestInProgress</code> cũ khi nạp cấu hình. Bản sao lưu cũ vẫn nhập được, bỏ qua tùy chọn Safe Mode đã gỡ.</li>
-                <li>Giữ chính sách hạn chế truy vấn Accessibility riêng cho ứng dụng cần độ trễ thấp, độc lập với tùy chọn Safe Mode đã gỡ.</li>
-                </ul>
-                <h3>Chất lượng</h3>
-                <ul>
-                <li>Toàn bộ 600 kiểm thử: 598 đạt, 2 bỏ qua, 0 lỗi; bổ sung kiểm thử dọn cấu hình cũ và giữ nguyên các tùy chọn gõ khác.</li>
-                <li>Kiểm tra script cask với URL một dòng/nhiều dòng, cask hai kiến trúc và cask cũ; xác nhận cú pháp Ruby và kết quả không đổi khi chạy lại.</li>
-                <li>Chưa xác nhận lại trên giao diện Spotlight ở máy của người báo lỗi.</li>
-                </ul>
-            ]]></description>
-            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.6.5/PHTV-3.6.5-arm64.dmg" length="10004789" type="application/octet-stream" sparkle:edSignature="EMEjF2sITg+TdMMuDGuJQjMIqP7oHR4iQG9fENRRZyZ/cSvcT9OVNisZOfoWQTWmone7mu0ol1cUG3e8BylrDQ=="/>
         </item>
         <item>
             <title>2.8.9</title>

@@ -7,11 +7,14 @@
 //  Copyright © 2026 Phạm Hùng Tiến. All rights reserved.
 //
 
+import AppKit
 import Foundation
 import Sparkle
 
 final class PHSilentUserDriver: SPUStandardUserDriver {
-    private var currentCheckWasUserInitiated = false
+    /// Someone asked for this check, or chose to install what it found. They
+    /// are told when it fails; a check PHTV makes by itself fails silently.
+    private var someoneIsWaiting = false
     private var autoInstallingCurrentSession = false
 
     override init(hostBundle: Bundle, delegate: SPUStandardUserDriverDelegate?) {
@@ -20,16 +23,16 @@ final class PHSilentUserDriver: SPUStandardUserDriver {
     }
 
     override func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) {
-        currentCheckWasUserInitiated = true
+        someoneIsWaiting = true
         autoInstallingCurrentSession = false
         super.showUserInitiatedUpdateCheck(cancellation: cancellation)
     }
 
     override func showUpdateFound(with appcastItem: SUAppcastItem,
                                   state: SPUUserUpdateState,
-                                  reply: @escaping @Sendable (SPUUserUpdateChoice) -> Void) {
+                                  reply: @escaping (SPUUserUpdateChoice) -> Void) {
         UserDefaults.standard.enforceStableUpdateChannel()
-        currentCheckWasUserInitiated = state.userInitiated
+        someoneIsWaiting = state.userInitiated
 
         NSLog("[PHSilentUserDriver] Update found: %@ (stage: %ld, userInitiated: %@, autoInstall: %@)",
               appcastItem.displayVersionString,
@@ -52,16 +55,19 @@ final class PHSilentUserDriver: SPUStandardUserDriver {
         }
 
         autoInstallingCurrentSession = false
-        super.showUpdateFound(with: appcastItem, state: state, reply: reply)
+        super.showUpdateFound(with: appcastItem, state: state) { [weak self] choice in
+            if choice == .install { self?.someoneIsWaiting = true }
+            reply(choice)
+        }
     }
 
     override func showUpdateNotFoundWithError(_ error: Error, acknowledgement: @escaping () -> Void) {
         let nsError = error as NSError
-        NSLog("[PHSilentUserDriver] No update found (userInitiated: %@, error: %@)",
-              currentCheckWasUserInitiated ? "YES" : "NO",
+        NSLog("[PHSilentUserDriver] No update found (someone is waiting: %@, error: %@)",
+              someoneIsWaiting ? "YES" : "NO",
               nsError.localizedDescription.isEmpty ? "none" : nsError.localizedDescription)
 
-        guard currentCheckWasUserInitiated else {
+        guard someoneIsWaiting else {
             resetSession()
             acknowledgement()
             return
@@ -75,12 +81,12 @@ final class PHSilentUserDriver: SPUStandardUserDriver {
 
     override func showUpdaterError(_ error: Error, acknowledgement: @escaping () -> Void) {
         let nsError = error as NSError
-        NSLog("[PHSilentUserDriver] Updater error: %@ (code: %ld, userInitiated: %@)",
+        NSLog("[PHSilentUserDriver] Updater error: %@ (code: %ld, someone is waiting: %@)",
               nsError.localizedDescription,
               nsError.code,
-              currentCheckWasUserInitiated ? "YES" : "NO")
+              someoneIsWaiting ? "YES" : "NO")
 
-        guard currentCheckWasUserInitiated else {
+        guard someoneIsWaiting else {
             resetSession()
             acknowledgement()
             return
@@ -98,7 +104,7 @@ final class PHSilentUserDriver: SPUStandardUserDriver {
         super.showDownloadInitiated(cancellation: cancellation)
     }
 
-    override func showReady(toInstallAndRelaunch reply: @escaping @Sendable (SPUUserUpdateChoice) -> Void) {
+    override func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
         guard autoInstallingCurrentSession || automaticInstallEnabled else {
             super.showReady(toInstallAndRelaunch: reply)
             return
@@ -115,6 +121,18 @@ final class PHSilentUserDriver: SPUStandardUserDriver {
         acknowledgement()
     }
 
+    /// PHTV stays in front after its last window closes, and what someone
+    /// types next would reach no one. The app they were in still has its menu
+    /// bar on the screen.
+    override func dismissUpdateInstallation() {
+        super.dismissUpdateInstallation()
+        guard NSApp.isActive,
+              !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }),
+              let appInUse = NSWorkspace.shared.menuBarOwningApplication,
+              appInUse != .current else { return }
+        _ = appInUse.activate()
+    }
+
     private var automaticInstallEnabled: Bool {
         UserDefaults.standard.bool(
             forKey: UserDefaultsKey.autoInstallUpdates,
@@ -125,13 +143,16 @@ final class PHSilentUserDriver: SPUStandardUserDriver {
     private func shouldInstallAutomatically(appcastItem: SUAppcastItem, state: SPUUserUpdateState) -> Bool {
         guard automaticInstallEnabled else { return false }
         guard !state.userInitiated else { return false }
+        // Downloaded but not installed: macOS wants an administrator's password
+        // for it. The person learns what it is for before being asked.
+        guard state.stage != .downloaded else { return false }
         guard !appcastItem.isInformationOnlyUpdate else { return false }
         guard !appcastItem.isMajorUpgrade else { return false }
         return true
     }
 
     private func resetSession() {
-        currentCheckWasUserInitiated = false
+        someoneIsWaiting = false
         autoInstallingCurrentSession = false
     }
 }

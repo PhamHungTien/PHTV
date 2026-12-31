@@ -26,17 +26,17 @@ final class AccessibilityPermissionLossFlowTests: XCTestCase {
         })
     }
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         phtvAccessibilityRevokedAlertRunner = { .alertSecondButtonReturn }
         hostAppDelegate?.stopAccessibilityMonitoring()
         hostAppDelegate?.stopHealthCheckMonitoring()
         hostAppDelegate?.automaticTCCRepairAttemptCount = Int.max
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         phtvAccessibilityRevokedAlertRunner = phtvRunAccessibilityRevokedAlert
-        super.tearDown()
+        try await super.tearDown()
     }
 
     func testAccessibilityPermissionLostNotificationTriggersRevokedHandler() async {

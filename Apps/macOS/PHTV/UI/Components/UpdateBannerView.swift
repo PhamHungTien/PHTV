@@ -45,7 +45,7 @@ struct UpdateBannerView: View {
                 .padding()
             }
             .transition(.move(edge: .top).combined(with: .opacity))
-            .animation(.phtvMorph, value: appState.showCustomUpdateBanner)
+            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: appState.showCustomUpdateBanner)
             .task(id: info.version) {
                 animateIcon = false
                 try? await Task.sleep(for: .milliseconds(300))
@@ -97,17 +97,11 @@ struct UpdateBannerView: View {
 
     @ViewBuilder
     private var bannerBackground: some View {
-        let fallback = Color(NSColor.controlBackgroundColor).opacity(colorScheme == .light ? 0.92 : 0.6)
-        if #available(macOS 26.0, *),
-           SettingsVisualEffects.enableGlassEffects,
-           !reduceTransparency {
+        if #available(macOS 26.0, *), !reduceTransparency {
             Color.clear
                 .glassEffect(.regular, in: .rect(cornerRadius: SettingsLayout.cardCornerRadius))
-        } else if SettingsVisualEffects.enableMaterials, !reduceTransparency {
-            Rectangle()
-                .fill(.regularMaterial)
         } else {
-            fallback
+            Color(NSColor.controlBackgroundColor).opacity(colorScheme == .light ? 0.92 : 0.6)
         }
     }
 

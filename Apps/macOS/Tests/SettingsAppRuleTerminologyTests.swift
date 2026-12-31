@@ -15,7 +15,7 @@ final class SettingsAppRuleTerminologyTests: XCTestCase {
             .filter { $0.tab == .apps }
             .map(\.title)
 
-        XCTAssertTrue(appSettingTitles.contains("Ghi nhớ theo ứng dụng"))
+        XCTAssertTrue(appSettingTitles.contains("Nhớ chế độ Việt/Anh"))
         XCTAssertTrue(appSettingTitles.contains("Tiếng Anh theo ứng dụng"))
         XCTAssertFalse(appSettingTitles.contains("Loại trừ ứng dụng"))
     }

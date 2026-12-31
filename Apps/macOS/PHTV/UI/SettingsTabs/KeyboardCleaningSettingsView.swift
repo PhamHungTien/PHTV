@@ -8,211 +8,99 @@
 
 import SwiftUI
 
+/// Holds every key back for a while, so the keyboard can be wiped.
 struct KeyboardCleaningSettingsView: View {
     @Environment(AppState.self) private var appState
-    @AppStorage(UserDefaultsKey.keyboardCleaningDuration) private var durationSeconds = Defaults.keyboardCleaningDuration
+    @AppStorage(UserDefaultsKey.keyboardCleaningDuration) private var duration = Defaults.keyboardCleaningDuration
     @State private var snapshot = PHTVKeyboardCleaningService.snapshot()
 
-    private var canStartCleaning: Bool {
-        appState.systemState.isTypingPermissionReady && !snapshot.isActive
-    }
+    private var isReady: Bool { appState.systemState.isTypingPermissionReady }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: SettingsLayout.sectionSpacing) {
-                cleaningSection
-                durationSection
-                if !appState.systemState.isTypingPermissionReady {
-                    permissionSection
+        SettingsPage {
+            SettingsCard {
+                status
+                SettingsDivider()
+                SettingsPickerRow(
+                    title: L("Thời gian chặn phím"),
+                    selectedTitle: Self.title(of: duration),
+                    selection: $duration
+                ) {
+                    ForEach([30.0, 60, 120, 300], id: \.self) { Text(Self.title(of: $0)).tag($0) }
                 }
-
-                Spacer(minLength: SettingsLayout.sectionSpacing)
-            }
-            .settingsPageFrame()
-        }
-        .settingsBackground()
-        .task {
-            await refreshCleaningSnapshotLoop()
-        }
-        .task {
-            await observeCleaningStateChanges()
-        }
-    }
-
-    private var cleaningSection: some View {
-        SettingsCard(
-            title: L("Lau bàn phím"),
-            subtitle: L("Tạm chặn phím khi vệ sinh bàn phím"),
-            icon: "keyboard.badge.eye"
-        ) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .center, spacing: 14) {
-                    ZStack {
-                        Circle()
-                            .fill(snapshot.isActive ? Color.accentColor.opacity(0.15) : Color.secondary.opacity(0.12))
-                        Image(systemName: snapshot.isActive ? "lock.fill" : "keyboard")
-                            .font(.system(size: 32, weight: .semibold))
-                            .foregroundStyle(snapshot.isActive ? Color.accentColor : .secondary)
-                    }
-                    .frame(width: 72, height: 72)
-
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(snapshot.isActive ? L("Đang chặn bàn phím") : L("Sẵn sàng lau bàn phím"))
-                            .font(.title3)
-                            .fontWeight(.semibold)
-
-                        Text(statusText)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    Spacer(minLength: 0)
-                }
-
-                if snapshot.isActive {
-                    VStack(alignment: .leading, spacing: 7) {
-                        ProgressView(value: snapshot.progress, total: 1)
-                            .progressViewStyle(.linear)
-
-                        Text(L("\(snapshot.remainingSeconds) giây còn lại"))
-                            .font(.system(.caption, design: .monospaced))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                HStack(spacing: 10) {
-                    Button {
-                        startCleaning()
-                    } label: {
-                        Label(L("Bắt đầu"), systemImage: "play.fill")
-                    }
-                    .adaptiveProminentButtonStyle()
-                    .disabled(!canStartCleaning)
-
-                    Button {
-                        stopCleaning()
-                    } label: {
-                        Label(L("Dừng"), systemImage: "stop.fill")
-                    }
-                    .adaptiveBorderedButtonStyle()
-                    .disabled(!snapshot.isActive)
-                }
-            }
-            .padding(.vertical, 6)
-        }
-    }
-
-    private var durationTitle: String {
-        switch durationSeconds {
-        case 30: return L("30 giây")
-        case 60: return L("1 phút")
-        case 120: return L("2 phút")
-        case 300: return L("5 phút")
-        default: return L("\(Int(durationSeconds)) giây")
-        }
-    }
-
-    private var durationSection: some View {
-        SettingsCard(
-            title: L("Thời gian"),
-            subtitle: L("Chọn thời lượng chặn phím"),
-            icon: "timer"
-        ) {
-            SettingsPickerRow(
-                title: L("Thời lượng"),
-                selection: $durationSeconds,
-                selectedTitle: durationTitle
-            ) {
-                Text(L("30 giây")).tag(30.0)
-                Text(L("1 phút")).tag(60.0)
-                Text(L("2 phút")).tag(120.0)
-                Text(L("5 phút")).tag(300.0)
+                .disabled(snapshot.isActive)
             }
         }
-    }
-
-    private var permissionSection: some View {
-        SettingsCard(
-            title: L("Quyền nhập liệu"),
-            subtitle: L("Trạng thái quyền cần cho chế độ lau bàn phím"),
-            icon: "checkmark.shield"
-        ) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    Image(systemName: appState.systemState.isTypingPermissionReady ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(appState.systemState.isTypingPermissionReady ? .green : .orange)
-
-                    Text(permissionText)
-                        .font(.body)
-                        .foregroundStyle(.primary)
-
-                    Spacer(minLength: 0)
-                }
-
-                if !appState.systemState.isTypingPermissionReady {
-                    Button {
-                        AppDelegate.current()?.continuePermissionGuidanceIfNeeded(forceOpenSystemSettings: true)
-                    } label: {
-                        Label(L("Cấp quyền…"), systemImage: "arrow.up.forward.app")
-                    }
-                    .adaptiveBorderedButtonStyle()
-                }
-            }
-            .padding(.vertical, 3)
-        }
-    }
-
-    private var statusText: String {
-        if snapshot.isActive {
-            return L("Phím bấm sẽ bị bỏ qua. Chuột và trackpad vẫn dùng để dừng chế độ này.")
-        }
-        if appState.systemState.isTypingPermissionReady {
-            return L("Bấm Bắt đầu rồi lau bàn phím. Chế độ sẽ tự tắt khi hết thời gian.")
-        }
-        return L("PHTV cần quyền gõ tiếng Việt thì mới chặn được phím.")
-    }
-
-    private var permissionText: String {
-        switch appState.systemState.typingRuntimeHealth.phase {
-        case .ready:
-            return L("Đã sẵn sàng")
-        case .accessibilityRequired:
-            return L("PHTV chưa có quyền gõ tiếng Việt")
-        case .waitingForEventTap:
-            return L("Đã cấp quyền, đang khởi tạo bộ lắng nghe phím")
-        case .relaunchPending:
-            return L("Đang khởi động lại để nhận quyền mới")
-        }
-    }
-
-    private func startCleaning() {
-        snapshot = PHTVKeyboardCleaningService.startCleaning(durationSeconds: durationSeconds)
-    }
-
-    private func stopCleaning() {
-        snapshot = PHTVKeyboardCleaningService.stopCleaning()
-    }
-
-    @MainActor
-    private func refreshCleaningSnapshotLoop() async {
-        while !Task.isCancelled {
-            snapshot = PHTVKeyboardCleaningService.snapshot()
-            try? await Task.sleep(for: .milliseconds(250))
-        }
-    }
-
-    @MainActor
-    private func observeCleaningStateChanges() async {
-        for await notification in NotificationCenter.default.notifications(
-            named: NotificationName.keyboardCleaningStateChanged
-        ) {
-            guard !Task.isCancelled else { return }
-            if let nextSnapshot = notification.object as? PHTVKeyboardCleaningSnapshot {
-                snapshot = nextSnapshot
-            } else {
+        .task { await followService() }
+        .task(id: snapshot.isActive) {
+            while snapshot.isActive, !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(250))
                 snapshot = PHTVKeyboardCleaningService.snapshot()
             }
+        }
+    }
+
+    private var status: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SettingsRowLayout {
+                HStack(spacing: 12) {
+                    Image(systemName: snapshot.isActive ? "lock.fill" : SettingsTab.keyboardCleaning.iconName)
+                        .font(.title)
+                        .foregroundStyle(snapshot.isActive ? Color.accentColor : .secondary)
+                        .frame(width: 36)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(snapshot.isActive ? L("Đang chặn bàn phím") : L("Lau bàn phím"))
+                            .font(.headline)
+                        Text(explanation)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                button
+            }
+            if snapshot.isActive {
+                ProgressView(value: snapshot.progress)
+                    .accessibilityLabel(explanation)
+            }
+        }
+        .padding(.vertical, 10)
+        .settingsName(SettingsTab.keyboardCleaning.title)
+    }
+
+    @ViewBuilder
+    private var button: some View {
+        if snapshot.isActive {
+            Button(L("Dừng")) { snapshot = PHTVKeyboardCleaningService.stopCleaning() }
+                .adaptiveProminentButtonStyle()
+        } else if isReady {
+            Button(L("Bắt đầu")) { snapshot = PHTVKeyboardCleaningService.startCleaning(durationSeconds: duration) }
+                .adaptiveProminentButtonStyle()
+        } else {
+            Button(L("Cấp quyền…")) {
+                AppDelegate.current()?.continuePermissionGuidanceIfNeeded(forceOpenSystemSettings: true)
+            }
+            .adaptiveProminentButtonStyle()
+            .tint(.orange)
+        }
+    }
+
+    private var explanation: String {
+        if snapshot.isActive { return L("\(snapshot.remainingSeconds) giây còn lại") }
+        return isReady
+            ? L("Mọi phím bị bỏ qua cho đến khi hết giờ. Chuột và trackpad vẫn dùng được.")
+            : L("PHTV cần quyền gõ tiếng Việt thì mới chặn được phím.")
+    }
+
+    private static func title(of duration: Double) -> String {
+        let seconds = Int(duration)
+        return seconds % 60 == 0 ? L("\(seconds / 60) phút") : L("\(seconds) giây")
+    }
+
+    private func followService() async {
+        for await _ in NotificationCenter.default.notifications(named: NotificationName.keyboardCleaningStateChanged) {
+            snapshot = PHTVKeyboardCleaningService.snapshot()
         }
     }
 }

@@ -12,81 +12,44 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(AppState.self) private var appState
     @State private var selectedTab: SettingsTab = .typing
-    @State private var searchText: String = ""
+    @State private var searchText = ""
+    @State private var searchTarget: SettingsSearchTarget?
 
-    private var filteredSettings: [SettingsItem] {
-        SettingsItem.search(searchText)
+    private var isSearching: Bool {
+        !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
-        settingsSplitView
+        splitView
             .onChange(of: appState.requestedSettingsTab, initial: true) { _, tab in
                 guard let tab else { return }
                 selectedTab = tab
                 appState.requestedSettingsTab = nil
             }
-            .onChange(of: appState.showIconOnDock) { _, newValue in
-                // When dock icon toggle is changed, update immediately and save
-                let appDelegate = AppDelegate.current()
-                NSLog("[SettingsView] onChange - showIconOnDock changed to %@", newValue ? "true" : "false")
-                appDelegate?.showIcon(newValue)  // This one saves to UserDefaults
+            .onChange(of: appState.showIconOnDock) { _, isShown in
+                AppDelegate.current()?.showIcon(isShown)
             }
-            .task {
-                await observeTabSelectionNotification(named: NotificationName.showAboutTab, tab: .about)
-            }
-            .task {
-                await observeTabSelectionNotification(named: NotificationName.showMacroTab, tab: .macro)
-            }
-            .task {
-                await observeTabSelectionNotification(
-                    named: NotificationName.showKeyboardCleaningTab,
-                    tab: .keyboardCleaning
-                )
-            }
-            .task {
-                await observeConvertToolRequests()
+            .task(id: searchTarget) {
+                guard searchTarget != nil,
+                      (try? await Task.sleep(for: SettingsSearchTarget.duration)) != nil else { return }
+                searchTarget = nil
             }
     }
 
-    @MainActor
-    private func observeTabSelectionNotification(named name: Notification.Name, tab: SettingsTab) async {
-        for await _ in NotificationCenter.default.notifications(named: name) {
-            guard !Task.isCancelled else { return }
-            selectedTab = tab
-        }
-    }
-
-    @MainActor
-    private func observeConvertToolRequests() async {
-        for await _ in NotificationCenter.default.notifications(named: NotificationName.showConvertToolSheet) {
-            guard !Task.isCancelled else { return }
-
-            // Switch to System tab first, then SystemSettingsView will show the sheet
-            guard selectedTab != .system else { continue }
-            selectedTab = .system
-
-            // Give SystemSettingsView a moment to mount before asking it to open the sheet.
-            try? await Task.sleep(for: .seconds(0.15))
-            guard !Task.isCancelled else { return }
-            NotificationCenter.default.post(name: NotificationName.openConvertToolSheet, object: nil)
-        }
-    }
-
-    private var settingsSplitView: some View {
+    private var splitView: some View {
         // Read here so the window title below follows the interface language.
         let _ = PHTVLanguageModel.shared.language
         return NavigationSplitView {
-            sidebarView
+            sidebar
         } detail: {
-            detailView
+            SettingsTabPage(tab: selectedTab)
+                .phtvLanguageScoped()
                 .environment(appState)
+                .environment(\.settingsSearchTarget, searchTarget)
                 // Tab selection replaces content immediately; the system owns sidebar animation.
                 .animation(nil, value: selectedTab)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        // A new language rebuilds the split view; the selected tab lives above it.
-        .phtvLanguageScoped()
-        // Set outside the rebuilt part, so a new language updates the existing title.
         .navigationTitle(selectedTab.title)
         .conditionalSearchable(text: $searchText, prompt: L("Tìm nhanh cài đặt…"))
         .settingsSearchToolbarBehavior()
@@ -94,41 +57,19 @@ struct SettingsView: View {
         .navigationSplitViewStyle(.balanced)
     }
 
-    @ViewBuilder
-    private var sidebarView: some View {
-        let list = List(selection: $selectedTab) {
-            if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                // Normal tab list grouped by section
+    private var sidebar: some View {
+        List(selection: $selectedTab) {
+            if isSearching {
+                searchResults
+            } else {
                 ForEach(SettingsTabSection.allCases) { section in
-                    Section(section.title) {
+                    Section {
                         ForEach(section.tabs) { tab in
                             SettingsSidebarRow(tab: tab)
                                 .tag(tab)
                         }
-                    }
-                }
-            } else {
-                // Search results with improved visual feedback
-                if filteredSettings.isEmpty {
-                    VStack(spacing: 12) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.system(size: 36))
-                            .foregroundStyle(.tertiary)
-                        Text(L("Không có kết quả cho \"\(searchText)\""))
-                            .font(.headline)
-                            .foregroundStyle(.secondary)
-                        Text(L("Hãy thử từ khóa khác"))
-                            .font(.subheadline)
-                            .foregroundStyle(.tertiary)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding()
-                } else {
-                    ForEach(filteredSettings) { item in
-                        SearchResultRow(item: item) {
-                            selectedTab = item.tab
-                            searchText = ""
-                        }
+                    } header: {
+                        SettingsSidebarHeader(section: section)
                     }
                 }
             }
@@ -140,46 +81,81 @@ struct SettingsView: View {
             max: SettingsLayout.sidebarMaxWidth
         )
         .animation(nil, value: selectedTab)
-
-        list
     }
 
     @ViewBuilder
-    private var detailView: some View {
-        // Lazy loading: Only create the view for selected tab.
-        Group {
-            if selectedTab == .typing {
-                TypingSettingsView()
-            } else if selectedTab == .phtvPicker {
-                PHTVPickerSettingsView()
-            } else if selectedTab == .clipboardHistory {
-                ClipboardHistorySettingsView()
-            } else if selectedTab == .keyboardCleaning {
-                KeyboardCleaningSettingsView()
-            } else if selectedTab == .hotkeys {
-                HotkeySettingsView()
-            } else if selectedTab == .macro {
-                MacroSettingsView()
-            } else if selectedTab == .apps {
-                AppsSettingsView()
-            } else if selectedTab == .system {
-                SystemSettingsView()
-            } else if selectedTab == .bugReport {
-                BugReportView()
-            } else if selectedTab == .about {
-                AboutView()
+    private var searchResults: some View {
+        let results = SettingsItem.search(searchText)
+        if results.isEmpty {
+            VStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .font(.title)
+                    .foregroundStyle(.tertiary)
+                Text(L("Không có kết quả cho \"\(searchText)\""))
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                Text(L("Hãy thử từ khóa khác"))
+                    .font(.subheadline)
+                    .foregroundStyle(.tertiary)
+            }
+            // A sidebar cuts a text to one line unless it is told not to.
+            .lineLimit(4)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .padding()
+        } else {
+            ForEach(results) { item in
+                SearchResultRow(item: item) {
+                    selectedTab = item.tab
+                    searchTarget = SettingsSearchTarget(item)
+                    searchText = ""
+                }
             }
         }
     }
+}
 
+/// Only the page on show exists.
+struct SettingsTabPage: View {
+    let tab: SettingsTab
 
+    var body: some View {
+        switch tab {
+        case .typing: TypingSettingsView()
+        case .macro: MacroSettingsView()
+        case .apps: AppsSettingsView()
+        case .hotkeys: HotkeySettingsView()
+        case .phtvPicker: PHTVPickerSettingsView()
+        case .clipboardHistory: ClipboardHistorySettingsView()
+        case .convertTool: ConvertToolView()
+        case .keyboardCleaning: KeyboardCleaningSettingsView()
+        case .general: GeneralSettingsView()
+        case .bugReport: BugReportView()
+        case .about: AboutView()
+        }
+    }
 }
 
 // MARK: - Sidebar Row
+
+// A new language does not build the list anew, because the row selected then
+// would stay bold for good. Every part of it reads the language itself.
+
+struct SettingsSidebarHeader: View {
+    let section: SettingsTabSection
+
+    var body: some View {
+        let _ = PHTVLanguageModel.shared.language
+        Text(section.title)
+    }
+}
+
 struct SettingsSidebarRow: View {
     let tab: SettingsTab
 
     var body: some View {
+        let _ = PHTVLanguageModel.shared.language
         Label {
             Text(tab.title)
                 .font(.body)
@@ -199,9 +175,10 @@ struct SearchResultRow: View {
     let action: () -> Void
 
     var body: some View {
+        let _ = PHTVLanguageModel.shared.language
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: item.iconName)
+                Image(systemName: item.tab.iconName)
                     .font(.system(size: 15, weight: .medium))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(.secondary)
@@ -211,6 +188,8 @@ struct SearchResultRow: View {
                     Text(L(key: item.title))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.primary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(item.tab.title)
                         .font(.caption)
                         .foregroundStyle(.tertiary)

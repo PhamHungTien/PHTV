@@ -47,7 +47,7 @@ struct CompletionStepView: View {
                 )
                 OnboardingFeatureRow(
                     icon: "book",
-                    text: L("Xem lại hướng dẫn này trong Cài đặt › Hệ thống.")
+                    text: L("Xem lại hướng dẫn này trong Cài đặt › Thông tin.")
                 )
             }
             .frame(maxWidth: 440, alignment: .leading)

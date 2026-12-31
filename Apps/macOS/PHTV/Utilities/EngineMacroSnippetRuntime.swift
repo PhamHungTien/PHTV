@@ -8,6 +8,8 @@
 import Foundation
 
 private let engineSnippetTokenCharacters: Set<Character> = ["d", "M", "y", "H", "m", "s"]
+/// What stands next to them without making a word: "HHhmm", "HHhmmpssg".
+private let engineSnippetUnitCharacters: Set<Character> = ["h", "p", "g"]
 private final class EngineSnippetCounterStateBox: @unchecked Sendable {
     let lock = NSLock()
     var values: [String: Int] = [:]
@@ -21,9 +23,11 @@ enum EngineMacroSnippetRuntime {
         String(format: "%02d", value)
     }
 
-    private static func formatDateTime(_ format: String) -> String {
-        let now = Date()
-        let components = Calendar.current.dateComponents([.day, .month, .year, .hour, .minute, .second], from: now)
+    /// "Hà Nội, ngày dd tháng MM năm yyyy": a letter on its own in a word is
+    /// part of that word, the H of "Hà" is no hour. Scripts without capitals
+    /// make no such words: "yyyy年M月d日".
+    static func formatted(_ format: String, date: Date) -> String {
+        let components = Calendar.current.dateComponents([.day, .month, .year, .hour, .minute, .second], from: date)
         let day = components.day ?? 0
         let month = components.month ?? 0
         let year = components.year ?? 0
@@ -34,9 +38,15 @@ enum EngineMacroSnippetRuntime {
         var output = ""
         var lastCharacter: Character?
         var repeatCount = 0
+        var isInWord = false
 
         func flushRepeat() {
             guard let character = lastCharacter, repeatCount > 0 else {
+                return
+            }
+            defer { repeatCount = 0 }
+            if isInWord, repeatCount == 1 {
+                output.append(character)
                 return
             }
 
@@ -62,11 +72,15 @@ enum EngineMacroSnippetRuntime {
                     output.append(character)
                 }
             }
-
-            repeatCount = 0
         }
 
-        for character in format {
+        for (index, character) in zip(format.indices, format) {
+            if !character.isCased || !(lastCharacter?.isCased ?? false) {
+                flushRepeat()
+                isInWord = format[index...].prefix(while: \.isCased).contains {
+                    !engineSnippetTokenCharacters.contains($0) && !engineSnippetUnitCharacters.contains($0)
+                }
+            }
             if character == lastCharacter, engineSnippetTokenCharacters.contains(character) {
                 repeatCount += 1
             } else {
@@ -111,9 +125,9 @@ enum EngineMacroSnippetRuntime {
 
     static func content(_ type: SnippetType, format: String) -> String {
         switch type {
-        case .date: formatDateTime(format.isEmpty ? "dd/MM/yyyy" : format)
-        case .time: formatDateTime(format.isEmpty ? "HH:mm:ss" : format)
-        case .datetime: formatDateTime(format.isEmpty ? "dd/MM/yyyy HH:mm" : format)
+        case .date: formatted(format.isEmpty ? "dd/MM/yyyy" : format, date: Date())
+        case .time: formatted(format.isEmpty ? "HH:mm:ss" : format, date: Date())
+        case .datetime: formatted(format.isEmpty ? "dd/MM/yyyy HH:mm" : format, date: Date())
         case .random: randomValue(from: format)
         case .counter: counterValue(prefix: format)
         // Only the app can read the clipboard.

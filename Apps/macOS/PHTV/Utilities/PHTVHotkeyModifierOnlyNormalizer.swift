@@ -42,6 +42,13 @@ enum PHTVHotkeyModifierOnlyNormalizer {
         }
     }
 
+    /// Neither a key nor a modifier: the user cleared the shortcut. A default
+    /// put in place of the missing modifier would make ⌘ or ⌃ alone the shortcut.
+    static func isCleared(keyCode: UInt16, modifiersRaw: UInt) -> Bool {
+        let modifiers: NSEvent.ModifierFlags = [.command, .option, .control, .shift, .function]
+        return keyCode == KeyCode.noKey && NSEvent.ModifierFlags(rawValue: modifiersRaw).isDisjoint(with: modifiers)
+    }
+
     static func isModifierKeyCode(_ keyCode: UInt16) -> Bool {
         flags(forModifierKeyCode: keyCode) != nil
     }

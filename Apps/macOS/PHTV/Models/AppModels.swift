@@ -30,7 +30,7 @@ enum UpperCaseExcludeScope: Int, Codable, CaseIterable, Identifiable, Sendable {
 
     nonisolated var displayName: String {
         switch self {
-        case .both: return L("Cả hai")
+        case .both: return L("Mọi lúc")
         case .englishOnly: return L("Chỉ khi gõ tiếng Anh")
         case .vietnameseOnly: return L("Chỉ khi gõ tiếng Việt")
         }

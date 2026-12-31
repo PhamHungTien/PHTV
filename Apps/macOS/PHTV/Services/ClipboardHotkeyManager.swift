@@ -104,6 +104,13 @@ final class ClipboardHotkeyManager {
         let (keyCode, modifiers) = PHTVHotkeyModifierOnlyNormalizer.normalized(
             keyCode: requestedKeyCode, modifiers: requestedModifiers)
 
+        guard !PHTVHotkeyModifierOnlyNormalizer.isCleared(keyCode: keyCode, modifiersRaw: modifiers.rawValue) else {
+            self.modifiers = modifiers
+            self.keyCode = keyCode
+            self.isEnabled = true
+            return
+        }
+
         let deviceFlagsMask = NSEvent.ModifierFlags(rawValue: 0x0001 | 0x0002 | 0x0004 | 0x0008 | 0x0010 | 0x0020 | 0x0040 | 0x2000)
         let allowedModifiersMask = Self.relevantModifiers.union(deviceFlagsMask)
         let filteredModifiers = modifiers.intersection(allowedModifiersMask)

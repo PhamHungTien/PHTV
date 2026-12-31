@@ -20,11 +20,10 @@ struct PHTVCustomConsonantsEditor: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 56, maximum: 64), spacing: 6)], alignment: .leading, spacing: 6) {
+                SettingsFlowLayout(spacing: 6) {
                     ForEach(entries, id: \.self) { entry in
-                        HStack(spacing: 4) {
+                        HStack(spacing: 2) {
                             Text(entry).font(.system(.callout, design: .monospaced).weight(.medium))
-                            Spacer(minLength: 0)
                             Button {
                                 entries.removeAll { $0 == entry }
                             } label: {
@@ -37,7 +36,8 @@ struct PHTVCustomConsonantsEditor: View {
                             .accessibilityLabel(L("Xoá phụ âm \(entry)"))
                             .help(L("Xoá \(entry)"))
                         }
-                        .padding(.horizontal, 6)
+                        .padding(.leading, 9)
+                        .padding(.trailing, 3)
                         .padding(.vertical, 3)
                         .background(Color.secondary.opacity(0.08), in: Capsule())
                     }

@@ -12,8 +12,6 @@ import Foundation
 private let phtvDefaultsKeyNonFirstTime = "NonFirstTime"
 private let phtvNotificationSettingsResetComplete = NotificationName.settingsResetComplete
 private let phtvNotificationShowSettings = NotificationName.showSettings
-private let phtvNotificationShowMacroTab = NotificationName.showMacroTab
-private let phtvNotificationShowAboutTab = NotificationName.showAboutTab
 
 @MainActor @objc extension AppDelegate {
     func handleSettingsReset(_ notification: Notification?) {
@@ -24,16 +22,6 @@ private let phtvNotificationShowAboutTab = NotificationName.showAboutTab
         #if DEBUG
         NSLog("[Settings Reset] Reset complete, UI will refresh")
         #endif
-    }
-
-    func onShowMacroTab(_ notification: Notification?) {
-        _ = notification
-        onControlPanelSelected()
-    }
-
-    func onShowAboutTab(_ notification: Notification?) {
-        _ = notification
-        onControlPanelSelected()
     }
 
     func onQuickConvert() {
@@ -66,14 +54,6 @@ private let phtvNotificationShowAboutTab = NotificationName.showAboutTab
 
         NSLog("[AppDelegate] Posting ShowSettings notification")
         NotificationCenter.default.post(name: phtvNotificationShowSettings, object: nil)
-    }
-
-    func onMacroSelected() {
-        NotificationCenter.default.post(name: phtvNotificationShowMacroTab, object: nil)
-    }
-
-    func onAboutSelected() {
-        NotificationCenter.default.post(name: phtvNotificationShowAboutTab, object: nil)
     }
 
     func onSwitchLanguage() {

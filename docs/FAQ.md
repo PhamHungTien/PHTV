@@ -144,7 +144,7 @@ brew uninstall --zap --cask phtv
 Nếu cài thủ công:
 
 1. [Sao lưu dữ liệu cần giữ](BACKUP.md), chuyển riêng file gốc ngoài PHTV nếu bản sao lưu cảnh báo.
-2. Dùng công cụ gỡ sạch trong **Cài đặt > Hệ thống**.
+2. Bấm **Gỡ cài đặt…** ở cuối trang **Cài đặt > Cài đặt chung**.
 3. Nếu chỉ xóa `/Applications/PHTV.app`, dữ liệu trong Preferences/Application Support có thể vẫn còn.
 
 ### 15. Xuất cấu hình có sao lưu mọi dữ liệu không?
@@ -157,13 +157,13 @@ mặt trong file. Xem [Nhập/xuất và sao lưu](BACKUP.md).
 
 ### 16. Chọn chế độ tự động khôi phục từ thế nào?
 
-Trong **Cài đặt > Bộ gõ**, chọn ngay cạnh công tắc **Tự động khôi phục từ**.
+Trong **Cài đặt > Bộ gõ**, bật **Tự khôi phục từ tiếng Anh** rồi chọn ở mục **Từ được khôi phục** bên dưới.
 
-- **Chỉ tiếng Anh** là mặc định. Từ tiếng Anh hiện đúng như bạn gõ ngay khi các
+- **Chỉ từ tiếng Anh** là mặc định. Từ tiếng Anh hiện đúng như bạn gõ ngay khi các
   chữ không còn ghép được thành tiếng Việt: `yesterday` là "yesterday" từ đầu
   đến cuối, `window` là "win…" từ chữ thứ ba. Từ nào vẫn ghép được ("cars" ra
   "cá") thì đợi đến dấu cách hay dấu câu mới trả lại.
-- **Không phải tiếng Việt** hợp khi hay gõ tên riêng, thuật ngữ không có trong từ
+- **Từ không phải tiếng Việt** hợp khi hay gõ tên riêng, thuật ngữ không có trong từ
   điển tiếng Anh: gõ xong từ nào không phải tiếng Việt thì từ đó được trả lại.
 
 Từ trùng phím với một từ tiếng Việt ("there" và "thể") vẫn ra tiếng Việt; nhấn

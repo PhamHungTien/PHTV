@@ -27,13 +27,19 @@ struct DonateQRPopoverView: View {
                 .accessibilityLabel(L("Đóng mã QR ủng hộ"))
             }
 
-            Link(destination: PHTVCommunityLinks.youtube) {
-                Label(L("Đăng ký kênh YouTube"), systemImage: "play.rectangle")
-                    .frame(maxWidth: .infinity)
+            // What costs nothing comes first.
+            HStack(spacing: 12) {
+                SupportTile(
+                    title: L("Tặng 1 sao"), place: "GitHub", icon: "star.fill", color: .yellow,
+                    destination: PHTVCommunityLinks.sourceCode)
+                    .help(L("Mở mã nguồn của PHTV trên GitHub rồi bấm Star ở góc trên"))
+                    .accessibilityLabel(L("Tặng 1 sao cho mã nguồn của PHTV trên GitHub"))
+                SupportTile(
+                    title: L("Đăng ký kênh"), place: "YouTube", icon: "play.rectangle.fill", color: .red,
+                    destination: PHTVCommunityLinks.youtube)
+                    .help(L("Theo dõi kênh YouTube của Phạm Hùng Tiến để ủng hộ PHTV"))
+                    .accessibilityLabel(L("Đăng ký kênh YouTube"))
             }
-            .adaptiveBorderedButtonStyle()
-            .controlSize(.large)
-            .help(L("Theo dõi kênh YouTube của Phạm Hùng Tiến để ủng hộ PHTV"))
 
             qrCode
 
@@ -61,7 +67,7 @@ struct DonateQRPopoverView: View {
                 .resizable()
                 .interpolation(.none)
                 .scaledToFit()
-                .frame(width: 264, height: 264)
+                .frame(width: 272, height: 272)
                 .padding(12)
                 .background(.white, in: RoundedRectangle(cornerRadius: 12))
                 .overlay {
@@ -75,8 +81,63 @@ struct DonateQRPopoverView: View {
                 systemImage: "qrcode",
                 description: Text(L("Vui lòng đóng và mở lại cửa sổ này."))
             )
-            .frame(height: 288)
+            .frame(height: 296)
         }
+    }
+}
+
+/// Opens a page where supporting PHTV takes one click.
+private struct SupportTile: View {
+    let title: String
+    let place: String
+    let icon: String
+    let color: Color
+    let destination: URL
+
+    var body: some View {
+        Link(destination: destination) {
+            VStack(spacing: 3) {
+                Image(systemName: icon)
+                    .font(.system(size: 20))
+                    .foregroundStyle(color)
+                    .frame(height: 26)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .fontWeight(.medium)
+                Text(place)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .contentShape(.rect)
+        }
+        .supportTileSurface()
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func supportTileSurface() -> some View {
+        if #available(macOS 26.0, *) {
+            self.buttonStyle(.glass)
+                .buttonBorderShape(.roundedRectangle(radius: 14))
+        } else {
+            self.buttonStyle(SupportTileButtonStyle())
+        }
+    }
+}
+
+/// The bordered button of macOS 14 and 15 is made for one line of text.
+private struct SupportTileButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(.quaternary.opacity(configuration.isPressed ? 1 : 0.6), in: .rect(cornerRadius: 12))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(.primary.opacity(0.08), lineWidth: 1)
+            }
     }
 }
 

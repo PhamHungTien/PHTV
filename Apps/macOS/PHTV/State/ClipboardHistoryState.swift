@@ -92,10 +92,6 @@ final class ClipboardHistoryState {
             forKey: UserDefaultsKey.clipboardHotkeyModifiers,
             default: Int(Defaults.clipboardHotkeyModifiers)
         )
-        if clipboardHotkeyModifiersRaw == 0 {
-            clipboardHotkeyModifiersRaw = Int(Defaults.clipboardHotkeyModifiers)
-        }
-
         let keyCodeObject = defaults.object(forKey: UserDefaultsKey.clipboardHotkeyKeyCode)
         if keyCodeObject == nil {
             clipboardHotkeyKeyCode = Defaults.clipboardHotkeyKeyCode
@@ -110,6 +106,10 @@ final class ClipboardHistoryState {
                 clipboardHotkeyKeyCode = Defaults.clipboardHotkeyKeyCode
                 defaults.set(Int(Defaults.clipboardHotkeyKeyCode), forKey: UserDefaultsKey.clipboardHotkeyKeyCode)
             }
+        }
+        // A key needs a modifier; without a key there is no shortcut.
+        if clipboardHotkeyModifiersRaw == 0, clipboardHotkeyKeyCode != KeyCode.noKey {
+            clipboardHotkeyModifiersRaw = Int(Defaults.clipboardHotkeyModifiers)
         }
 
         clipboardHistoryMaxItems = defaults.integer(

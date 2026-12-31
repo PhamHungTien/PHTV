@@ -60,12 +60,33 @@ final class PHTVConvertToolTextConversionService: NSObject {
     }
 
     class func convert(_ text: String, defaults: UserDefaults = .standard) -> String {
+        convert(text, options: snapshotOptions(defaults: defaults))
+    }
+
+    /// The text as Unicode, with nothing else changed, whatever the stored choices are.
+    class func unicode(_ text: String, fromCode: Int32) -> String {
+        convert(text, options: Options(
+            toAllCaps: false, toAllNonCaps: false, toCapsFirstLetter: false, toCapsEachWord: false,
+            removeMark: false, fromCode: sanitizeCodeTable(fromCode), toCode: defaultCodeTable))
+    }
+
+    /// The formatted copy of a text: only what is between its tags is changed.
+    class func convertHTML(_ html: String, defaults: UserDefaults = .standard) -> String {
+        let options = snapshotOptions(defaults: defaults)
+        let isForOldFonts = [CodeTable.tcvn, .vniWindows].contains { Int32($0.toIndex()) == options.toCode }
+        let source = PHTVConvertToolHTML(html, replacesOldFonts: !isForOldFonts)
+        return convert(source.text, parts: source.parts, options: options)
+    }
+
+    private class func convert(
+        _ text: String, parts: [PHTVConvertToolHTML.Part]? = nil, options: Options
+    ) -> String {
         guard !text.isEmpty else {
             return text
         }
 
-        let options = snapshotOptions(defaults: defaults)
         let source = Array(text.utf16)
+        let capitals = sharedCodesForCapitals(in: source, parts: parts, codeTable: options.fromCode)
         var converted: [UInt16] = []
         converted.reserveCapacity(source.count + 4)
 
@@ -73,7 +94,34 @@ final class PHTVConvertToolTextConversionService: NSObject {
         var shouldUpperCase = options.toCapsFirstLetter || options.toCapsEachWord
         var index = 0
 
+        /// Finds where the next capital belongs.
+        func pass(_ character: UInt16) {
+            if character == 10 || (hasBreak && character == 32) {
+                if options.toCapsFirstLetter || options.toCapsEachWord {
+                    shouldUpperCase = true
+                }
+            } else if character == 32 && options.toCapsEachWord {
+                shouldUpperCase = true
+            } else if breakCodes.contains(character) {
+                hasBreak = true
+            } else {
+                shouldUpperCase = false
+                hasBreak = false
+            }
+        }
+
         while index < source.count {
+            if let part = parts?[index], part != .text {
+                converted.append(source[index])
+                switch part {
+                case .symbol: pass(32)
+                case .lineBreak: pass(10)
+                case .tag, .text: break
+                }
+                index += 1
+                continue
+            }
+
             if index + 1 < source.count {
                 var compoundCharacter = source[index]
                 var consumedExtra = 0
@@ -101,6 +149,7 @@ final class PHTVConvertToolTextConversionService: NSObject {
                 if hasCompoundCandidate,
                    tryConvertCharacter(
                        compoundCharacter,
+                       isCapital: capitals.contains(index),
                        options: options,
                        shouldUpperCase: shouldUpperCase,
                        output: &converted
@@ -115,6 +164,7 @@ final class PHTVConvertToolTextConversionService: NSObject {
             let singleCharacter = source[index]
             if tryConvertCharacter(
                 singleCharacter,
+                isCapital: capitals.contains(index),
                 options: options,
                 shouldUpperCase: shouldUpperCase,
                 output: &converted
@@ -136,27 +186,89 @@ final class PHTVConvertToolTextConversionService: NSObject {
                 converted.append(singleCharacter)
             }
 
-            if singleCharacter == 10 || (hasBreak && singleCharacter == 32) {
-                if options.toCapsFirstLetter || options.toCapsEachWord {
-                    shouldUpperCase = true
-                }
-            } else if singleCharacter == 32 && options.toCapsEachWord {
-                shouldUpperCase = true
-            } else if breakCodes.contains(singleCharacter) {
-                hasBreak = true
-            } else {
-                shouldUpperCase = false
-                hasBreak = false
-            }
-
+            pass(singleCharacter)
             index += 1
         }
 
         return String(decoding: converted, as: UTF16.self)
     }
 
+    /// TCVN3 has one code for both cases of a letter with a tone; a font of its own drew the
+    /// capitals. The letters around it tell which one it is: a word in capitals, or, for a word
+    /// too short to tell ("Hà", "ở"), a whole line in capitals.
+    private class func sharedCodesForCapitals(
+        in source: [UInt16], parts: [PHTVConvertToolHTML.Part]?, codeTable: Int32
+    ) -> Set<Int> {
+        guard codeTable == Int32(CodeTable.tcvn.toIndex()) else { return [] }
+        var found = Set<Int>()
+        // The first letter of a word is often a capital and tells nothing.
+        var word = (shared: [Int](), length: 0, hasCapitals: false, hasSmallLetters: false)
+        var line = (undecided: [Int](), hasCapitals: false, hasSmallLetters: false)
+
+        func endWord() {
+            if word.hasSmallLetters {
+                line.hasSmallLetters = true
+            } else if word.hasCapitals {
+                line.hasCapitals = true
+                found.formUnion(word.shared)
+            } else {
+                line.undecided += word.shared
+            }
+            word = ([], 0, false, false)
+        }
+        func endLine() {
+            endWord()
+            if line.hasCapitals && !line.hasSmallLetters {
+                found.formUnion(line.undecided)
+            }
+            line = ([], false, false)
+        }
+
+        for (index, character) in source.enumerated() {
+            switch parts?[index] ?? .text {
+            case .tag: continue
+            case .symbol: endWord(); continue
+            case .lineBreak: endLine(); continue
+            case .text: break
+            }
+            switch character {
+            case 10, 13:
+                endLine()
+                continue
+            case 65...90:
+                if word.length > 0 { word.hasCapitals = true }
+            case 97...122:
+                word.hasSmallLetters = true
+            default:
+                guard character > 127,
+                      let (key, variant) = EngineCodeTableLookup.findSourceKey(codeTable: codeTable, character: character)
+                else {
+                    endWord()
+                    continue
+                }
+                if isShared(character, key: key, variant: variant, codeTable: codeTable) {
+                    word.shared.append(index)
+                } else if variant % 2 != 0 {
+                    word.hasSmallLetters = true
+                } else if word.length > 0 {
+                    word.hasCapitals = true
+                }
+            }
+            word.length += 1
+        }
+        endLine()
+        return found
+    }
+
+    /// Capitals come first in a code table, each followed by its small letter.
+    private class func isShared(_ character: UInt16, key: UInt32, variant: Int32, codeTable: Int32) -> Bool {
+        variant % 2 == 0 && EngineCodeTableLookup.characterForKey(
+            codeTable: codeTable, keyCode: key, variantIndex: variant + 1) == character
+    }
+
     private class func tryConvertCharacter(
         _ sourceCharacter: UInt16,
+        isCapital: Bool,
         options: Options,
         shouldUpperCase: Bool,
         output: inout [UInt16]
@@ -169,6 +281,10 @@ final class PHTVConvertToolTextConversionService: NSObject {
         }
 
         var targetVariantIndex = sourceVariantIndex
+        if !isCapital, isShared(
+            sourceCharacter, key: sourceKeyCode, variant: sourceVariantIndex, codeTable: options.fromCode) {
+            targetVariantIndex += 1
+        }
         let forceUpperCase = options.toAllCaps || shouldUpperCase
         let forceLowerCase = options.toAllNonCaps || options.toCapsFirstLetter || options.toCapsEachWord
         let targetVariantCount = EngineCodeTableLookup.variantCount(
@@ -176,8 +292,8 @@ final class PHTVConvertToolTextConversionService: NSObject {
             keyCode: sourceKeyCode
         )
 
-        if forceUpperCase && (targetVariantIndex % 2 != 0) && targetVariantIndex > 0 {
-            targetVariantIndex -= 1
+        if forceUpperCase {
+            targetVariantIndex -= targetVariantIndex % 2
         } else if forceLowerCase &&
                     (targetVariantIndex % 2 == 0) &&
                     (targetVariantIndex + 1) < targetVariantCount {
@@ -193,13 +309,8 @@ final class PHTVConvertToolTextConversionService: NSObject {
         }
 
         if options.removeMark {
-            let baseKeyCode = UInt32(UInt8(truncatingIfNeeded: sourceKeyCode))
-            targetCharacter = EngineMacroKeyMap.character(for: baseKeyCode)
-            if options.toAllCaps {
-                targetCharacter = uppercased(targetCharacter)
-            } else if options.toAllNonCaps {
-                targetCharacter = lowercased(targetCharacter)
-            }
+            let letter = EngineMacroKeyMap.character(for: UInt32(UInt8(truncatingIfNeeded: sourceKeyCode)))
+            targetCharacter = targetVariantIndex % 2 == 0 ? uppercased(letter) : letter
         }
 
         appendTargetByCode(

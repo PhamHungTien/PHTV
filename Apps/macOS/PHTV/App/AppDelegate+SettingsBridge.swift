@@ -13,8 +13,6 @@ import Foundation
 private let phtvDefaultsKeySwitchKeyStatus = UserDefaultsKey.switchKeyStatus
 private let phtvDefaultsKeyConvertToolHotKey = UserDefaultsKey.convertToolHotKey
 
-private let phtvNotificationShowMacroTab = NotificationName.showMacroTab
-private let phtvNotificationShowAboutTab = NotificationName.showAboutTab
 private let phtvNotificationInputMethodChanged = NotificationName.inputMethodChanged
 private let phtvNotificationCodeTableChanged = NotificationName.codeTableChanged
 private let phtvNotificationShowDockIcon = NotificationName.phtvShowDockIcon
@@ -49,12 +47,6 @@ private func phtvSettingsBridgeLiveLog(_ message: String) {
         let center = NotificationCenter.default
         settingsBridgeNotificationTasks.forEach { $0.cancel() }
         settingsBridgeNotificationTasks = [
-            makeNotificationTask(center: center, name: phtvNotificationShowMacroTab) { appDelegate, notification in
-                appDelegate.onShowMacroTab(notification)
-            },
-            makeNotificationTask(center: center, name: phtvNotificationShowAboutTab) { appDelegate, notification in
-                appDelegate.onShowAboutTab(notification)
-            },
             makeNotificationTask(center: center, name: phtvNotificationInputMethodChanged) { appDelegate, notification in
                 appDelegate.handleInputMethodChanged(notification)
             },

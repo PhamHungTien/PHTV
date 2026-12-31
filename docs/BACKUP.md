@@ -9,9 +9,9 @@ Nguồn triển khai: [SettingsBackup](../Apps/macOS/PHTV/Models/SettingsBackup.
 [SettingsBackupService](../Apps/macOS/PHTV/Services/SettingsBackupService.swift) và
 [MacroTransferCodec](../Apps/macOS/PHTV/Services/MacroTransferCodec.swift).
 
-## Xuất/Nhập cấu hình trong Hệ thống
+## Xuất/Nhập cấu hình
 
-Mở **Cài đặt > Hệ thống > Dữ liệu & sao lưu > Xuất cấu hình**.
+Mở **Cài đặt > Cài đặt chung > Sao lưu > Xuất cấu hình**.
 
 | Nhóm dữ liệu | Phạm vi |
 | --- | --- |

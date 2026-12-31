@@ -91,6 +91,15 @@ final class SparkleManager: NSObject {
         updater.checkForUpdatesInBackground()
     }
 
+    /// PHTV looks for an update whenever it starts. Sparkle has just done so
+    /// when a check was due; another one would show the same window again
+    /// right after "Remind Me Later".
+    func checkForUpdatesAfterLaunch() {
+        guard PHTVBuildInfo.updatesEnabled else { return }
+        if let lastCheck = updater.lastUpdateCheckDate, abs(lastCheck.timeIntervalSinceNow) < 60 { return }
+        checkForUpdates()
+    }
+
     /// Called when this login session returns to the console. Update checks
     /// are blocked while off-console (issue #196); if a scheduled check came
     /// due during that window, run it now instead of waiting a full interval.
@@ -142,8 +151,7 @@ private final class SparkleUpdaterDelegate: NSObject, SPUUpdaterDelegate {
     /// the on-console instance may perform update activity: an off-console
     /// instance replacing /Applications/PHTV.app underneath the instance the
     /// active user is running freezes both sessions (issue #196).
-    nonisolated func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
-        _ = updater
+    func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
         guard PHTVSessionConsoleService.shouldAllowUpdateActivity() else {
             NSLog("[Sparkle] Blocking update check: session is not on console")
             throw NSError(
@@ -154,24 +162,19 @@ private final class SparkleUpdaterDelegate: NSObject, SPUUpdaterDelegate {
         }
     }
 
-    nonisolated func updater(_ updater: SPUUpdater, willInstallUpdate item: SUAppcastItem) {
-        _ = updater
+    func updater(_ updater: SPUUpdater, willInstallUpdate item: SUAppcastItem) {
         NSLog("[Sparkle] Will install update: %@", item.displayVersionString)
     }
 
     /// PHTV comes back by itself after an update, usually while the person
     /// types somewhere else. Only someone looking at its window gets it back.
-    nonisolated func updaterWillRelaunchApplication(_ updater: SPUUpdater) {
-        _ = updater
-        MainActor.assumeIsolated {
-            PHTVRestartNote.leave(showsSettings: NSApp.isActive && SettingsWindowHelper.isOpen)
-        }
+    func updaterWillRelaunchApplication(_ updater: SPUUpdater) {
+        PHTVRestartNote.leave(showsSettings: NSApp.isActive && SettingsWindowHelper.isOpen)
     }
 
-    nonisolated func updater(_ updater: SPUUpdater,
-                             willInstallUpdateOnQuit item: SUAppcastItem,
-                             immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool {
-        _ = updater
+    func updater(_ updater: SPUUpdater,
+                 willInstallUpdateOnQuit item: SUAppcastItem,
+                 immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool {
         guard UserDefaults.standard.bool(
             forKey: UserDefaultsKey.autoInstallUpdates,
             default: Defaults.autoInstallUpdates
@@ -191,8 +194,7 @@ private final class SparkleUpdaterDelegate: NSObject, SPUUpdaterDelegate {
         return true
     }
 
-    nonisolated func feedURLString(for updater: SPUUpdater) -> String? {
-        _ = updater
+    func feedURLString(for updater: SPUUpdater) -> String? {
         // Route to arch-specific appcast so users only download the binary for their CPU.
         // Legacy universal builds (pre-2.6.7) don't have this delegate, so they fall back to
         // the hardcoded SUFeedURL (appcast.xml = arm64 feed) in Info.plist.
@@ -259,16 +261,6 @@ private final class SparkleUserDriverDelegate: NSObject, SPUStandardUserDriverDe
         }
     }
 
-    /// Called after the alert is already on screen — scan immediately to pin it on top.
-    nonisolated func standardUserDriverDidShowModalAlert() {
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            // Session may already be active; just promote whatever Sparkle window is now visible.
-            self.isUpdateSessionActive = true
-            self.bringUpdatePopupToFront()
-        }
-    }
-
     nonisolated func standardUserDriverWillFinishUpdateSession() {
         Task { @MainActor [weak self] in
             guard let self else { return }
@@ -316,6 +308,7 @@ private final class SparkleUserDriverDelegate: NSObject, SPUStandardUserDriverDe
             return
         }
         isUpdateSessionActive = true
+        NSApp.activate(ignoringOtherApps: true)
         bringUpdatePopupToFront()
         // Schedule cascade scans so windows that appear with a delay are still promoted.
         scheduleCascadeScans()
@@ -334,16 +327,23 @@ private final class SparkleUserDriverDelegate: NSObject, SPUStandardUserDriverDe
         }
     }
 
+    /// PHTV itself only comes to the front for a window that was not there
+    /// before: whoever has gone back to their work is left alone.
     private func bringUpdatePopupToFront() {
-        NSApp.activate(ignoringOtherApps: true)
-        for window in NSApp.windows where window.isVisible && isSparkleWindow(window) {
-            promoteWindow(window)
+        let windows = NSApp.windows.filter { $0.isVisible && isSparkleWindow($0) }
+        if windows.contains(where: { !isTracked($0) }) {
+            NSApp.activate(ignoringOtherApps: true)
         }
+        windows.forEach(promoteWindow)
         trackedWindows.removeAll { $0.window == nil }
     }
 
+    private func isTracked(_ window: NSWindow) -> Bool {
+        trackedWindows.contains { $0.window === window }
+    }
+
     private func promoteWindow(_ window: NSWindow) {
-        if !trackedWindows.contains(where: { $0.window === window }) {
+        if !isTracked(window) {
             trackedWindows.append(TrackedWindow(window: window, originalLevel: window.level))
         }
         window.level = .floating

@@ -26,8 +26,8 @@ final class EventTapPermissionLossNotificationTests: XCTestCase {
         })
     }
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         PHTVEventTapService.resetPermissionLossForTesting()
         // Keep app-hosted tests deterministic by avoiding modal UI from revoke handling.
         phtvAccessibilityRevokedAlertRunner = { .alertSecondButtonReturn }
@@ -36,10 +36,10 @@ final class EventTapPermissionLossNotificationTests: XCTestCase {
         hostAppDelegate?.automaticTCCRepairAttemptCount = Int.max
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         phtvAccessibilityRevokedAlertRunner = phtvRunAccessibilityRevokedAlert
         PHTVEventTapService.resetPermissionLossForTesting()
-        super.tearDown()
+        try await super.tearDown()
     }
 
     func testMarkPermissionLostPostsNotificationOnlyOncePerLossTransition() async {
@@ -62,7 +62,8 @@ final class EventTapPermissionLossNotificationTests: XCTestCase {
     func testMarkPermissionLostPublishesReadinessFalseOnlyOncePerLossTransition() async {
         PHTVEventTapService.resetPermissionLossForTesting()
 
-        var readinessFalseCount = 0
+        // Posted on this thread, before the next line runs.
+        nonisolated(unsafe) var readinessFalseCount = 0
         let token = NotificationCenter.default.addObserver(
             forName: NotificationName.accessibilityStatusChanged,
             object: nil,
