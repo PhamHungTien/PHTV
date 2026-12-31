@@ -36,18 +36,26 @@ for workflow in files(under: root.appendingPathComponent(".github/workflows"), e
     }
 }
 
-// Sparkle lockfile must be checked in and exact.
+// Sparkle must be pinned to one exact version, and the lockfile checked in with it.
+let sparkleRequirement = #"https://github\.com/sparkle-project/Sparkle";\s*requirement = \{\s*kind = exactVersion;\s*version = ([0-9.]+);"#
 let resolvedURL = root.appendingPathComponent("Apps/macOS/PHTV.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved")
 do {
+    let project = contents(root.appendingPathComponent("Apps/macOS/PHTV.xcodeproj/project.pbxproj"))
+    guard let requirement = try NSRegularExpression(pattern: sparkleRequirement)
+            .firstMatch(in: project, range: NSRange(project.startIndex..., in: project)),
+          let range = Range(requirement.range(at: 1), in: project) else {
+        throw PolicyFailure(description: "the project does not ask for one exact version of Sparkle")
+    }
+    let pinned = String(project[range])
     let data = try Data(contentsOf: resolvedURL)
     let object = try JSONSerialization.jsonObject(with: data) as? [String: Any]
     let pins = object?["pins"] as? [[String: Any]] ?? []
     guard let sparkle = pins.first(where: { $0["identity"] as? String == "sparkle" }),
           let state = sparkle["state"] as? [String: Any],
-          state["version"] as? String == "2.8.1",
+          state["version"] as? String == pinned,
           let revision = state["revision"] as? String,
           revision.range(of: #"^[0-9a-f]{40}$"#, options: .regularExpression) != nil else {
-        throw PolicyFailure(description: "Sparkle is not pinned to 2.8.1 with a full revision")
+        throw PolicyFailure(description: "Sparkle is not locked to \(pinned) with a full revision")
     }
 } catch { fail("Package.resolved: \(error)") }
 
@@ -69,8 +77,8 @@ let swiftFiles = files(under: root.appendingPathComponent("Apps/macOS/PHTV"), ex
 let allSwift = swiftFiles.map(contents).joined(separator: "\n")
 let nslogCount = allSwift.components(separatedBy: "NSLog(").count - 1
 let uncheckedCount = allSwift.components(separatedBy: "@unchecked Sendable").count - 1
-if nslogCount > 364 { fail("Legacy NSLog budget grew to \(nslogCount) (maximum 364)") }
-if uncheckedCount > 36 { fail("@unchecked Sendable budget grew to \(uncheckedCount) (maximum 36)") }
+if nslogCount > 344 { fail("Legacy NSLog budget grew to \(nslogCount) (maximum 344)") }
+if uncheckedCount > 35 { fail("@unchecked Sendable budget grew to \(uncheckedCount) (maximum 35)") }
 if allSwift.contains("nonisolated(unsafe)") { fail("nonisolated(unsafe) global state is prohibited") }
 for line in allSwift.components(separatedBy: .newlines) where line.contains("PHTVLogger") || line.contains("NSLog") {
     for value in [".shortcut", ".expansion", "trimmedCode", "trimmedName", "releaseNotes.prefix", "searchText"]

@@ -64,6 +64,28 @@ Các GitHub Action được pin bằng commit SHA. Dependabot theo dõi phiên b
 Sparkle được pin bằng exact version trong Xcode project và revision trong
 `Package.resolved`.
 
+## Khi nâng Sparkle
+
+Phần tự cập nhật hỏng thì không bản cập nhật nào sửa được nữa, nên mỗi lần đổi
+phiên bản Sparkle phải cho PHTV tự cập nhật thật trước khi phát hành:
+
+1. Đọc changelog và security advisories của mọi bản ở giữa. Đổi version trong
+   Xcode project, commit cùng `Package.resolved`.
+2. Làm ba bản thử ở cấu hình Release (bản Debug tắt cập nhật): bản public hiện tại,
+   bản sắp phát hành, và chính bản đó với version/build cao hơn. Mỗi bản có bundle
+   ID, thư mục dữ liệu, `SUPublicEDKey` và feed `http://127.0.0.1` riêng, không đăng
+   ký mục đăng nhập; tách kiến trúc và ký như bước Build của workflow, bằng một
+   danh tính có Team ID.
+3. Cho bản public cập nhật lên bản sắp phát hành, rồi bản sắp phát hành lên bản cao
+   hơn; cả arm64 và x86_64 (qua Rosetta), trong `/Applications`.
+4. Đường tự động: không cửa sổ nào hiện, ứng dụng đang dùng vẫn ở trước, cài đặt còn
+   nguyên. Đường bấm tay: cửa sổ đúng ngôn ngữ của PHTV, đóng xong thì gõ tiếp được
+   ngay ở ứng dụng cũ.
+5. Đường lỗi: mất mạng, DMG không tải được, chữ ký sai, thư mục không ghi được. Bản
+   đang dùng phải còn nguyên; tự kiểm tra thì im lặng, người dùng bấm thì được báo.
+6. So appcast do `generate_appcast` mới tạo với bản trước, chạy workflow với
+   `publish` = false, rồi xoá các bản thử cùng dữ liệu của chúng.
+
 ## Secrets cần thiết
 
 - `CERTIFICATES_P12`
@@ -87,7 +109,7 @@ dùng hiện tại tìm được cask chính thức.
 - `stapler validate` và `spctl` thành công.
 - GitHub Release không phải draft và có đủ hai asset.
 - Hai appcast có cùng version/build, description, chữ ký, URL và dung lượng đúng.
-- Sparkle từ bản public trước nhận ra bản mới và hiển thị release notes.
+- PHTV của bản public trước tự cập nhật lên bản mới và mở lại, không hiện cửa sổ.
 - Homebrew cài đúng artifact trên Apple Silicon và Intel.
 
 ## Rollback và hotfix
