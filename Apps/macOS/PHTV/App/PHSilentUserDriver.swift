@@ -7,6 +7,7 @@
 //  Copyright © 2026 Phạm Hùng Tiến. All rights reserved.
 //
 
+import AppKit
 import Foundation
 import Sparkle
 
@@ -118,6 +119,18 @@ final class PHSilentUserDriver: SPUStandardUserDriver {
         NSLog("[PHSilentUserDriver] Update installed (relaunched: %@)", relaunched ? "YES" : "NO")
         resetSession()
         acknowledgement()
+    }
+
+    /// PHTV stays in front after its last window closes, and what someone
+    /// types next would reach no one. The app they were in still has its menu
+    /// bar on the screen.
+    override func dismissUpdateInstallation() {
+        super.dismissUpdateInstallation()
+        guard NSApp.isActive,
+              !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }),
+              let appInUse = NSWorkspace.shared.menuBarOwningApplication,
+              appInUse != .current else { return }
+        _ = appInUse.activate()
     }
 
     private var automaticInstallEnabled: Bool {

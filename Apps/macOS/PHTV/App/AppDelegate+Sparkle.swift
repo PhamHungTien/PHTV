@@ -21,8 +21,7 @@ import Foundation
 
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(10))
-            NSLog("[Sparkle] Checking for updates (launch bootstrap)...")
-            SparkleManager.shared().checkForUpdates()
+            SparkleManager.shared().checkForUpdatesAfterLaunch()
         }
     }
 
