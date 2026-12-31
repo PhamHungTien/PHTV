@@ -308,7 +308,7 @@ Bấm chữ **V** (đang gõ tiếng Việt) hoặc **E** (tiếng Anh) trên th
 - **NSUserDefaults** - Lưu trữ cấu hình local
 
 ### Distribution & Updates
-- **Sparkle 2.8.1** - Framework auto-update với EdDSA signing
+- **Sparkle 2.11** - Framework auto-update với EdDSA signing
 - **GitHub Actions** - CI/CD tự động build và release
 - **Homebrew Cask** - Package manager cho macOS
 - **DMG** - Disk image riêng theo kiến trúc với Applications symlink

@@ -142,8 +142,7 @@ private final class SparkleUpdaterDelegate: NSObject, SPUUpdaterDelegate {
     /// the on-console instance may perform update activity: an off-console
     /// instance replacing /Applications/PHTV.app underneath the instance the
     /// active user is running freezes both sessions (issue #196).
-    nonisolated func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
-        _ = updater
+    func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
         guard PHTVSessionConsoleService.shouldAllowUpdateActivity() else {
             NSLog("[Sparkle] Blocking update check: session is not on console")
             throw NSError(
@@ -154,24 +153,19 @@ private final class SparkleUpdaterDelegate: NSObject, SPUUpdaterDelegate {
         }
     }
 
-    nonisolated func updater(_ updater: SPUUpdater, willInstallUpdate item: SUAppcastItem) {
-        _ = updater
+    func updater(_ updater: SPUUpdater, willInstallUpdate item: SUAppcastItem) {
         NSLog("[Sparkle] Will install update: %@", item.displayVersionString)
     }
 
     /// PHTV comes back by itself after an update, usually while the person
     /// types somewhere else. Only someone looking at its window gets it back.
-    nonisolated func updaterWillRelaunchApplication(_ updater: SPUUpdater) {
-        _ = updater
-        MainActor.assumeIsolated {
-            PHTVRestartNote.leave(showsSettings: NSApp.isActive && SettingsWindowHelper.isOpen)
-        }
+    func updaterWillRelaunchApplication(_ updater: SPUUpdater) {
+        PHTVRestartNote.leave(showsSettings: NSApp.isActive && SettingsWindowHelper.isOpen)
     }
 
-    nonisolated func updater(_ updater: SPUUpdater,
-                             willInstallUpdateOnQuit item: SUAppcastItem,
-                             immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool {
-        _ = updater
+    func updater(_ updater: SPUUpdater,
+                 willInstallUpdateOnQuit item: SUAppcastItem,
+                 immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool {
         guard UserDefaults.standard.bool(
             forKey: UserDefaultsKey.autoInstallUpdates,
             default: Defaults.autoInstallUpdates
@@ -191,8 +185,7 @@ private final class SparkleUpdaterDelegate: NSObject, SPUUpdaterDelegate {
         return true
     }
 
-    nonisolated func feedURLString(for updater: SPUUpdater) -> String? {
-        _ = updater
+    func feedURLString(for updater: SPUUpdater) -> String? {
         // Route to arch-specific appcast so users only download the binary for their CPU.
         // Legacy universal builds (pre-2.6.7) don't have this delegate, so they fall back to
         // the hardcoded SUFeedURL (appcast.xml = arm64 feed) in Info.plist.

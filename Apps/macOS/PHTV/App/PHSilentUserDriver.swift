@@ -27,7 +27,7 @@ final class PHSilentUserDriver: SPUStandardUserDriver {
 
     override func showUpdateFound(with appcastItem: SUAppcastItem,
                                   state: SPUUserUpdateState,
-                                  reply: @escaping @Sendable (SPUUserUpdateChoice) -> Void) {
+                                  reply: @escaping (SPUUserUpdateChoice) -> Void) {
         UserDefaults.standard.enforceStableUpdateChannel()
         currentCheckWasUserInitiated = state.userInitiated
 
@@ -98,7 +98,7 @@ final class PHSilentUserDriver: SPUStandardUserDriver {
         super.showDownloadInitiated(cancellation: cancellation)
     }
 
-    override func showReady(toInstallAndRelaunch reply: @escaping @Sendable (SPUUserUpdateChoice) -> Void) {
+    override func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
         guard autoInstallingCurrentSession || automaticInstallEnabled else {
             super.showReady(toInstallAndRelaunch: reply)
             return

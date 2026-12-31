@@ -17,7 +17,6 @@ import Foundation
             return
         }
 
-        SparkleLocalization.install()
         _ = SparkleManager.shared()
 
         Task { @MainActor in
