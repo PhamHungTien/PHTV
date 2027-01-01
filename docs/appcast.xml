@@ -7,6 +7,44 @@
         <language>vi</language>
         <!-- Most recent version first -->
         <item>
+            <title>3.7.30</title>
+            <pubDate>Fri, 01 Jan 2027 20:44:50 +0700</pubDate>
+            <sparkle:version>366</sparkle:version>
+            <sparkle:shortVersionString>3.7.30</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description><![CDATA[
+                <h2>PHTV 3.7.30</h2>
+                <p>Gõ nhanh chữ vẫn ra kịp, và không còn nhảy qua nhảy lại khi bỏ dấu. Phần nhận phím của PHTV được viết lại cho nhanh và ít lỗi hơn. Cách gõ tiếng Việt giữ nguyên, đã so từng chữ với bản cũ trên toàn bộ từ điển.</p>
+                <p><strong>Nhanh hơn</strong></p>
+                <ul>
+                <li>Trước đây ở nhiều ứng dụng, mỗi phím PHTV phải hỏi ứng dụng đang mở tới vài chục lần rồi chờ trả lời, nên ứng dụng bận là chữ ra chậm. Nay phím thường không phải chờ ứng dụng nào.</li>
+                <li>Mỗi lần bỏ dấu, PHTV từng gõ thêm một ký tự tạm rồi xoá đi, làm chữ nhảy và ứng dụng chạy chậm càng chậm. Nay chỉ còn ở nơi có gợi ý điền tiếp, như thanh địa chỉ và Excel.</li>
+                <li>Biểu mẫu trên trang web có ô &quot;Địa chỉ&quot; không còn bị coi là thanh địa chỉ của trình duyệt.</li>
+                </ul>
+                <p><strong>Gõ</strong></p>
+                <ul>
+                <li>Shift + Return, Shift + Tab hay Option + mũi tên ngay sau một từ vừa được sửa giờ giữ đúng tác dụng. Trước đây Shift + Return để xuống dòng có thể gửi luôn tin nhắn.</li>
+                <li>Đang giữ phím tạm tắt tiếng Việt: chữ hoa và dấu câu ra đúng, Option + mũi tên nhảy cả từ như thường. Dùng một phím cho cả việc này và việc trả lại chữ đã gõ thì tiếng Việt không còn bị tắt luôn.</li>
+                <li>Caps Lock không còn biến số và dấu câu thành ký tự của Shift.</li>
+                <li>Phím tắt có Command hay Control cùng dấu câu không còn làm bung gõ tắt hoặc đổi từ vừa gõ.</li>
+                <li>Gõ dấu được ngay sau dấu ngoặc. ESC trả lại đúng chữ hoa và số.</li>
+                <li>Viết hoa đầu câu nhận ra câu mới cả sau khi bấm chuột vào cuối đoạn, và sau dấu ngoặc kép đóng.</li>
+                <li>Từ có số ở cuối như &quot;work1&quot; không còn mất số khi được trả lại. Lựa chọn trả lại từ sai chính tả có tác dụng cả ở dấu câu, không chỉ ở dấu cách.</li>
+                <li>Bàn phím không phải US (Pháp, Đức…): dấu câu ra đúng ký tự.</li>
+                <li>Bảng mã TCVN3, VNI Windows và Unicode tổ hợp: xoá đúng số chữ sau khi một từ được trả lại, kể cả trong Terminal.</li>
+                </ul>
+                <p><strong>Gõ tắt và phím tắt</strong></p>
+                <ul>
+                <li>Gõ tắt lấy nội dung clipboard dán ra được trở lại. Bộ đếm không còn nhảy hai số một lần, nội dung ngẫu nhiên không còn bị cắt.</li>
+                <li>Ứng dụng tắt gõ tắt có hiệu lực ngay từ phím đầu tiên.</li>
+                <li>Phím tắt chỉ gồm một phím (như Option) chỉ chạy khi bạn bấm riêng phím đó, không còn chạy khi nó là một phần của phím tắt khác.</li>
+                <li>Chọn &quot;Command phải&quot; để mở PHTV Picker thì chỉ phím bên phải mở, kể cả sau khi khởi động lại.</li>
+                </ul>
+            ]]></description>
+            <enclosure url="https://github.com/PhamHungTien/PHTV/releases/download/v3.7.30/PHTV-3.7.30-arm64.dmg" length="10805159" type="application/octet-stream" sparkle:edSignature="APk4V+9w26hO9s0qQDVpt66nvHrkXjQbXzFbBhEHF2bV8OjuQckOxZcPT8Qtne026PeZfUKRkEXQJyajwZdLBA=="/>
+        </item>
+        <item>
             <title>3.7.29</title>
             <pubDate>Thu, 31 Dec 2026 11:48:09 +0700</pubDate>
             <sparkle:version>365</sparkle:version>
