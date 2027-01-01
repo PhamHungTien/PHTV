@@ -30,7 +30,6 @@ private let phtvNotificationLanguageChangedFromExcludedApp = NotificationName.la
 private let phtvNotificationEnglishAppLockChanged = NotificationName.englishAppLockChanged
 private let phtvNotificationTCCDatabaseChanged = NotificationName.tccDatabaseChanged
 private let phtvNotificationApplicationDidBecomeActive = NSApplication.didBecomeActiveNotification
-private let phtvSpotlightInvalidationDedupMs: UInt64 = 30
 private let phtvSpotlightBundleIdentifier = "com.apple.Spotlight"
 private let phtvEmojiHotkeyWakeRefreshDelays: [TimeInterval] = [0.0, 0.3, 1.0]
 private let phtvClipboardHotkeyWakeRefreshDelays: [TimeInterval] = [0.0, 0.3, 1.0]
@@ -118,17 +117,12 @@ private func phtvEnglishBehavior(
             return frontmostBundleIdentifier
         }
 
-        PHTVCacheStateService.invalidateSpotlightCache(dedupWindowMs: phtvSpotlightInvalidationDedupMs)
-        guard PHTVSpotlightDetectionService.isSpotlightActive() else {
-            return frontmostBundleIdentifier
-        }
-
-        if let focusedBundleIdentifier = PHTVCacheStateService.cachedFocusedBundleId(),
-           !focusedBundleIdentifier.isEmpty {
-            return focusedBundleIdentifier
-        }
-
-        return phtvSpotlightBundleIdentifier
+        // Another app in front: what was known about the last one says nothing.
+        PHTVFocusedPlace.forget()
+        let place = PHTVFocusedPlace.current(in: frontmostBundleIdentifier, isTyping: false)
+        guard place.isSearchField else { return frontmostBundleIdentifier }
+        guard let focused = place.bundleId, !focused.isEmpty else { return phtvSpotlightBundleIdentifier }
+        return focused
     }
 
     private func refreshAppListContexts(forFrontmostBundleIdentifier frontmostBundleIdentifier: String,
@@ -156,6 +150,10 @@ private func phtvEnglishBehavior(
 
     private func applyFrontmostAppContext(_ bundleIdentifier: String) {
         PHTVAppContextService.updateFrontmostBundleCache(bundleIdentifier)
+        // Looks at the files of the app, which its first key need not wait for.
+        DispatchQueue.global(qos: .userInitiated).async {
+            _ = PHTVCompatibilityProfileResolver.resolve(forBundleId: bundleIdentifier)
+        }
         PHTVAccessibilityService.ensureElectronAccessibility(forBundleId: bundleIdentifier)
         refreshAppListContexts(forFrontmostBundleIdentifier: bundleIdentifier)
 

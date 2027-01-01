@@ -97,6 +97,8 @@ final class TypingPipelineTests: XCTestCase {
     }
 
     private var nextPID: Int32 = 4_000_000
+    /// How long PHTV kept a key, in seconds.
+    private var longestHold: TimeInterval = 0
     private var restore: [() -> Void] = []
 
     override func setUp() async throws {
@@ -134,6 +136,7 @@ final class TypingPipelineTests: XCTestCase {
 
     override func tearDown() async throws {
         PHTVKeyEventSenderService.testReceiver.withLockUnchecked { $0 = nil }
+        PHTVFocusedPlace.testEyes.withLock { $0 = nil }
         PHTVAppContextService.invalidateFrontmostBundleCache()
         Setup().apply()
         restore.forEach { $0() }
@@ -181,10 +184,11 @@ final class TypingPipelineTests: XCTestCase {
                 event.setIntegerValueField(.eventTargetUnixProcessID, value: Int64(pid))
                 // A keyboard has no process, a program that types has one.
                 if key.text == nil { event.setIntegerValueField(.eventSourceUnixProcessID, value: 0) }
-                if PHTVEventCallbackService.handle(
-                    proxy: OpaquePointer(bitPattern: 1)!, type: type, event: event, refcon: nil) != nil {
-                    field.receive(event, type)
-                }
+                let start = ProcessInfo.processInfo.systemUptime
+                let answer = PHTVEventCallbackService.handle(
+                    proxy: OpaquePointer(bitPattern: 1)!, type: type, event: event, refcon: nil)
+                longestHold = max(longestHold, ProcessInfo.processInfo.systemUptime - start)
+                if answer != nil { field.receive(event, type) }
             }
             // Fast typists press a key before they let go of the last one.
             if !rollsOver || lastCode == key.code { release(); release = {} }
@@ -322,6 +326,94 @@ final class TypingPipelineTests: XCTestCase {
             // The placeholder that a suggestion gives way to, then the letters.
             XCTAssertEqual(texts.suffix(2), ["\u{202F}", "ược"], "code table \(codeTable)")
         }
+    }
+
+    // MARK: - Places
+
+    /// What Accessibility says about the field, and how long that takes.
+    private func look(at place: PHTVPlace, after delay: TimeInterval = 0) {
+        PHTVFocusedPlace.testEyes.withLock {
+            $0 = .init { _ in
+                if delay > 0 { Thread.sleep(forTimeInterval: delay) }
+                return place
+            }
+        }
+    }
+
+    /// The texts that PHTV typed and what came out of them.
+    private func typed(_ keys: String, in app: String, completes: Bool = false) -> (text: String, events: [String]) {
+        Setup().apply()
+        engineInitialize()
+        var events: [String] = []
+        let field = document(typing: TypingSimulator.keys(keys), in: app, completes: completes) { event in
+            var length = 0
+            var typed = [UniChar](repeating: 0, count: 64)
+            event.keyboardGetUnicodeString(maxStringLength: 64, actualStringLength: &length, unicodeString: &typed)
+            if event.type == .keyDown, event.getIntegerValueField(.keyboardEventKeycode) == Int64(KEY_A) {
+                events.append(String(decoding: typed.prefix(length), as: UTF16.self))
+            }
+        }
+        return (field.text, events)
+    }
+
+    private static let placeholders: Set = ["\u{202F}", "\u{200C}"]
+
+    /// The letters that come and go again with every accent are what "text jumps
+    /// around" was about.
+    func testNothingIsTypedThatDoesNotBelongInTheText() {
+        let text = PHTVPlace(isPlainText: true)
+        for (app, place) in [
+            ("com.apple.TextEdit", text), ("com.apple.mail", text), ("ru.keepcoder.Telegram", text), ("com.apple.dt.Xcode", text),
+            ("com.apple.Safari", text), ("com.google.Chrome", text), ("company.thebrowser.dia", text),
+            // Nothing is known about the place, and it does not matter.
+            ("com.vng.zalo", PHTVPlace()), ("com.facebook.archon.developerID", PHTVPlace()), ("com.hnc.Discord", PHTVPlace()),
+            ("com.anthropic.claudefordesktop", PHTVPlace()), ("com.microsoft.VSCode", PHTVPlace()), ("com.apple.Terminal", PHTVPlace()),
+        ] {
+            look(at: place)
+            let (text, events) = typed("tieengs vieetj raats ddepj ", in: app)
+            XCTAssertEqual(text, "xin tiếng việt rất đẹp ", app)
+            XCTAssertTrue(Self.placeholders.isDisjoint(with: events), "\(app): \(events)")
+        }
+    }
+
+    /// The first Backspace takes the suggestion there instead of a letter.
+    func testSuggestionsGiveWayWhereThereAreAny() {
+        for (app, place) in [
+            ("com.google.Chrome", PHTVPlace(isAddressBar: true)), ("com.apple.Safari", PHTVPlace(isAddressBar: true)),
+            ("com.google.Chrome", PHTVPlace(isPlainText: true, isGoogleSheets: true)),
+            ("com.microsoft.Excel", PHTVPlace(isPlainText: true)), ("com.apple.iWork.Numbers", PHTVPlace(isPlainText: true)),
+            ("com.apple.iCal", PHTVPlace()), ("com.apple.finder", PHTVPlace()),
+        ] {
+            look(at: place)
+            let (text, events) = typed("tieengs vieetj ddang", in: app, completes: true)
+            XCTAssertEqual(text, "xin tiếng việt đang", app)
+            XCTAssertFalse(Self.placeholders.isDisjoint(with: events), "\(app): \(events)")
+        }
+    }
+
+    /// An app that is busy answers late. Its text is late then, but PHTV must
+    /// not make that worse: letters that correct nothing go through at once.
+    func testASlowAppHoldsNoLetterBack() {
+        for app in [
+            "com.apple.TextEdit", "com.google.Chrome", "com.vng.zalo", "com.microsoft.VSCode", "com.apple.dt.Xcode", "com.apple.Terminal",
+        ] {
+            look(at: PHTVPlace(isPlainText: true), after: 0.2)
+            longestHold = 0
+            let (text, _) = typed("con cho con chim con voi con", in: app)
+            XCTAssertEqual(text, "xin con cho con chim con voi con", app)
+            XCTAssertLessThan(longestHold, 0.05, app)
+        }
+    }
+
+    /// Nothing is known yet when the first letter comes, and later letters are
+    /// typed by PHTV. They stay in order.
+    func testTheFirstLettersInATerminal() {
+        look(at: PHTVPlace(isPlainText: false), after: 0.03)
+        for app in ["com.apple.Terminal", "com.googlecode.iterm2"] {
+            XCTAssertEqual(typed("ddi dduwowngf nayf", in: app).text, "xin đi đường này", app)
+        }
+        look(at: PHTVPlace(isTerminalPanel: true), after: 0.03)
+        XCTAssertEqual(typed("ddi dduwowngf nayf", in: "com.microsoft.VSCode").text, "xin đi đường này")
     }
 
     /// The word typed in one app is not next to the cursor of another, however

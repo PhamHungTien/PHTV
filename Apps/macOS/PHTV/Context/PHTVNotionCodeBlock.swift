@@ -8,45 +8,12 @@
 
 import Foundation
 
-/// Decides whether the focused element is a Notion code block.
-///
 /// The Notion code-block fix swaps in a very different output strategy (AX
 /// select + type-over instead of backspaces). Applying it anywhere else
-/// corrupts typing, so a stale `true` must never survive a context change —
-/// it leaked into Outlook and swallowed the diacritics of every word.
-enum PHTVNotionCodeBlockPolicy {
-    /// Age below which a cached answer may still stand in for a transient
-    /// accessibility failure *inside* Notion.
-    static let staleFallbackMs: UInt64 = 500
-
-    /// - Parameters:
-    ///   - inNotionContext: whether the focused app is Notion (or a browser on Notion).
-    ///   - axDetected: accessibility verdict, or `nil` when it could not be read.
-    ///   - cachedResult: previous answer.
-    ///   - cacheAgeMs: age of `cachedResult`, or `nil` when there is no cache.
-    static func resolve(
-        inNotionContext: Bool,
-        axDetected: Bool?,
-        cachedResult: Bool,
-        cacheAgeMs: UInt64?
-    ) -> Bool {
-        // Never carry a code-block verdict outside Notion.
-        guard inNotionContext else { return false }
-
-        if let axDetected {
-            return axDetected
-        }
-
-        // Still inside Notion but accessibility failed to answer: keep the last
-        // known verdict briefly rather than flip-flopping mid-word.
-        if let cacheAgeMs, cacheAgeMs < staleFallbackMs {
-            return cachedResult
-        }
-
-        return false
-    }
-}
-
+/// corrupts typing, so a stale `true` must never survive a context change:
+/// it leaked into Outlook and swallowed the diacritics of every word. That is
+/// why `PHTVFocusedPlace` forgets everything when the focus may have moved.
+///
 /// Pure evidence classifier shared by the native and browser AX paths. Firefox
 /// exposes DOM identifiers and attributed fonts differently from Chromium, so
 /// relying on a generic substring search for "code" misses real code blocks and

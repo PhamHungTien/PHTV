@@ -26,10 +26,26 @@ final class CallbackLatencyMonitorTests: XCTestCase {
         XCTAssertEqual(after.slowCount, before + 1)
         XCTAssertGreaterThanOrEqual(after.lastSlowMs, 400)
         XCTAssertGreaterThanOrEqual(after.maxMs, 400)
-        XCTAssertTrue(after.reportDescription.hasPrefix("\(after.slowCount) over 150 ms"))
+        XCTAssertTrue(after.reportDescription.contains("; \(after.slowCount) over 150 ms"), after.reportDescription)
     }
 
     func testEmptySnapshotReport() {
         XCTAssertEqual(PHTVCallbackLatencyMonitor.Snapshot().reportDescription, "no slow events")
+    }
+
+    /// One slow key among many is not what a user feels as lag all the time.
+    func testTheReportSaysHowLongKeysWait() {
+        var snapshot = PHTVCallbackLatencyMonitor.Snapshot()
+        for index in 0..<200 {
+            snapshot.noteKey(heldMs: index == 7 ? 61.2 : index < 20 ? 8 : 0.3) { index == 7 ? "com.example.slow" : "com.example.app" }
+        }
+        XCTAssertEqual(snapshot.keyCount, 200)
+        XCTAssertEqual(snapshot.holdMs(covering: 0.5), 1)
+        XCTAssertEqual(snapshot.holdMs(covering: 0.99), 10)
+        XCTAssertEqual(
+            snapshot.reportDescription, "200 keys, half ≤ 1 ms, 99% ≤ 10 ms, longest 62 ms in com.example.slow; no slow events")
+        snapshot.noteKey(heldMs: 900) { nil }
+        XCTAssertNil(snapshot.holdMs(covering: 1))
+        XCTAssertTrue(snapshot.reportDescription.contains("longest 900 ms;"), snapshot.reportDescription)
     }
 }

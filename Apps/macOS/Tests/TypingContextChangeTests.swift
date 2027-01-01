@@ -124,17 +124,17 @@ final class TypingContextChangeTests: XCTestCase {
 
     /// The key thread, the main thread and mouse clicks share these caches.
     func testFocusCachesSurviveSeveralThreads() {
+        PHTVFocusedPlace.testEyes.withLock { $0 = .init { PHTVPlace(bundleId: $0) } }
+        defer { PHTVFocusedPlace.testEyes.withLock { $0 = nil } }
         DispatchQueue.concurrentPerform(iterations: 40_000) { index in
             switch index % 4 {
-            case 0: PHTVCacheStateService.updateSpotlightCache(false, pid: 1, bundleId: "com.example.a")
-            case 1: PHTVCacheStateService.invalidateSpotlightCache(dedupWindowMs: 0)
+            case 0: PHTVFocusedPlace.forget()
+            case 1: PHTVFocusedPlace.prepare(in: "com.example.a")
             case 2: PHTVAppContextService.updateFrontmostBundleCache("com.example.a")
-            default:
-                _ = PHTVAppContextService.focusedBundleId(skippingAccessibility: true, cacheDurationMs: 150)
-                _ = PHTVAppContextService.focusedBundleId(skippingAccessibility: false, cacheDurationMs: .max)
+            default: _ = PHTVFocusedPlace.current(in: "com.example.a")
             }
         }
-        PHTVCacheStateService.invalidateSpotlightCache(dedupWindowMs: 0)
+        PHTVFocusedPlace.forget()
         PHTVAppContextService.invalidateFrontmostBundleCache()
     }
 

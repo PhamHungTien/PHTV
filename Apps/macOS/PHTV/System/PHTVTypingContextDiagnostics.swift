@@ -83,32 +83,31 @@ final class PHTVTypingContextDiagnostics: Sendable {
 
     /// Name of the correction path, as shown in reports.
     static func fixDescription(
-        isSpotlight: Bool, preparation: PHTVInputStrategyService.Preparation, isAddressBar: Bool, isGoogleSheets: Bool,
-        pacedDelayMs: Int = 0
+        isSpotlight: Bool, preparation: PHTVInputStrategyService.Preparation, at place: PHTVPlace, pacedDelayMs: Int = 0
     ) -> String {
         if isSpotlight { return "Accessibility" }
         let fix = switch preparation {
-        case .placeholder: isAddressBar ? "placeholder (address bar)" : isGoogleSheets ? "placeholder (Google Sheets)" : "placeholder (app)"
+        case .placeholder where place.isGoogleSheets: "placeholder (Google Sheets)"
+        case .placeholder where place.isAddressBar: "placeholder (address bar)"
+        case .placeholder: "placeholder (app)"
         case .selectingLastLetter: "select + Backspace"
         case .none: "Backspace"
         }
         return pacedDelayMs > 0 ? "\(fix), \(pacedDelayMs) ms apart" : fix
     }
 
-    static func noteCorrection(
-        in target: PHTVKeyTarget, preparation: PHTVInputStrategyService.Preparation, isAddressBar: Bool, isGoogleSheets: Bool
-    ) {
+    static func noteCorrection(in target: PHTVKeyTarget, preparation: PHTVInputStrategyService.Preparation) {
         let sample = PHTVTypingContextSample(
             effectiveBundleId: target.bundleId,
             eventTargetBundleId: target.eventBundleId,
-            focusedBundleId: target.focusedBundleId,
+            focusedBundleId: target.place.bundleId,
             frontmostBundleId: PHTVAppContextService.currentFrontmostBundleId(),
             isBrowser: target.isBrowser,
-            spotlightActive: target.spotlightActive,
-            addressBar: isAddressBar,
+            spotlightActive: target.place.isSearchField,
+            addressBar: target.place.isAddressBar,
             fix: fixDescription(
-                isSpotlight: target.app.shouldPostToHIDTap, preparation: preparation, isAddressBar: isAddressBar,
-                isGoogleSheets: isGoogleSheets, pacedDelayMs: PHTVAppDetectionService.pacedReplacementDelayMs(target.bundleId)))
+                isSpotlight: target.app.shouldPostToHIDTap, preparation: preparation, at: target.place,
+                pacedDelayMs: PHTVAppDetectionService.pacedReplacementDelayMs(target.bundleId)))
         if let text = shared.note(sample) {
             PHTVPublicLog.runtime.notice("[Typing] \(text, privacy: .public)")
         }

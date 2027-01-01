@@ -473,6 +473,37 @@ enum PHTVAppDetectionService {
         "com.slidepad.slidepad"
     ])
 
+    private static let vivaldiApps = BundlePatternSet([
+        "com.vivaldi.Vivaldi",
+        "com.vivaldi.Vivaldi.app.*"
+    ])
+
+    // Word is not among them: its document completes nothing, and with a letter
+    // more at the end of a line the whole paragraph moved with every accent.
+    private static let appsThatCompleteInTexts = BundlePatternSet([
+        "com.microsoft.Excel",
+        "com.microsoft.Powerpoint",
+        "com.microsoft.Outlook",
+        "com.microsoft.onenote.mac",
+        "com.apple.iWork.Numbers",
+        "org.libreoffice.*",
+        "org.openoffice.*",
+        "com.kingsoft.wpsoffice.*",
+        "asc.onlyoffice.*"
+    ])
+
+    private static let chromiumApps = BundlePatternSet([
+        "com.vng.zalo",
+        "com.facebook.archon*",
+        "com.anthropic.claudefordesktop",
+        "com.microsoft.teams",
+        "com.microsoft.teams2",
+        "com.skype.skype",
+        "com.spotify.client",
+        "com.postmanlabs.mac",
+        "org.whispersystems.signal-desktop"
+    ])
+
     /// Apps whose web editors can apply a synthetic Backspace after the
     /// replacement text that was sent right behind it. In Slidepad the
     /// Instagram message box showed the new letter and then lost it to the
@@ -819,8 +850,28 @@ enum PHTVAppDetectionService {
         overlayPanelApps.contains(bundleId)
     }
 
-    static func skipsAddressBarPlaceholder(_ bundleId: String?) -> Bool {
-        browsersWithoutInlineAddressCompletion.contains(bundleId)
+    /// Whether this app has an address bar that completes what is typed in it.
+    /// Discord and the like are handled as browsers but have none.
+    static func completesAddresses(_ bundleId: String?) -> Bool {
+        showsWebPages(bundleId) && !browsersWithoutInlineAddressCompletion.contains(bundleId)
+    }
+
+    /// Browsers whose own window is a page to Accessibility, address bar and
+    /// all.
+    static func drawsItselfAsPage(_ bundleId: String?) -> Bool {
+        geckoBrowserApps.contains(bundleId) || vivaldiApps.contains(bundleId)
+    }
+
+    /// Spreadsheets complete what is typed in a cell, which is a text of
+    /// several lines to Accessibility. So may the other programs of an office.
+    static func completesInTexts(_ bundleId: String?) -> Bool {
+        appsThatCompleteInTexts.contains(bundleId)
+    }
+
+    /// Built like a browser, though nobody would call it one. Others are known
+    /// by what is inside them, see `PHTVChromiumApps`.
+    static func isChromiumApp(_ bundleId: String?) -> Bool {
+        chromiumApps.contains(bundleId) || vscodeFamilyApps.contains(normalizeBundleId(bundleId) ?? "")
     }
 
     /// Wait after each synthetic Backspace for this app, in milliseconds;

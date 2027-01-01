@@ -78,42 +78,6 @@ enum PHTVCacheStateService {
         return NSDictionary(contentsOfFile: app + "/Contents/Info.plist")?["CFBundleIdentifier"] as? String
     }
 
-    // MARK: - Search fields
-
-    private struct Focus {
-        var isSpotlight = false
-        var pid: Int32 = 0
-        var bundleId: String?
-        var checkedAt: UInt64 = 0
-        var invalidatedAt: UInt64 = 0
-    }
-
-    private static let focus = OSAllocatedUnfairLock(initialState: Focus())
-
-    static func cachedSpotlightActive() -> Bool { focus.withLock { $0.isSpotlight } }
-    static func cachedFocusedBundleId() -> String? { focus.withLock { $0.bundleId } }
-    static func lastSpotlightCheckTime() -> UInt64 { focus.withLock { $0.checkedAt } }
-    static func lastSpotlightInvalidationTime() -> UInt64 { focus.withLock { $0.invalidatedAt } }
-
-    static func updateSpotlightCache(_ isActive: Bool, pid: Int32, bundleId: String?) {
-        focus.withLock {
-            $0 = Focus(isSpotlight: isActive, pid: pid, bundleId: bundleId, checkedAt: mach_absolute_time(), invalidatedAt: $0.invalidatedAt)
-        }
-    }
-
-    /// The focus may be somewhere else now.
-    /// - Parameter dedupWindowMs: a second call within this time changes nothing
-    ///   when nothing was found out since.
-    static func invalidateSpotlightCache(dedupWindowMs: UInt64) {
-        let now = mach_absolute_time()
-        focus.withLock { focus in
-            let isEmpty = !focus.isSpotlight && focus.pid == 0 && focus.bundleId == nil
-            if isEmpty, focus.invalidatedAt > 0,
-               PHTVTimingService.elapsedMs(from: focus.invalidatedAt, to: now) < dedupWindowMs { return }
-            focus = Focus(invalidatedAt: now)
-        }
-    }
-
     // MARK: - Keys of other keyboard layouts
 
     private static let unknownKey: UInt16 = .max

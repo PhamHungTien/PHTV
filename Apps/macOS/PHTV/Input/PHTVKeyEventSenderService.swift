@@ -194,17 +194,20 @@ enum PHTVKeyEventSenderService {
     }
 
     /// Whether one Backspace leaves half of the last letter.
-    private static func takesTwoBackspaces(codeTable: Int32, app: PHTVCompatibilityProfile) -> Bool {
+    private static func takesTwoBackspaces(codeTable: Int32, app: () -> PHTVCompatibilityProfile = { target.app }) -> Bool {
         guard EngineInputClassification.isDoubleCodeTable(codeTable),
               let length = lengths.withLock({ $0.popLast() }), length > 1 else { return false }
         // Accents of their own go with their letter in many apps.
-        let isAccent = codeTable == Int32(CodeTable.unicodeComposite.toIndex())
-        return !(isAccent && (app.containsUnicodeCompound || app.isCliTarget))
+        guard codeTable == Int32(CodeTable.unicodeComposite.toIndex()) else { return true }
+        let app = app()
+        return !app.containsUnicodeCompound && !app.isCliTarget
     }
 
     /// Follows a key that reaches the app as it is.
-    /// - Parameter kind: a `HookKeyKind`.
-    static func follow(_ kind: Int32, codeTable: Int32, app: PHTVCompatibilityProfile) {
+    /// - Parameters:
+    ///   - kind: a `HookKeyKind`.
+    ///   - app: has to be found out first, so only asked for where it matters.
+    static func follow(_ kind: Int32, codeTable: Int32, app: @autoclosure () -> PHTVCompatibilityProfile) {
         guard EngineInputClassification.isDoubleCodeTable(codeTable) else { return }
         switch kind {
         case HookKeyKind.wordBreak.rawValue: forgetLetterLengths()
@@ -219,14 +222,14 @@ enum PHTVKeyEventSenderService {
     static func sendBackspace() {
         let codeTable = PHTVEngineRuntimeFacade.currentCodeTable()
         press(KeyCode.delete)
-        if takesTwoBackspaces(codeTable: codeTable, app: target.app) { press(KeyCode.delete) }
+        if takesTwoBackspaces(codeTable: codeTable) { press(KeyCode.delete) }
     }
 
     /// Selects the last letter, which also drops what an app suggests after it.
     static func selectLastLetter() {
         let codeTable = PHTVEngineRuntimeFacade.currentCodeTable()
         press(KeyCode.leftArrow, adding: .maskShift)
-        if takesTwoBackspaces(codeTable: codeTable, app: target.app) { press(KeyCode.leftArrow, adding: .maskShift) }
+        if takesTwoBackspaces(codeTable: codeTable) { press(KeyCode.leftArrow, adding: .maskShift) }
     }
 
     static func deleteSelection() { press(KeyCode.delete) }

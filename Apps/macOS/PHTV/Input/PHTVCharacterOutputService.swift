@@ -30,25 +30,14 @@ enum PHTVCharacterOutputService {
     /// - Returns: false when nothing was done and the key has to pass.
     static func replaceWord(
         with edit: PHTVEngineHookSnapshot, keyCode: UInt16, endingWith endingKey: PHTVPressedKey?,
-        in target: PHTVKeyTarget, settings: PHTVRuntimeSettings, skipAccessibility: Bool
+        in target: PHTVKeyTarget, settings: PHTVRuntimeSettings
     ) -> Bool {
         let app = target.app
-        let plan = Strategy.correctionPlan(
-            for: app, isBrowser: target.isBrowser, keyCode: keyCode, kind: edit.extCode,
-            deleted: edit.backspaceCount, added: edit.newCharCount, fixesSuggestions: settings.fixRecommendBrowser != 0)
-        if plan.passesKey { return false }
-
-        let isAddressBar = !skipAccessibility && Strategy.asksForAddressBar(plan, app: app) && PHTVFocusedPlace.isAddressBar()
-        let isGoogleSheets = !skipAccessibility && plan.asksForSuggestion && PHTVFocusedPlace.isGoogleSheets(bundleId: app.bundleId)
-        let isNotionCodeBlock = !skipAccessibility && plan.asksForNotionCodeBlock && PHTVFocusedPlace.isNotionCodeBlock()
-        let isCommandSurface = Strategy.isCommandSurface(app, isAddressBar: isAddressBar)
-        let deletion = Strategy.backspacePlan(
-            for: plan, app: app, isAddressBar: isAddressBar, isGoogleSheets: isGoogleSheets,
-            isNotionCodeBlock: isNotionCodeBlock, deleted: edit.backspaceCount)
-        if edit.backspaceCount > 0 {
-            PHTVTypingContextDiagnostics.noteCorrection(
-                in: target, preparation: deletion.preparation, isAddressBar: isAddressBar, isGoogleSheets: isGoogleSheets)
-        }
+        if Strategy.passesKey(keyCode, deleting: edit.backspaceCount, adding: edit.newCharCount, in: app) { return false }
+        let deletion = Strategy.deletion(
+            of: edit.backspaceCount, in: app, isBrowser: target.isBrowser, at: target.place, keyCode: keyCode, kind: edit.extCode,
+            expectsSuggestions: settings.fixRecommendBrowser != 0)
+        if edit.backspaceCount > 0 { PHTVTypingContextDiagnostics.noteCorrection(in: target, preparation: deletion.preparation) }
 
         switch deletion.preparation {
         case .none: break
@@ -60,13 +49,12 @@ enum PHTVCharacterOutputService {
 
         // A search field gets the deletion together with the new letters.
         let isRestore = edit.code == EngineSignalCode.restore || edit.code == EngineSignalCode.restoreAndStartNewSession
+        let isCommandSurface = deletion.editor == .commandSurface
         if !app.shouldPostToHIDTap {
-            if isCommandSurface {
-                Sender.sendBackspaces(deletion.count, gapUs: commandSurfaceGapUs)
-            } else if isNotionCodeBlock {
-                deleteInNotionCodeBlock(deletion.count)
-            } else {
-                Sender.sendBackspaces(deletion.count)
+            switch deletion.editor {
+            case .ordinary: Sender.sendBackspaces(deletion.count)
+            case .commandSurface: Sender.sendBackspaces(deletion.count, gapUs: commandSurfaceGapUs)
+            case .notionCodeBlock: deleteInNotionCodeBlock(deletion.count)
             }
         }
 
@@ -143,20 +131,23 @@ enum PHTVCharacterOutputService {
     /// after that.
     static func expandShortcut(
         _ match: PHTVMacroLookup.Match, deleting count: Int32, endingWith key: PHTVPressedKey,
-        in target: PHTVKeyTarget, settings: PHTVRuntimeSettings, skipAccessibility: Bool
+        in target: PHTVKeyTarget, settings: PHTVRuntimeSettings
     ) {
         let app = target.app, codeTable = PHTVEngineRuntimeFacade.currentCodeTable()
         let text = { PHTVEngineDataBridge.macroString(fromMacroData: match.content, codeTable: codeTable) }
         let isReplaced = app.shouldPostToHIDTap && match.type != .clipboard
             && PHTVFocusedText.replace(deleting: Int(count), with: text())
         if !isReplaced {
-            // There may be a suggestion after the shortcut.
-            let hasPlaceholder = settings.fixRecommendBrowser != 0
+            // There may be a suggestion after the shortcut. What ended it is
+            // not in the text yet.
+            let deletion = Strategy.deletion(
+                of: count, in: app, isBrowser: target.isBrowser, at: target.place, keyCode: KeyCode.noKey,
+                kind: HookKeyKind.letter.rawValue, expectsSuggestions: settings.fixRecommendBrowser != 0)
+            let hasPlaceholder = deletion.preparation != .none
             if hasPlaceholder { Sender.sendEmptyCharacter() }
             Sender.sendBackspaces(count + (hasPlaceholder ? 1 : 0))
 
-            let isZalo = PHTVAppDetectionService.isZaloApp(app.bundleId)
-                || !skipAccessibility && match.content.count >= Strategy.pastedTextLength && PHTVFocusedPlace.isZalo(bundleId: app.bundleId)
+            let isZalo = PHTVAppDetectionService.isZaloApp(app.bundleId) || target.place.isZalo
             if match.type == .clipboard {
                 _ = Sender.sendPasteShortcut()
             } else if Strategy.pastesShortcut(length: match.content.count, isZalo: isZalo, codeTable: codeTable),

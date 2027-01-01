@@ -84,6 +84,7 @@ struct PHTVRuntimeSettings: Sendable {
     // MARK: What follows from them
 
     var usesMacros: Bool { useMacro != 0 && !macroExcludedForCurrentTarget }
+    var expandsMacrosInEnglish: Bool { usesMacros && useMacroInEnglishMode != 0 }
     var restoresEnglish: Bool { autoRestoreEnglishWord != 0 }
     var restoresOnlyEnglish: Bool { autoRestoreEnglishWordMode == Int32(AutoRestoreEnglishMode.englishOnly.rawValue) }
     var capitalizesVietnamese: Bool {

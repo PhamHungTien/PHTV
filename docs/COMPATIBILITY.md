@@ -39,20 +39,54 @@ Mỗi bản release cần lấy mẫu các tổ hợp sau:
 
 ## PHTV hỏi ứng dụng khi nào
 
-Từ 3.7.26, phím thường không phải chờ Accessibility của ứng dụng nào. PHTV chỉ hỏi
-khi câu trả lời đổi cách sửa chữ, và nhớ câu trả lời tới khi con trỏ có thể đã đi nơi
-khác:
+Phím thường không chờ Accessibility của ứng dụng nào. Phím đầu tiên ở một chỗ mới
+khiến PHTV hỏi ở luồng khác, và câu trả lời được nhớ tới khi con trỏ có thể đã đi nơi
+khác: bấm chuột, đổi ứng dụng, mũi tên, Tab, Return, Esc, phím tắt. Sau đó PHTV hỏi
+lại mỗi 2 giây, hoặc mỗi 0,15 giây trong giây đầu tiên, ở ô tìm kiếm và ở Notion.
 
 | Hỏi gì | Ở đâu | Vì sao |
 | --- | --- | --- |
-| Đây có phải thanh địa chỉ không | trình duyệt, chỉ khi sắp xoá chữ | trình duyệt điền tiếp địa chỉ, Backspace đầu tiên xoá phần đó thay vì chữ |
+| Đây có phải thanh địa chỉ không | trình duyệt | trình duyệt điền tiếp địa chỉ, Backspace đầu tiên xoá phần đó thay vì chữ |
+| Ô này nhiều dòng hay nằm trong trang web | mọi ứng dụng, trừ loại làm từ Chromium | ở đó không có gì được điền tiếp, nên không cần ký tự tạm |
+| Có phải Spotlight hay ô tìm kiếm không | ứng dụng thường | ô đó bỏ qua phím do chương trình gửi, phải sửa qua Accessibility |
 | Đang ở terminal hay ở mã | VS Code và các bản làm từ nó, JetBrains, Xcode… | terminal cần nhịp gửi riêng, còn editor coi nhịp đó là INSERT/DELETE |
 | Có phải Claude Code không | terminal | nó vẽ lại dòng nhập sau mỗi phím |
 | Có phải code block, bảng tính không | Notion, Google Sheets | ô đó làm rơi phím xoá đến nhanh |
 
-Terminal nằm trong một **trang web** được coi như mọi ô nhập khác của trang. Ứng dụng
-trả lời Accessibility chậm (DaVinci Resolve, máy ảo) không bao giờ bị hỏi khi phím
-đang chờ.
+Chỉ phím sửa chữ mới cần câu trả lời. Nếu lúc đó chưa có, phím chờ tối đa 60 ms, hoặc
+250 ms khi vừa sang ô khác trong trình duyệt. Terminal nằm trong một **trang web**
+được coi như mọi ô nhập khác của trang. Ứng dụng trả lời Accessibility chậm (DaVinci
+Resolve, máy ảo) không bao giờ bị hỏi khi đang gõ.
+
+## Ký tự tạm
+
+Nhiều ô điền tiếp phần còn lại của một từ đã gõ trước đó, và Backspace đầu tiên xoá
+phần đó thay vì xoá chữ: `dd` ra `dđ`. Vì vậy trước khi xoá, PHTV gõ một ký tự tạm
+(U+202F) rồi xoá nó cùng với chữ. Cái giá là mỗi lần bỏ dấu có thêm một chữ hiện ra
+rồi mất. Ứng dụng vẽ chậm thì người gõ thấy chữ nhảy qua nhảy lại, ở cuối dòng còn
+nhảy xuống dòng dưới.
+
+Tới 3.7.29 PHTV gõ ký tự tạm ở hầu hết mọi nơi ngoài trang web. Nay nó chỉ còn ở:
+
+- thanh địa chỉ của trình duyệt và Google Sheets;
+- Excel, Numbers, LibreOffice, WPS và những ứng dụng có ô điền tiếp cả trong văn bản
+  nhiều dòng (`completesInTexts`);
+- ô một dòng của ứng dụng thường (tên tệp, người nhận, tiêu đề lịch) và ô không có
+  thông tin gì qua Accessibility;
+- máy ảo, vì không biết bên trong đang mở gì.
+
+Không còn ở: ứng dụng làm từ Chromium và Electron (Zalo, Messenger, Claude, Slack,
+VS Code…), terminal, văn bản nhiều dòng (TextEdit, Notes, Pages, Word) và trang web.
+PHTV nhận ra ứng dụng làm từ Chromium bằng chính các tệp bên trong nó
+(`PHTVChromiumApps`), không cần danh sách.
+
+Gợi ý chữ xám của macOS (**Show inline predictive text**) không cần ký tự tạm. Thử
+ngày 2027-01-01 trên macOS 27.3.1, `NSTextView` đang hiện gợi ý “help” sau chữ “h”:
+phím xoá đầu tiên làm gợi ý biến mất và xoá đúng chữ “h”.
+
+Cái giá của ký tự tạm trong một ứng dụng mất 30 ms cho mỗi phím, gõ 22 phím mỗi giây
+(WKWebView, cùng một câu): 142 phím thành 233 sự kiện, chữ cuối hiện ra trễ 1,3 giây.
+Không có nó: 177 sự kiện, trễ 0,04 giây.
 
 ## Bộ gõ tiếng Việt của macOS
 

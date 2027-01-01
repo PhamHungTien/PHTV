@@ -11,18 +11,22 @@ import AppKit
 import Foundation
 import os
 
-/// Where the keys go: an app, and in it maybe a search field or a terminal.
+/// Where the keys go: an app, and the place in it.
 struct PHTVKeyTarget {
     /// The app that the key event names.
     let eventBundleId: String?
-    /// The app that the focused element belongs to.
-    let focusedBundleId: String?
-    let spotlightActive: Bool
+    let place: PHTVPlace
     /// The app that gets the keys.
     let app: PHTVCompatibilityProfile
     let isBrowser: Bool
 
     var bundleId: String? { app.bundleId }
+
+    /// Whether what is typed here gets the Text Replacements of macOS from the
+    /// app itself.
+    var appliesTextReplacements: Bool {
+        PHTVAppDetectionService.isBrowserApp(bundleId) ? place.appliesTextReplacements : app.supportsNativeSystemTextReplacements
+    }
 }
 
 enum PHTVAppContextService {
@@ -57,15 +61,6 @@ enum PHTVAppContextService {
         PHTVCacheStateService.bundleIdFromPID(pid, skipAccessibility: skipAccessibility)
     }
 
-    static func focusedBundleId(skippingAccessibility skipAccessibility: Bool, cacheDurationMs: UInt64) -> String? {
-        guard !skipAccessibility else { return currentFrontmostBundleId() }
-        let checkedAt = PHTVCacheStateService.lastSpotlightCheckTime()
-        if checkedAt > 0, PHTVTimingService.elapsedMs(from: checkedAt, to: mach_absolute_time()) < cacheDurationMs,
-           let bundleId = PHTVCacheStateService.cachedFocusedBundleId() { return bundleId }
-        _ = PHTVSpotlightDetectionService.isSpotlightActive()
-        return PHTVCacheStateService.cachedFocusedBundleId() ?? currentFrontmostBundleId()
-    }
-
     /// The app the keys go to. Usually the app the key event names. A
     /// Spotlight-style search field is found through Accessibility, and so is
     /// an overlay panel such as Slidepad: when its page holds the focus, it is
@@ -80,23 +75,17 @@ enum PHTVAppContextService {
         return eventTarget ?? focused
     }
 
-    /// Finds out where the keys go. This asks Accessibility, so only when the
-    /// answer matters: for a key that changes the text before it.
+    /// Where the keys go. Mostly known already; otherwise this waits for
+    /// Accessibility, so ask only when the answer matters.
     static func keyTarget(eventBundleId: String?, skipAccessibility: Bool) -> PHTVKeyTarget {
-        let spotlightActive = !skipAccessibility && PHTVSpotlightDetectionService.isSpotlightActive()
-        let focusedBundleId = skipAccessibility
-            ? currentFrontmostBundleId()
-            : PHTVCacheStateService.cachedFocusedBundleId() ?? currentFrontmostBundleId()
-        let bundleId = effectiveBundleId(eventTarget: eventBundleId, focused: focusedBundleId, spotlightActive: spotlightActive)
-        let known = PHTVCompatibilityProfileResolver.resolve(forBundleId: bundleId)
-        let isTerminalPanel = !skipAccessibility && known.isIDEApp && PHTVFocusedPlace.isTerminalPanel()
-        let isClaudeCodeSession = !skipAccessibility && (known.isTerminalApp || isTerminalPanel)
-            && PHTVFocusedPlace.isClaudeCodeSession()
+        let place = skipAccessibility ? PHTVPlace(bundleId: currentFrontmostBundleId()) : PHTVFocusedPlace.current(in: eventBundleId)
+        let bundleId = effectiveBundleId(
+            eventTarget: eventBundleId, focused: place.bundleId ?? currentFrontmostBundleId(), spotlightActive: place.isSearchField)
         let app = PHTVCompatibilityProfileResolver.resolve(
-            forBundleId: bundleId, spotlightActive: spotlightActive,
-            isTerminalPanel: isTerminalPanel, isClaudeCodeSession: isClaudeCodeSession)
+            forBundleId: bundleId, spotlightActive: place.isSearchField,
+            isTerminalPanel: place.isTerminalPanel, isClaudeCodeSession: place.isClaudeCodeSession)
         return PHTVKeyTarget(
-            eventBundleId: eventBundleId, focusedBundleId: focusedBundleId, spotlightActive: spotlightActive, app: app,
+            eventBundleId: eventBundleId, place: place, app: app,
             isBrowser: app.isBrowser || PHTVCompatibilityProfileResolver.resolve(forBundleId: eventBundleId).isBrowser)
     }
 }

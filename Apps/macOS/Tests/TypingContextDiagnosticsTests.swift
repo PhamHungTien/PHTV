@@ -45,8 +45,8 @@ final class TypingContextDiagnosticsTests: XCTestCase {
         func fix(_ preparation: PHTVInputStrategyService.Preparation, spotlight: Bool = false, addressBar: Bool = false,
                  sheets: Bool = false, delayMs: Int = 0) -> String {
             PHTVTypingContextDiagnostics.fixDescription(
-                isSpotlight: spotlight, preparation: preparation, isAddressBar: addressBar, isGoogleSheets: sheets,
-                pacedDelayMs: delayMs)
+                isSpotlight: spotlight, preparation: preparation,
+                at: PHTVPlace(isAddressBar: addressBar, isGoogleSheets: sheets), pacedDelayMs: delayMs)
         }
         XCTAssertEqual(fix(.placeholder, addressBar: true), "placeholder (address bar)")
         XCTAssertEqual(fix(.placeholder, sheets: true), "placeholder (Google Sheets)")

@@ -12,26 +12,21 @@ import XCTest
 final class CompatibilityStrategyTests: XCTestCase {
     private typealias Strategy = PHTVInputStrategyService
 
-    /// What a correction needs in an app.
-    private func plan(
-        in bundleId: String, key: UInt16 = KEY_E, deleted: Int32 = 2, added: Int32 = 1
-    ) -> (app: PHTVCompatibilityProfile, plan: Strategy.CorrectionPlan) {
-        let app = PHTVCompatibilityProfileResolver.resolve(forBundleId: bundleId)
-        return (app, Strategy.correctionPlan(
-            for: app, isBrowser: app.isBrowser, keyCode: key, kind: 0, deleted: deleted, added: added, fixesSuggestions: true))
+    private func profile(_ bundleId: String) -> PHTVCompatibilityProfile {
+        PHTVCompatibilityProfileResolver.resolve(forBundleId: bundleId)
     }
 
-    /// How the letters go away there.
+    /// How letters go away in an app.
     private func deletion(
-        in bundleId: String, deleted: Int32 = 2, isAddressBar: Bool = false, isGoogleSheets: Bool = false,
-        isNotionCodeBlock: Bool = false
-    ) -> Strategy.BackspacePlan {
-        let (app, plan) = plan(in: bundleId, deleted: deleted)
-        return Strategy.backspacePlan(
-            for: plan, app: app, isAddressBar: isAddressBar && Strategy.asksForAddressBar(plan, app: app),
-            isGoogleSheets: isGoogleSheets && plan.asksForSuggestion,
-            isNotionCodeBlock: isNotionCodeBlock && plan.asksForNotionCodeBlock, deleted: deleted)
+        in bundleId: String, _ count: Int32 = 2, key: UInt16 = KEY_E, kind: HookKeyKind = .none, at place: PHTVPlace = PHTVPlace()
+    ) -> Strategy.Deletion {
+        let app = profile(bundleId)
+        return Strategy.deletion(
+            of: count, in: app, isBrowser: app.isBrowser, at: place, keyCode: key, kind: kind.rawValue, expectsSuggestions: true)
     }
+
+    private let addressBar = PHTVPlace(isAddressBar: true)
+    private let text = PHTVPlace(isPlainText: true)
 
     func testDaVinciResolveVariantsPreferLowLatencyEventContext() {
         for bundleId in [
@@ -67,15 +62,62 @@ final class CompatibilityStrategyTests: XCTestCase {
     }
 
     func testOnlyOutlookNeedsThePlaceholderForASpace() {
-        XCTAssertTrue(plan(in: "com.microsoft.Outlook", key: KEY_SPACE, deleted: 4).plan.expectsSuggestion)
-        XCTAssertFalse(plan(in: "com.apple.TextEdit", key: KEY_SPACE, deleted: 4).plan.expectsSuggestion)
-        XCTAssertTrue(plan(in: "com.apple.TextEdit", deleted: 4).plan.expectsSuggestion)
+        XCTAssertEqual(deletion(in: "com.microsoft.Outlook", 4, key: KEY_SPACE), .init(preparation: .placeholder, count: 5))
+        XCTAssertEqual(deletion(in: "com.microsoft.Outlook", 4, key: KEY_SPACE, at: text), .init(preparation: .placeholder, count: 5))
+        XCTAssertEqual(deletion(in: "com.apple.TextEdit", 4, key: KEY_SPACE), .init(count: 4))
+        XCTAssertEqual(deletion(in: "com.apple.TextEdit", 4), .init(preparation: .placeholder, count: 5))
     }
 
     func testASlashAndTheHandOfFigmaAreLeftAlone() {
-        XCTAssertEqual(plan(in: "com.apple.TextEdit", key: KEY_SLASH).plan, Strategy.CorrectionPlan())
-        XCTAssertTrue(plan(in: "com.figma.Desktop", key: KEY_SPACE, deleted: 0).plan.passesKey)
-        XCTAssertFalse(plan(in: "com.figma.Desktop", key: KEY_SPACE, deleted: 3).plan.passesKey)
+        XCTAssertEqual(deletion(in: "com.apple.TextEdit", key: KEY_SLASH), .init(count: 2))
+        XCTAssertEqual(deletion(in: "com.apple.TextEdit", kind: .addedLetter), .init(count: 2))
+        XCTAssertTrue(Strategy.passesKey(KEY_SPACE, deleting: 0, adding: 1, in: profile("com.figma.Desktop")))
+        XCTAssertFalse(Strategy.passesKey(KEY_SPACE, deleting: 3, adding: 1, in: profile("com.figma.Desktop")))
+        XCTAssertFalse(Strategy.passesKey(KEY_SPACE, deleting: 0, adding: 1, in: profile("com.apple.TextEdit")))
+    }
+
+    // MARK: - The placeholder
+
+    /// It is one more letter to draw and to delete with every accent. Where the
+    /// app draws slowly the text jumps back and forth, at the end of a line even
+    /// to the next one.
+    func testATextOfSeveralLinesGetsNoPlaceholder() {
+        for app in [
+            "com.apple.TextEdit", "com.apple.Notes", "ru.keepcoder.Telegram", "com.tdesktop.Telegram", "com.apple.mail",
+            "com.apple.iWork.Pages", "com.microsoft.Word", "com.jetbrains.intellij", "com.apple.dt.Xcode", "com.sublimetext.3",
+        ] {
+            XCTAssertEqual(deletion(in: app, 3, at: text), .init(count: 3), app)
+            XCTAssertNotEqual(deletion(in: app, 3).preparation, .none, "\(app): a field of one line may complete")
+        }
+    }
+
+    /// What is built like a browser shows its suggestions beside the text, and
+    /// its editors may throw a correction away that begins with a placeholder.
+    func testAppsBuiltLikeABrowserGetNoPlaceholder() {
+        for app in ["com.vng.zalo", "com.facebook.archon.developerID", "com.anthropic.claudefordesktop", "com.microsoft.VSCode",
+                    "com.todesktop.230313mzl4w4u92", "com.microsoft.teams2", "com.tinyspeck.slackmacgap", "com.hnc.Discord", "md.obsidian"] {
+            XCTAssertEqual(deletion(in: app, 3), .init(count: 3), app)
+            XCTAssertEqual(deletion(in: app, 3, at: addressBar), .init(count: 3), "\(app) has no address bar")
+        }
+        XCTAssertEqual(deletion(in: Bundle.main.bundleIdentifier!, 3), .init(count: 3), "PHTV's own fields")
+        XCTAssertEqual(deletion(in: "com.adobe.Photoshop", 3), .init(count: 3))
+    }
+
+    /// A cell is a text of several lines to Accessibility, and completes itself.
+    func testSpreadsheetsKeepThePlaceholder() {
+        for app in ["com.microsoft.Excel", "com.microsoft.Outlook", "com.apple.iWork.Numbers", "org.libreoffice.script", "com.kingsoft.wpsoffice.mac.global"] {
+            XCTAssertEqual(deletion(in: app, 3, at: text), .init(preparation: .placeholder, count: 4), app)
+        }
+        XCTAssertEqual(deletion(in: "com.google.Chrome", 1, at: PHTVPlace(isGoogleSheets: true)), .init(preparation: .placeholder, count: 2))
+    }
+
+    func testTerminalsGetNoPlaceholder() {
+        XCTAssertEqual(deletion(in: "com.apple.Terminal", 3), .init(count: 3))
+        let panel = PHTVCompatibilityProfileResolver.resolve(
+            forBundleId: "com.jetbrains.intellij", spotlightActive: false, isTerminalPanel: true, isClaudeCodeSession: false)
+        XCTAssertEqual(
+            Strategy.deletion(of: 3, in: panel, isBrowser: false, at: PHTVPlace(), keyCode: KEY_E, kind: 0, expectsSuggestions: true),
+            .init(count: 3))
     }
 
     /// The window of Winport's machines, whichever of its programs shows it.
@@ -90,8 +132,9 @@ final class CompatibilityStrategyTests: XCTestCase {
         for bundleId in ["com.phamhungtien.phtv", "com.phamhungtien.LunarV", "com.phamhungtien.WinportX", nil] {
             XCTAssertFalse(PHTVAppDetectionService.isVirtualMachineApp(bundleId), bundleId ?? "nil")
         }
-        XCTAssertTrue(plan(in: "com.phamhungtien.Winport.engine", key: KEY_SPACE, deleted: 4).plan.expectsSuggestion)
-        XCTAssertFalse(plan(in: "com.phamhungtien.Winport.engine").plan.asksForNotionCodeBlock)
+        let winport = "com.phamhungtien.Winport.engine"
+        XCTAssertEqual(deletion(in: winport, 4, key: KEY_SPACE), .init(preparation: .placeholder, count: 5))
+        XCTAssertEqual(deletion(in: winport, at: PHTVPlace(isNotionCodeBlock: true)).editor, .ordinary)
     }
 
     func testCocCocAndEdgeNeedStrictAddressBarDetection() {
@@ -157,10 +200,9 @@ final class CompatibilityStrategyTests: XCTestCase {
     }
 
     func testAtlasIsCorrectedLikeOtherBrowsers() {
-        let (app, plan) = plan(in: "com.openai.atlas")
-        XCTAssertTrue(app.containsUnicodeCompound)
-        XCTAssertTrue(plan.asksForSuggestion)
-        XCTAssertFalse(plan.expectsSuggestion)
+        XCTAssertTrue(profile("com.openai.atlas").containsUnicodeCompound)
+        XCTAssertEqual(deletion(in: "com.openai.atlas"), .init(count: 2))
+        XCTAssertEqual(deletion(in: "com.openai.atlas", at: addressBar), .init(preparation: .placeholder, count: 3))
     }
 
     /// Slidepad shows web pages in WebKit, and its web editors (Instagram's
@@ -170,14 +212,10 @@ final class CompatibilityStrategyTests: XCTestCase {
     /// outside the page. Setapp's edition has a name of its own.
     func testSlidepadNeverGetsThePlaceholder() {
         for slidepad in ["com.slidepad.slidepad", "com.slidepad.slidepad-setapp"] {
-            let (app, plan) = plan(in: slidepad)
-            XCTAssertFalse(plan.expectsSuggestion, slidepad)
-            XCTAssertFalse(Strategy.asksForAddressBar(plan, app: app), slidepad)
-            XCTAssertEqual(deletion(in: slidepad, isAddressBar: true), .init(count: 2), slidepad)
+            XCTAssertEqual(deletion(in: slidepad), .init(count: 2), slidepad)
+            XCTAssertEqual(deletion(in: slidepad, at: addressBar), .init(count: 2), slidepad)
         }
-        let (chrome, plan) = plan(in: "com.google.Chrome")
-        XCTAssertTrue(Strategy.asksForAddressBar(plan, app: chrome))
-        XCTAssertEqual(deletion(in: "com.google.Chrome", isAddressBar: true), .init(preparation: .placeholder, count: 3))
+        XCTAssertEqual(deletion(in: "com.google.Chrome", at: addressBar), .init(preparation: .placeholder, count: 3))
         XCTAssertEqual(deletion(in: "com.google.Chrome"), .init(count: 2))
     }
 
@@ -239,7 +277,7 @@ final class CompatibilityStrategyTests: XCTestCase {
 
         XCTAssertTrue(PHTVAppDetectionService.isBrowserApp(setapp))
         XCTAssertTrue(PHTVAppDetectionService.isOverlayPanelApp(setapp))
-        XCTAssertTrue(PHTVAppDetectionService.skipsAddressBarPlaceholder(setapp))
+        XCTAssertFalse(PHTVAppDetectionService.completesAddresses(setapp))
         XCTAssertTrue(PHTVAppDetectionService.containsUnicodeCompound(setapp))
         XCTAssertEqual(PHTVCompatibilityProfileResolver.resolve(forBundleId: setapp).kind, .browser)
         XCTAssertTrue(PHTVAppDetectionService.bundleId(setapp, matchesAppListBundleId: "com.slidepad.slidepad"))
@@ -255,13 +293,9 @@ final class CompatibilityStrategyTests: XCTestCase {
         let qoder = PHTVCompatibilityProfileResolver.resolve(forBundleId: "com.qoder.ide")
         XCTAssertTrue(qoder.isIDEApp)
         XCTAssertTrue(qoder.usesHybridBrowserEditorFix)
-        XCTAssertTrue(Strategy.isCommandSurface(qoder, isAddressBar: true))
-        XCTAssertFalse(Strategy.isCommandSurface(qoder, isAddressBar: false))
-        let chrome = PHTVCompatibilityProfileResolver.resolve(forBundleId: "com.google.Chrome")
-        XCTAssertFalse(Strategy.isCommandSurface(chrome, isAddressBar: true))
-
-        XCTAssertEqual(deletion(in: "com.qoder.ide", isAddressBar: true), .init(count: 2))
+        XCTAssertEqual(deletion(in: "com.qoder.ide", at: addressBar), .init(count: 2, editor: .commandSurface))
         XCTAssertEqual(deletion(in: "com.qoder.ide"), .init(preparation: .selectingLastLetter, count: 1))
+        XCTAssertEqual(deletion(in: "com.google.Chrome", at: addressBar).editor, .ordinary)
     }
 
     func testAFileCalledTerminalIsNoTerminal() {
@@ -284,6 +318,18 @@ final class CompatibilityStrategyTests: XCTestCase {
 
     // MARK: - Address bars
 
+    /// A field for an address on a page is filled in like any other.
+    func testAFieldOnAPageIsNoAddressBar() {
+        XCTAssertFalse(PHTVFocusedPlace.isAddressBar(role: "AXTextField", isNamed: true, isInPage: true, isStrict: false))
+        // The windows of these browsers are pages themselves.
+        for browser in ["org.mozilla.firefox", "app.zen-browser.zen", "com.vivaldi.Vivaldi"] {
+            XCTAssertTrue(PHTVAppDetectionService.drawsItselfAsPage(browser), browser)
+        }
+        for browser in ["com.google.Chrome", "com.apple.Safari", "company.thebrowser.dia"] {
+            XCTAssertFalse(PHTVAppDetectionService.drawsItselfAsPage(browser), browser)
+        }
+    }
+
     /// Cốc Cốc and Edge: rows of the search history (AXRow, AXList…) are no
     /// address bars, and neither is a field that does not say so.
     func testStrictBrowsersWantAFieldToNameItself() {
@@ -301,20 +347,20 @@ final class CompatibilityStrategyTests: XCTestCase {
     func testLettersGoAwayAsTheAppNeedsIt() {
         // One Backspace takes a letter and its accent there, so the first one
         // goes to a selection.
-        XCTAssertEqual(deletion(in: "com.qoder.ide", deleted: 4), .init(preparation: .selectingLastLetter, count: 3))
-        XCTAssertEqual(deletion(in: "com.apple.TextEdit", deleted: 4), .init(preparation: .placeholder, count: 5))
-        XCTAssertEqual(deletion(in: "com.google.Chrome", deleted: 1, isGoogleSheets: true), .init(preparation: .placeholder, count: 2))
-        XCTAssertEqual(deletion(in: "net.whatsapp.WhatsApp", deleted: 4), .init(count: 4))
-        XCTAssertEqual(deletion(in: "com.apple.TextEdit", deleted: 0), .init(count: 0))
+        XCTAssertEqual(deletion(in: "com.qoder.ide", 4), .init(preparation: .selectingLastLetter, count: 3))
+        XCTAssertEqual(deletion(in: "com.apple.TextEdit", 4), .init(preparation: .placeholder, count: 5))
+        XCTAssertEqual(deletion(in: "net.whatsapp.WhatsApp", 4), .init(count: 4))
+        XCTAssertEqual(deletion(in: "com.apple.TextEdit", 0), .init(count: 0))
     }
 
     /// Notion gets its text in one piece, but has to be asked for a code block
     /// all the same. There the caller deletes in a way of its own.
     func testNotionIsAskedForCodeBlocks() {
-        XCTAssertTrue(plan(in: "notion.id").plan.asksForNotionCodeBlock)
-        XCTAssertTrue(plan(in: "notion.id").plan.expectsSuggestion)
-        XCTAssertFalse(plan(in: "net.whatsapp.WhatsApp").plan.asksForNotionCodeBlock)
-        XCTAssertEqual(deletion(in: "notion.id", deleted: 4, isNotionCodeBlock: true), .init(count: 4))
+        let codeBlock = PHTVPlace(isNotion: true, isNotionCodeBlock: true)
+        XCTAssertEqual(deletion(in: "notion.id", 4, at: codeBlock), .init(count: 4, editor: .notionCodeBlock))
+        XCTAssertEqual(deletion(in: "com.google.Chrome", 4, at: codeBlock), .init(count: 4, editor: .notionCodeBlock))
+        XCTAssertEqual(deletion(in: "notion.id", 4), .init(preparation: .selectingLastLetter, count: 3))
+        XCTAssertEqual(deletion(in: "net.whatsapp.WhatsApp", 4, at: codeBlock).editor, .ordinary)
     }
 
     // MARK: - Writing

@@ -57,15 +57,16 @@ enum PHTVEventCallbackService {
         PHTVEngineRuntimeFacade.configureMacroTarget(bundleIdentifier: bundleId)
         var key = Key(event: event, type: type, proxy: proxy, pid: pid, bundleId: bundleId, settings: PHTVEngineRuntimeFacade.settings)
         if key.isVietnamese { PHTVEnglishCapitals.reset() }
-        PHTVSpotlightDetectionService.handleSpotlightCacheInvalidation(type, keycode: key.code, flags: key.flags)
 
         switch type {
         case .keyDown:
+            defer { PHTVFocusedPlace.keyPassed(key.code, flags: key.flags) }
             return keyDown(&key)
         case .keyUp:
             if key.typesInPause { event.flags = key.flagsWithoutPauseKey }
             return pass
         case .flagsChanged:
+            defer { PHTVFocusedPlace.modifiersChanged(key.flags) }
             return modifierChanged(key)
         default:
             return pass
@@ -103,6 +104,8 @@ enum PHTVEventCallbackService {
         /// Some apps answer Accessibility late, or not while they are busy.
         var skipsAccessibility: Bool { app.prefersLowLatencyEventContext }
         var hasOtherModifier: Bool { flags.hasOtherModifier }
+        /// It writes or deletes a letter, and the cursor stays in its field.
+        var isTyping: Bool { !PHTVFocusedPlace.movesFocus(code, flags: flags) }
         /// Command and Control make it a command for the app, no text.
         var isCommand: Bool { flags.contains(.maskCommand) || flags.contains(.maskControl) }
         var isReturn: Bool { code == KEY_RETURN || code == KEY_ENTER }
@@ -160,8 +163,8 @@ enum PHTVEventCallbackService {
         }
     }
 
-    /// Finds out where the key goes and has everything sent there. Asks
-    /// Accessibility, so only for a key that changes the text before it.
+    /// Finds out where the key goes and has everything sent there. That can
+    /// take a moment, so only for a key that changes the text before it.
     private static func prepareTarget(of key: Key) -> PHTVKeyTarget {
         let target = PHTVAppContextService.keyTarget(eventBundleId: key.bundleId, skipAccessibility: key.skipsAccessibility)
         PHTVKeyEventSenderService.use(target, for: key.event, proxy: key.proxy)
@@ -206,6 +209,10 @@ enum PHTVEventCallbackService {
             if isVietnamese { engineForgetWord() } else { engineResetInputSession() }
             PHTVKeyEventSenderService.forgetLetterLengths()
         }
+        // By the time the word needs a correction, the answer is there.
+        if isVietnamese || settings.expandsMacrosInEnglish, key.isTyping, !key.skipsAccessibility {
+            PHTVFocusedPlace.prepare(in: key.bundleId)
+        }
         guard isVietnamese else { return typeEnglish(&key, beginsSentence: beginsSentence) }
         if beginsSentence { enginePrimeUpperCaseFirstChar() }
 
@@ -243,15 +250,14 @@ enum PHTVEventCallbackService {
         PHTVEnglishCapitals.follow(
             key.event, keyCode: key.code, flags: &key.flags, settings: settings, isExcluded: key.isUppercaseExcluded,
             beginsSentence: beginsSentence)
-        guard settings.usesMacros, settings.useMacroInEnglishMode != 0 else { return key.pass }
+        guard settings.expandsMacrosInEnglish else { return key.pass }
 
         // Left over from Vietnamese in another app it would hide a shortcut.
         PHTVEngineRuntimeFacade.setNativeSystemTextReplacementMode(false)
         engineHandleEnglishMode(.keyDown, key.code, key.isShifted, key.hasOtherModifier)
         guard engineHookCode() == EngineSignalCode.replaceMacro, let match = engineMatchedMacro() else { return key.pass }
         PHTVCharacterOutputService.expandShortcut(
-            match, deleting: engineHookBackspaceCount(), endingWith: key.pressed, in: prepareTarget(of: key),
-            settings: settings, skipAccessibility: key.skipsAccessibility)
+            match, deleting: engineHookBackspaceCount(), endingWith: key.pressed, in: prepareTarget(of: key), settings: settings)
         return nil
     }
 
@@ -273,14 +279,16 @@ enum PHTVEventCallbackService {
             return target
         }
 
-        // Here the place has to be known before the engine gets the key.
-        // Elsewhere that can wait until there is something to correct.
+        // Here every letter depends on the place, elsewhere only one that
+        // corrects something. The first letter does not wait for the answer.
         let codeTable = key.settings.codeTable
-        if key.app.isTerminalApp || key.app.isIDEApp || EngineInputClassification.isDoubleCodeTable(codeTable) {
-            if target().app.isCliTarget { PHTVCliRuntimeStateService.updateSpeedFactor(forNowMachTime: mach_absolute_time()) }
+        let dependsOnPlace = key.app.isTerminalApp || key.app.isIDEApp || EngineInputClassification.isDoubleCodeTable(codeTable)
+        if dependsOnPlace, key.isTyping, key.skipsAccessibility || PHTVFocusedPlace.isKnown(in: key.bundleId),
+           target().app.isCliTarget {
+            PHTVCliRuntimeStateService.updateSpeedFactor(forNowMachTime: mach_absolute_time())
         }
         PHTVEngineRuntimeFacade.setNativeSystemTextReplacementMode(
-            mayBeTextReplacement(key) && PHTVFocusedPlace.appliesNativeTextReplacements(bundleId: target().bundleId))
+            mayBeTextReplacement(key) && target().appliesTextReplacements)
 
         // Some fields only take letters that are one character each.
         let usesUnicode = known.map { PHTVInputStrategyService.usesUnicode(insteadOf: codeTable, in: $0.app) } ?? false
@@ -295,19 +303,16 @@ enum PHTVEventCallbackService {
         switch HookCodeState(rawValue: edit.code) {
         case .willProcess, .restore, .restoreAndStartNewSession:
             let isReplaced = PHTVCharacterOutputService.replaceWord(
-                with: edit, keyCode: key.code, endingWith: key.pressed, in: target(),
-                settings: key.settings, skipAccessibility: key.skipsAccessibility)
+                with: edit, keyCode: key.code, endingWith: key.pressed, in: target(), settings: key.settings)
             return isReplaced ? nil : key.pass
         case .replaceMacro:
             guard let match = engineMatchedMacro() else { return key.pass }
             PHTVCharacterOutputService.expandShortcut(
-                match, deleting: edit.backspaceCount, endingWith: key.pressed, in: target(),
-                settings: key.settings, skipAccessibility: key.skipsAccessibility)
+                match, deleting: edit.backspaceCount, endingWith: key.pressed, in: target(), settings: key.settings)
             return nil
         default:
-            guard let app = known?.app else { return key.pass }
-            PHTVKeyEventSenderService.follow(edit.extCode, codeTable: usesUnicode ? 0 : codeTable, app: app)
-            return app.isCliTarget && typeInTerminal(key) ? nil : key.pass
+            PHTVKeyEventSenderService.follow(edit.extCode, codeTable: usesUnicode ? 0 : codeTable, app: target().app)
+            return known?.app.isCliTarget == true && typeInTerminal(key) ? nil : key.pass
         }
     }
 
@@ -361,7 +366,7 @@ enum PHTVEventCallbackService {
            released & PHTVModifier.allFlags == restoreKey.flag, engineRestoreToRawKeys() {
             _ = PHTVCharacterOutputService.replaceWord(
                 with: engineHookResultSnapshot(), keyCode: KeyCode.noKey, endingWith: nil, in: prepareTarget(of: key),
-                settings: settings, skipAccessibility: key.skipsAccessibility)
+                settings: settings)
         } else if let action = shortcut(in: settings, where: { $0.isPressed(released: released) }) {
             PHTVRuntimeUIBridgeService.perform(action)
         } else if settings.tempOffSpelling != 0, released & PHTVModifier.control.flag != 0 {

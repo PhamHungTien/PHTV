@@ -63,11 +63,16 @@ enum PHTVTypingPlaceInspector {
 /// Chromium hands no key of a password field to an input method, also while
 /// the password is shown. Chrome, its relatives and every Electron app carry
 /// it inside.
-@MainActor
 enum PHTVChromiumApps {
-    private static var known: [URL: Bool] = [:]
+    @MainActor private static var known: [URL: Bool] = [:]
 
-    static func contains(_ app: NSRunningApplication) -> Bool {
+    /// Looks at the files of the app, so remember the answer.
+    static func contains(_ bundleId: String?) -> Bool {
+        guard let bundleId, let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId) else { return false }
+        return hasChromium(inside: app)
+    }
+
+    @MainActor static func contains(_ app: NSRunningApplication) -> Bool {
         if PHTVAppDetectionService.isChromiumWebApp(app.bundleIdentifier) { return true }
         guard let bundle = app.bundleURL else { return false }
         if let answer = known[bundle] { return answer }

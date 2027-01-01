@@ -39,6 +39,12 @@ struct PHTVCompatibilityProfile: Equatable, Sendable {
     /// One Backspace deletes a letter together with its combining mark.
     let containsUnicodeCompound: Bool
     let needsLegacySpaceCommitFix: Bool
+    /// Nothing here ever completes what is typed in a way that takes a
+    /// Backspace: programs built like a browser, pictures and films, and PHTV
+    /// itself.
+    let showsNoSuggestions: Bool
+    /// Completes what is typed also where other apps do not.
+    let completesInTexts: Bool
     let needsStrictAddressBarDetection: Bool
     let usesHybridBrowserEditorFix: Bool
     let supportsNativeSystemTextReplacements: Bool
@@ -64,6 +70,10 @@ struct PHTVCompatibilityProfile: Equatable, Sendable {
         needsStepByStep = App.needsStepByStep(bundleId)
         containsUnicodeCompound = App.containsUnicodeCompound(bundleId)
         needsLegacySpaceCommitFix = App.needsLegacySpaceCommitFix(bundleId)
+        showsNoSuggestions = !isBrowser && !isNotionApp
+            && (App.isChromiumApp(bundleId) || PHTVChromiumApps.contains(bundleId) || bundleId == Bundle.main.bundleIdentifier
+                || App.prefersLowLatencyEventContext(bundleId) && !isVirtualMachineApp)
+        completesInTexts = App.completesInTexts(bundleId)
         needsStrictAddressBarDetection = App.needsStrictAddressBarDetection(bundleId)
         usesHybridBrowserEditorFix = App.usesHybridBrowserEditorFix(bundleId)
         supportsNativeSystemTextReplacements = !isIDEApp && App.supportsNativeSystemTextReplacements(bundleId)

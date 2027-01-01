@@ -42,12 +42,10 @@ private final class PHTVSessionRequestState: @unchecked Sendable {
     /// over it such as Spotlight. The focused element alone will not do. It can
     /// be in a helper process, or still in the app the user is leaving.
     private class func smartSwitchBundleId() -> String? {
-        let isSpotlightActive = PHTVSpotlightDetectionService.isSpotlightActive()
+        let front = PHTVAppContextService.currentFrontmostBundleId()
+        let place = PHTVFocusedPlace.current(in: front, isTyping: false)
         return PHTVAppContextService.effectiveBundleId(
-            eventTarget: PHTVAppContextService.currentFrontmostBundleId(),
-            focused: PHTVCacheStateService.cachedFocusedBundleId(),
-            spotlightActive: isSpotlightActive
-        )
+            eventTarget: front, focused: place.bundleId, spotlightActive: place.isSearchField)
     }
 
     @objc(phtv_requestNewSession)

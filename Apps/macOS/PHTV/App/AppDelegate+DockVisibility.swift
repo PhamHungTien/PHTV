@@ -13,7 +13,6 @@ import Foundation
 private let phtvDefaultsKeyShowIconOnDock = UserDefaultsKey.showIconOnDock
 private let phtvNotificationUserInfoVisibleKey = NotificationUserInfoKey.visible
 private let phtvNotificationUserInfoForceFrontKey = NotificationUserInfoKey.forceFront
-private let phtvSpotlightInvalidationDedupMs: UInt64 = 30
 
 private func phtvLiveDebugEnabledSwift() -> Bool {
     if let env = ProcessInfo.processInfo.environment["PHTV_LIVE_DEBUG"], !env.isEmpty {
@@ -106,7 +105,6 @@ private func phtvSettingsIdentifier(_ window: NSWindow) -> String? {
 
         if shouldResetSession {
             PHTVManager.requestNewSession()
-            PHTVCacheStateService.invalidateSpotlightCache(dedupWindowMs: phtvSpotlightInvalidationDedupMs)
         }
     }
 

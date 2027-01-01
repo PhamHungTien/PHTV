@@ -57,18 +57,22 @@ CGEventTap (luồng riêng com.phamhungtien.phtv.eventtap)
 
 Quy tắc của đường này:
 
-- **Không chờ ai khi không cần.** Phần lớn phím đi qua mà không hỏi macOS hay ứng
-  dụng nào. Accessibility chỉ được hỏi khi câu trả lời đổi cách sửa chữ: thanh địa
-  chỉ của trình duyệt, terminal nằm trong trình soạn mã, code block của Notion,
-  Google Sheets. `PHTVFocusedPlace` nhớ câu trả lời tới khi con trỏ có thể đã đi nơi
-  khác.
+- **Không phím nào chờ ứng dụng chỉ để đi qua.** Đang gõ ở ô nào thì
+  `PHTVFocusedPlace` hỏi Accessibility ở luồng khác ngay từ phím đầu tiên, rồi nhớ câu
+  trả lời tới khi con trỏ có thể đã đi nơi khác. Tới lúc cần sửa chữ thì câu trả lời
+  thường đã có; chưa có thì phím đó chờ tối đa 60 ms (250 ms ở trình duyệt vừa đổi ô).
+- **Không gõ ký tự tạm ở nơi không có gợi ý.** Ký tự đó (U+202F) làm phần gợi ý sau
+  con trỏ biến mất trước Backspace đầu tiên, nhưng cũng là thêm một chữ hiện ra rồi
+  xoá đi mỗi lần bỏ dấu. `PHTVInputStrategyService.deletion` chỉ dùng nó ở thanh địa
+  chỉ, bảng tính và ô một dòng của ứng dụng thường.
 - **Một bản chụp cài đặt cho mỗi phím** (`PHTVRuntimeSettings`), nên một phím không
   bao giờ thấy nửa chừng một thay đổi.
 - **Mỗi sự kiện tự nói phím bổ trợ nào đang giữ.** PHTV không tự nhớ, vì có lúc nó
   không thấy phím được nhả ra (ô mật khẩu, chuyển người dùng).
 - **Đổi tiến trình nhận phím là bắt đầu từ mới**, dù ứng dụng được đưa ra trước bằng
   cách nào.
-- `PHTVCallbackLatencyMonitor` đo thời gian giữ mỗi phím. Số liệu nằm trong báo cáo lỗi.
+- `PHTVCallbackLatencyMonitor` đo thời gian giữ mỗi phím: một nửa số phím, 99% và phím
+  lâu nhất kèm tên ứng dụng. Số liệu nằm trong báo cáo lỗi.
 
 ## Các lớp kiến trúc
 
@@ -126,10 +130,9 @@ Sống chung với bộ gõ khác:
 - `PHTVAppDetectionService` — nhận dạng ứng dụng theo bundle ID, địa chỉ và tiêu đề
 - `PHTVCompatibilityProfileResolver` — tất cả những gì cần biết về một ứng dụng, tra một
   lần rồi nhớ. Nhận ra cả các trình soạn mã làm từ VS Code
-- `PHTVFocusedPlace` — chỗ cần cách làm riêng: thanh địa chỉ, terminal trong trình soạn
-  mã, phiên Claude Code, bảng tính, code block
+- `PHTVFocusedPlace` — đang gõ ở đâu: văn bản thường, thanh địa chỉ, ô tìm kiếm như
+  Spotlight, terminal trong trình soạn mã, phiên Claude Code, bảng tính, code block
 - `PHTVNotionCodeBlock` — dấu hiệu của code block trong Notion
-- `PHTVSpotlightDetectionService` — Spotlight và những ô tìm kiếm hoạt động như nó
 - `PHTVTextFocusSessionService` — đổi ô nhập trong cùng ứng dụng (Final Cut Pro)
 - `PHTVTypingPlaceInspector` — đang gõ ở ô thường, ô mật khẩu hay không rõ
 - `PHTVSmartSwitchRuntimeService`, `…PersistenceService`, `…BridgeService` — nhớ

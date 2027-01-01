@@ -11,52 +11,7 @@
 import Foundation
 
 enum PHTVInputStrategyService {
-    // MARK: - Corrections
-
-    /// What has to be found out, and done, before letters are deleted.
-    struct CorrectionPlan: Equatable {
-        /// The space bar held down is the hand in Figma.
-        var passesKey = false
-        /// An address bar or a spreadsheet may show a suggestion.
-        var asksForSuggestion = false
-        /// Other apps get the same care everywhere, for want of a better way.
-        var expectsSuggestion = false
-        var asksForNotionCodeBlock = false
-    }
-
-    /// - Parameters:
-    ///   - kind: a `HookKeyKind`.
-    ///   - fixesSuggestions: the setting "Fix browsers".
-    static func correctionPlan(
-        for app: PHTVCompatibilityProfile, isBrowser: Bool, keyCode: UInt16, kind: Int32, deleted: Int32, added: Int32,
-        fixesSuggestions: Bool
-    ) -> CorrectionPlan {
-        let isSpace = keyCode == KeyCode.space
-        if isSpace, deleted == 0, added == 1, app.bundleId == "com.figma.Desktop" { return CorrectionPlan(passesKey: true) }
-        // "/" opens a menu in many apps, and a letter that only follows the
-        // others deletes nothing.
-        guard deleted > 0, kind != HookKeyKind.addedLetter.rawValue, keyCode != KeyCode.slash else { return CorrectionPlan() }
-
-        // These get their text in one piece.
-        let takesWholeText = app.shouldPostToHIDTap || app.needsPrecomposedBatched
-        // The program inside a virtual machine may be a browser or a
-        // spreadsheet: its suggestion has to go before the first Backspace.
-        let mayHideAnother = app.isNotionApp || app.isVirtualMachineApp
-        return CorrectionPlan(
-            asksForSuggestion: fixesSuggestions && isBrowser && !takesWholeText,
-            // Some editors, Outlook first of all, need this for a space too.
-            expectsSuggestion: fixesSuggestions && (!isBrowser || app.usesHybridBrowserEditorFix)
-                && (!takesWholeText || mayHideAnother)
-                && (!isSpace || app.needsLegacySpaceCommitFix || app.isVirtualMachineApp),
-            asksForNotionCodeBlock: !takesWholeText || app.isNotionApp)
-    }
-
-    /// The address-bar check only matters where the address field completes
-    /// inline. Slidepad's does not, and a wrong Accessibility answer there
-    /// would put the placeholder into the page.
-    static func asksForAddressBar(_ plan: CorrectionPlan, app: PHTVCompatibilityProfile) -> Bool {
-        plan.asksForSuggestion && !PHTVAppDetectionService.skipsAddressBarPlaceholder(app.bundleId)
-    }
+    // MARK: - Deleting letters
 
     /// Makes a suggestion after the cursor go away, which would otherwise get
     /// the first Backspace instead of a letter.
@@ -68,29 +23,73 @@ enum PHTVInputStrategyService {
         case selectingLastLetter
     }
 
-    struct BackspacePlan: Equatable {
+    /// Editors that lose keys which come as fast as a program sends them.
+    enum Editor {
+        case ordinary
+        case notionCodeBlock
+        /// Quest, the prompt of Qoder.
+        case commandSurface
+    }
+
+    struct Deletion: Equatable {
         var preparation = Preparation.none
         /// So many Backspaces after that.
         var count: Int32
+        var editor = Editor.ordinary
     }
 
-    static func backspacePlan(
-        for plan: CorrectionPlan, app: PHTVCompatibilityProfile, isAddressBar: Bool, isGoogleSheets: Bool,
-        isNotionCodeBlock: Bool, deleted: Int32
-    ) -> BackspacePlan {
-        guard deleted > 0 else { return BackspacePlan(count: 0) }
-        let withPlaceholder = BackspacePlan(preparation: .placeholder, count: deleted + 1)
-        // Sheets selects the rest of its suggestion, or only draws it.
-        if isGoogleSheets { return withPlaceholder }
-        if isCommandSurface(app, isAddressBar: isAddressBar) { return BackspacePlan(count: deleted) }
-        if plan.asksForSuggestion, isAddressBar { return withPlaceholder }
-        // Its editor drops keys that come close together, so the caller selects
-        // the letters instead.
-        if isNotionCodeBlock { return BackspacePlan(count: deleted) }
-        guard plan.expectsSuggestion else { return BackspacePlan(count: deleted) }
-        return app.containsUnicodeCompound
-            ? BackspacePlan(preparation: .selectingLastLetter, count: deleted - 1)
-            : withPlaceholder
+    /// How letters before the cursor go away.
+    ///
+    /// A placeholder is one more letter to draw and to delete each time. In an
+    /// app that draws slowly the text then jumps back and forth, at the end of a
+    /// line even to the next line, and editors made for the web can throw the
+    /// whole correction away. So only where something may be suggested.
+    /// - Parameters:
+    ///   - kind: a `HookKeyKind`.
+    ///   - expectsSuggestions: the setting "Fix browsers".
+    static func deletion(
+        of count: Int32, in app: PHTVCompatibilityProfile, isBrowser: Bool, at place: PHTVPlace, keyCode: UInt16, kind: Int32,
+        expectsSuggestions: Bool
+    ) -> Deletion {
+        guard count > 0 else { return Deletion(count: 0) }
+        let plain = Deletion(count: count)
+        // "/" opens a menu in many apps, and a letter that only follows the
+        // others deletes nothing.
+        guard kind != HookKeyKind.addedLetter.rawValue, keyCode != KeyCode.slash else { return plain }
+
+        // These get their text in one piece.
+        let takesWholeText = app.shouldPostToHIDTap || app.needsPrecomposedBatched
+        let withPlaceholder = Deletion(preparation: .placeholder, count: count + 1)
+        if expectsSuggestions, isBrowser, !takesWholeText {
+            // Sheets selects the rest of its suggestion, or only draws it.
+            if place.isGoogleSheets { return withPlaceholder }
+            if isCommandSurface(app, at: place) { return Deletion(count: count, editor: .commandSurface) }
+            if place.isAddressBar, PHTVAppDetectionService.completesAddresses(app.bundleId) { return withPlaceholder }
+        }
+        if place.isNotionCodeBlock, !takesWholeText || app.isNotionApp { return Deletion(count: count, editor: .notionCodeBlock) }
+        guard expectsSuggestions, mayShowSuggestion(app, isBrowser: isBrowser, at: place, keyCode: keyCode, takesWholeText: takesWholeText)
+        else { return plain }
+        return app.containsUnicodeCompound ? Deletion(preparation: .selectingLastLetter, count: count - 1) : withPlaceholder
+    }
+
+    private static func mayShowSuggestion(
+        _ app: PHTVCompatibilityProfile, isBrowser: Bool, at place: PHTVPlace, keyCode: UInt16, takesWholeText: Bool
+    ) -> Bool {
+        // The program inside a virtual machine may be a browser or a
+        // spreadsheet: its suggestion has to go before the first Backspace.
+        let mayHideAnother = app.isNotionApp || app.isVirtualMachineApp
+        if takesWholeText, !mayHideAnother { return false }
+        if isBrowser, !app.usesHybridBrowserEditorFix { return false }
+        // Some editors, Outlook first of all, need this for a space too.
+        if keyCode == KeyCode.space, !app.needsLegacySpaceCommitFix, !app.isVirtualMachineApp { return false }
+        // A terminal shows its suggestions on its own, beside what is typed.
+        if app.showsNoSuggestions || app.isCliTarget { return false }
+        return !place.isPlainText || app.completesInTexts || mayHideAnother || isBrowser
+    }
+
+    /// The space bar held down is the hand in Figma.
+    static func passesKey(_ keyCode: UInt16, deleting count: Int32, adding added: Int32, in app: PHTVCompatibilityProfile) -> Bool {
+        keyCode == KeyCode.space && count == 0 && added == 1 && app.bundleId == "com.figma.Desktop"
     }
 
     /// Whether letters go one by one, as keys.
@@ -105,8 +104,8 @@ enum PHTVInputStrategyService {
     /// Qoder's Quest prompt looks like an address bar to Accessibility but is a
     /// Chromium editor. The placeholder there takes part of the next word away,
     /// so it gets slower keys instead.
-    static func isCommandSurface(_ app: PHTVCompatibilityProfile, isAddressBar: Bool) -> Bool {
-        isAddressBar && app.usesHybridBrowserEditorFix
+    static func isCommandSurface(_ app: PHTVCompatibilityProfile, at place: PHTVPlace) -> Bool {
+        place.isAddressBar && app.usesHybridBrowserEditorFix
     }
 
     /// One frame of its renderer and a little more: the next key could otherwise
